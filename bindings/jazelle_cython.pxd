@@ -245,22 +245,24 @@ cdef extern from "jazelle/JazelleFile.hpp" namespace "jazelle":
         string getLastRecordType()
         string getLastFormat()
         void rewind() except +
-        
+
         bint hasToc() except +
         CppPHMTOC getToc() except +
 
         vector[uint8_t] dumpBinary(int32_t start_offset,
                                    int32_t end_offset) except +
-        string dumpBinaryText(int32_t start_offset,
-                              int32_t end_offset) except +
-        void printBinary(int32_t start_offset,
-                         int32_t end_offset) except +
+        string formatBinary(int32_t start_offset,
+                            int32_t end_offset) except +
 
         bint loadEventBuffer() except +
         bint loadEventBuffer(int32_t index) except +
 
         unordered_map[string, int32_t] getBankFamilyOffsets() except +
         int32_t getBankFamilyOffset(const string& familyName) except +
+
+        vector[uint8_t] dumpTocBytes() except +
+        string          formatTocBytes() except +
+        int32_t         getDeclaredTocSize() except +
 
         vector[CppJazelleEvent] readEventsBatch(
             int32_t start_idx,
