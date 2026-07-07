@@ -4024,7 +4024,7 @@ cdef class JazelleFile:
             'last_format': self.lastFormat
         }
 
-    # ========================================================================
+# ========================================================================
     # Binary Dump (current event's data buffer)
     # ========================================================================
 
@@ -4053,8 +4053,8 @@ cdef class JazelleFile:
         --------
         >>> with JazelleFile('data.jazelle') as f:
         ...     event = f[0]
-        ...     raw = f.dumpBinary()           # whole buffer
-        ...     head = f.dumpBinary(0, 64)     # first 64 bytes
+        ...     raw  = f.dumpBinary()           # whole buffer
+        ...     head = f.dumpBinary(0, 64)      # first 64 bytes
         """
         cdef vector[uint8_t] data = self.cpp_obj.get().dumpBinary(
             <int32_t>start_offset, <int32_t>end_offset
@@ -4065,13 +4065,14 @@ cdef class JazelleFile:
         # Slice of a char* with explicit length materializes a Python bytes
         return (<char*>data.data())[:n]
 
-    def dumpBinaryText(self, int start_offset = 0, int end_offset = -1) -> str:
+    def formatBinary(self, int start_offset = 0, int end_offset = -1) -> str:
         """
         Return a formatted text representation of the current event's data
         buffer (offset, hex, int32, upper/lower 16-bit halves, float).
 
-        This is the same formatted output as the original C++ ``dumpBinary``,
-        returned as a string instead of printed.
+        Useful for inspecting unparsed binary content while reverse
+        engineering bank layouts or debugging parse failures. To print,
+        use ``print(f.formatBinary(...))``.
 
         Parameters
         ----------
@@ -4085,30 +4086,16 @@ cdef class JazelleFile:
         -------
         str
             The formatted dump.
+
+        Examples
+        --------
+        >>> with JazelleFile('data.jazelle') as f:
+        ...     f[0]
+        ...     print(f.formatBinary(0, 256))
         """
-        return (<bytes>self.cpp_obj.get().dumpBinaryText(
+        return (<bytes>self.cpp_obj.get().formatBinary(
             <int32_t>start_offset, <int32_t>end_offset
         )).decode('UTF-8')
-
-    def printBinary(self, int start_offset = 0, int end_offset = -1) -> None:
-        """
-        Print the formatted text dump of the current event's data buffer.
-
-        Equivalent in spirit to the original C++ ``dumpBinary``. Output is
-        written via Python's ``print``, so it interoperates with notebook
-        output capture, ``pytest``'s ``capsys``, and ``sys.stdout``
-        redirection.
-
-        Parameters
-        ----------
-        start_offset : int, default 0
-            Byte offset to start from.
-        end_offset : int, default -1
-            Byte offset to stop at. If negative, defaults to the end of the
-            buffer.
-        """
-        # The text already ends with "\n\n"; suppress print's extra newline.
-        print(self.dumpBinaryText(start_offset, end_offset), end='')
 
     # ========================================================================
     # Buffer-only loading (no MINIDST parse)
@@ -4124,11 +4111,12 @@ cdef class JazelleFile:
         fails on a particular event and you still want to inspect or dump
         the raw bytes.
 
-        After this call, ``dumpBinary()``, ``dumpBinaryText()``,
-        ``printBinary()``, and ``getBankFamilyOffset(s)()`` all operate on
-        this buffer. The stream is left in the same position it would be in
-        after a successful ``nextRecord()``, so sequential reads continue
-        normally.
+        After this call, ``dumpBinary()``, ``formatBinary()``, and
+        ``getBankFamilyOffset(s)()`` operate on this buffer. The PHMTOC
+        byte region is also reachable via ``dumpTocBytes()`` /
+        ``formatTocBytes()``. The stream is left in the same position it
+        would be in after a successful ``nextRecord()``, so sequential
+        reads continue normally.
 
         Parameters
         ----------
@@ -4147,7 +4135,7 @@ cdef class JazelleFile:
         --------
         >>> with JazelleFile('data.jazelle') as f:
         ...     if f.loadEventBuffer(42):       # event 42 may not parse cleanly
-        ...         print(f.dumpBinaryText(0, 256))
+        ...         print(f.formatBinary(0, 256))
         ...         print(f.getBankFamilyOffsets())
         """
         if index is None:
@@ -4241,6 +4229,67 @@ cdef class JazelleFile:
             return None
         cdef pxd.CppPHMTOC cpp_toc = self.cpp_obj.get().getToc()
         return _make_phmtoc(cpp_toc)
+
+    def dumpTocBytes(self) -> bytes:
+        """
+        Return the raw bytes of the PHMTOC region for the most recently
+        loaded event.
+
+        Performs a temporary seek to the TOC's absolute file offset
+        (captured during parse) and reads ``tocsiz`` bytes — the size
+        the record header itself declares for the TOC. The stream
+        position is restored before returning.
+
+        Intended for cross-checking that PHMTOC's field-by-field parsing
+        accounts for every byte the file claims the TOC contains. If the
+        returned bytes are longer than the bytes PHMTOC's struct
+        consumes, the trailing bytes are unparsed TOC content — i.e.
+        missing fields.
+
+        Returns
+        -------
+        bytes
+            ``tocsiz`` raw bytes; empty if no MINIDST event has been
+            loaded or the declared size is zero.
+        """
+        cdef vector[uint8_t] data = self.cpp_obj.get().dumpTocBytes()
+        cdef Py_ssize_t n = <Py_ssize_t>data.size()
+        if n == 0:
+            return b''
+        return (<char*>data.data())[:n]
+
+    def formatTocBytes(self) -> str:
+        """
+        Return a formatted text representation of the PHMTOC byte region
+        for the most recently loaded event.
+
+        Same per-word formatting (offset, hex, int32, upper/lower 16-bit
+        halves, float) as :py:meth:`formatBinary`. To print, use
+        ``print(f.formatTocBytes())``.
+
+        Returns
+        -------
+        str
+            The formatted dump; empty string if no MINIDST event has
+            been loaded.
+        """
+        return (<bytes>self.cpp_obj.get().formatTocBytes()).decode('UTF-8')
+
+    def getDeclaredTocSize(self) -> int:
+        """
+        Return the TOC size declared in the record header (``tocsiz``).
+
+        This is the on-disk byte count for the TOC region as the file
+        itself declares it. Compare it against
+        :py:attr:`PHMTOC.EXPECTED_BYTES` (or the size implied by
+        PHMTOC's parsed fields) to detect missing fields.
+
+        Returns
+        -------
+        int
+            TOC size in bytes; 0 if no MINIDST event is loaded.
+        """
+        return self.cpp_obj.get().getDeclaredTocSize()
 
 # ==============================================================================
 # Initialization

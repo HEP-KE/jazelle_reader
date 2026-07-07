@@ -121,5 +121,35 @@ namespace utils
         return result;
     }
 
+    inline void vaxToIeeeFloat(const uint8_t* in, float* out, std::size_t n) noexcept
+    {
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const uint8_t* b = in + i * 4;
+    
+            // Same LE load pattern as readLeInt — single mov on LE hosts.
+            const uint32_t fbits =
+                  static_cast<uint32_t>(b[0])
+                | (static_cast<uint32_t>(b[1]) <<  8)
+                | (static_cast<uint32_t>(b[2]) << 16)
+                | (static_cast<uint32_t>(b[3]) << 24);
+    
+            const uint32_t vax_exp_field = fbits & 0x7F80u;
+    
+            const uint32_t sign_bit    = (fbits & 0x8000u) << 16;
+            const uint32_t exp_field   = (vax_exp_field - 256u) << 16;
+            const uint32_t mantissa_hi = (fbits & 0x7Fu) << 16;
+            const uint32_t mantissa_lo = fbits >> 16;
+            const uint32_t ieee_bits   =
+                sign_bit | exp_field | (mantissa_hi + mantissa_lo);
+    
+            const uint32_t valid_mask =
+                (vax_exp_field >= 256u) ? 0xFFFFFFFFu : 0u;
+            const uint32_t result_bits = ieee_bits & valid_mask;
+    
+            std::memcpy(&out[i], &result_bits, sizeof(float));
+        }
+    }
+
 } // namespace utils
 } // namespace jazelle

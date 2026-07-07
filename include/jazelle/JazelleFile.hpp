@@ -95,9 +95,9 @@ namespace jazelle
          * inspect the raw bytes.
          *
          * After this call, the data buffer accessible via dumpBinary() /
-         * dumpBinaryText() / printBinary() corresponds to this record, and
-         * getBankFamilyOffset(s)() can be used to locate bank families
-         * within it.
+         * formatBinary() corresponds to this record, and getBankFamilyOffset(s)()
+         * can be used to locate bank families within it. The PHMTOC byte region
+         * is also reachable via dumpTocBytes() / formatTocBytes().
          *
          * The stream is left in the same position it would be in after a
          * successful nextRecord(), so subsequent sequential reads are not
@@ -170,7 +170,7 @@ namespace jazelle
             std::function<void(int32_t idx, JazelleEvent&)> callback,
             size_t num_threads = 0
         );
-        
+
         /**
          * @brief Read multiple events into a vector (parallel)
          * @return Vector of events in order
@@ -188,11 +188,11 @@ namespace jazelle
             JazelleStream* stream;
             DataBuffer* dataBufferView;
             std::vector<uint8_t>* rawDataBuffer;
-            
+
             ParseContext(JazelleStream* s, DataBuffer* db, std::vector<uint8_t>* rb)
                 : stream(s), dataBufferView(db), rawDataBuffer(rb) {}
         };
-        
+
         /**
          * @brief Core parsing logic shared by sequential and parallel reads
          * @param ctx Parsing context with stream and buffers
@@ -200,7 +200,7 @@ namespace jazelle
          * @return true if successfully parsed, false on EOF or error
          */
         static bool parseEvent(ParseContext& ctx, JazelleEvent& event);
-        
+
         /**
          * @brief Parse MINIDST data buffer into event.
          * @param toc Table of contents (bank counts).
@@ -215,6 +215,8 @@ namespace jazelle
                                  const DataBuffer& buffer,
                                  std::unordered_map<std::string, int32_t>*
                                      family_offsets = nullptr);
+
+        // --- Data buffer access ---
 
         /**
          * @brief Returns the raw binary data of the current event's data buffer.
@@ -234,27 +236,19 @@ namespace jazelle
         /**
          * @brief Returns a formatted text representation of the current event's
          *        data buffer (offset, hex, int32, upper/lower 16-bit halves,
-         *        float). This is the original dumpBinary() formatting, returned
-         *        as a string instead of printed.
+         *        float).
+         *
+         * Useful for inspecting unparsed binary content while reverse
+         * engineering bank layouts or debugging parse failures. Use
+         * `std::cout << file.formatBinary(...)` to print to stdout.
          *
          * @param start_offset Byte offset to start from (default: 0).
          * @param end_offset   Byte offset to stop at. If negative, defaults to
          *                     the end of the buffer.
          * @return Formatted dump string.
          */
-        std::string dumpBinaryText(int32_t start_offset = 0,
-                                   int32_t end_offset = -1) const;
-
-        /**
-         * @brief Prints the formatted text dump of the current event's data
-         *        buffer to stdout (equivalent to the original dumpBinary).
-         *
-         * @param start_offset Byte offset to start from (default: 0).
-         * @param end_offset   Byte offset to stop at. If negative, defaults to
-         *                     the end of the buffer.
-         */
-        void printBinary(int32_t start_offset = 0,
-                         int32_t end_offset = -1) const;
+        std::string formatBinary(int32_t start_offset = 0,
+                                 int32_t end_offset = -1) const;
 
         /**
          * @brief Compute the starting byte offset of every bank family in
@@ -285,7 +279,7 @@ namespace jazelle
          */
         int32_t getBankFamilyOffset(const std::string& familyName) const;
 
-        // --- MINIDST TOC accessor ---
+        // --- MINIDST TOC accessors ---
 
         /**
          * @brief Check whether a valid MINIDST TOC is currently cached.
@@ -305,6 +299,50 @@ namespace jazelle
          *         loaded (use hasToc() to test first).
          */
         PHMTOC getToc() const;
+
+        /**
+         * @brief Return the raw bytes of the PHMTOC region for the most
+         *        recently loaded event.
+         *
+         * Performs a temporary seek to the TOC's absolute file offset
+         * (captured during parse) and reads `tocsiz` bytes — i.e. the
+         * size the record header itself declares for the TOC. The
+         * stream position is restored before returning, so subsequent
+         * sequential reads are not affected.
+         *
+         * Intended for cross-checking that PHMTOC's field-by-field
+         * parsing accounts for every byte the file claims the TOC
+         * contains. If the returned vector is longer than the bytes
+         * PHMTOC's struct consumes, the trailing bytes are unparsed
+         * TOC content — i.e. missing fields.
+         *
+         * @return Vector of `tocsiz` raw bytes; empty if no MINIDST
+         *         event has been loaded or if the declared size is zero.
+         */
+        std::vector<uint8_t> dumpTocBytes() const;
+
+        /**
+         * @brief Return a formatted text representation of the PHMTOC
+         *        byte region for the most recently loaded event.
+         *
+         * Uses the same per-word formatting (offset, hex, int32,
+         * upper/lower 16-bit halves, float) as formatBinary(). Use
+         * `std::cout << file.formatTocBytes()` to print.
+         *
+         * @return Formatted dump string.
+         */
+        std::string formatTocBytes() const;
+
+        /**
+         * @brief The TOC size declared in the record header (`tocsiz`).
+         *
+         * This is the on-disk byte count for the TOC region as the file
+         * itself declares it. Compare it against the byte count implied
+         * by PHMTOC's parsed field layout to detect missing fields.
+         *
+         * @return TOC size in bytes; 0 if no MINIDST event is loaded.
+         */
+        int32_t getDeclaredTocSize() const;
 
     private:
         /**
