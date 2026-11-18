@@ -15,22 +15,33 @@ namespace jazelle
             return x + 0.0f;
         }
 
+        /// Decode the 4-bit MCPART charge code: bits 0-2 index the magnitude,
+        /// bit 3 set means negative.
+        ///
+        /// The magnitude order 0, 1/3, 2/3, 1, 2, 3, 4, 5 follows the
+        /// compressed mini-DST memo (sldwww/compress.html, assumption 2).
+        /// 1/3, 2/3, 1 and the sign are confirmed on mc74_96r18 MC: primary
+        /// u/c quarks decode to +2/3, d/s/b to -1/3, and the truth charge of
+        /// MCPART entries matched to PHCHRG tracks (PHCHRG::imc) equals the
+        /// track charge in ~98.6% of 20k tracks.
         float chargeFromCode(uint32_t code)
         {
             static constexpr float kMagnitude[8] = {
                 0.0f,
-                2.0f / 3.0f,
                 1.0f / 3.0f,
+                2.0f / 3.0f,
                 1.0f,
                 2.0f,
-                0.0f, 0.0f, 0.0f
+                3.0f,
+                4.0f,
+                5.0f
             };
             const uint32_t mag_idx  = code & 0x7u;
-            const bool     positive = ((code >> 3) & 0x1u) != 0u;
+            const bool     negative = ((code >> 3) & 0x1u) != 0u;
             const float    m        = kMagnitude[mag_idx];
             // Use canonicalize_zero so charge code 0 (and code 8) never yield
             // a stray -0.0f when the sign bit is clear/set on a zero magnitude.
-            return canonicalize_zero(positive ? m : -m);
+            return canonicalize_zero(negative ? -m : m);
         }
 
         float massForPtype(int32_t ptype)
