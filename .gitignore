@@ -154,6 +154,9 @@ venv.bak/
 # mkdocs documentation
 /site
 
+# bookspine build output
+/docs/site/
+
 # mypy
 .mypy_cache/
 .dmypy.json
