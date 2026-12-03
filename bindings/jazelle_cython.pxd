@@ -234,6 +234,31 @@ cdef extern from "jazelle/JazelleEvent.hpp" namespace "jazelle::JazelleEvent":
 # --- Main File Reader ---
 
 cdef extern from "jazelle/JazelleFile.hpp" namespace "jazelle":
+    cdef cppclass CppFamilyExtent "jazelle::FamilyExtent":
+        string  name
+        int32_t start
+        int32_t end
+        int32_t count
+
+    cdef cppclass CppWalkReport "jazelle::WalkReport":
+        vector[CppFamilyExtent] families
+        int32_t end_offset
+        int32_t buffer_size
+        string  error
+
+    cdef cppclass CppRecordHeader "jazelle::RecordHeader":
+        int32_t recno, t1, t2, target
+        string  recordType
+        int32_t p1, p2
+        string  format
+        string  context
+        int32_t tocrec, datrec, tocsiz, datsiz
+        int32_t tocoff1, tocoff2, tocoff3, datoff
+        string  segname
+        string  usrnam
+        int32_t usroff
+        int32_t lrecflgs
+
     cdef cppclass CppJazelleFile "jazelle::JazelleFile":  # Note the quoted name
         CppJazelleFile(string& filepath) except +
         bint nextRecord(CppJazelleEvent& event) except +
@@ -259,6 +284,8 @@ cdef extern from "jazelle/JazelleFile.hpp" namespace "jazelle":
 
         unordered_map[string, int32_t] getBankFamilyOffsets() except +
         int32_t getBankFamilyOffset(const string& familyName) except +
+        CppWalkReport getWalkReport() except +
+        CppRecordHeader getRecordHeader() except +
 
         vector[uint8_t] dumpTocBytes() except +
         string          formatTocBytes() except +
