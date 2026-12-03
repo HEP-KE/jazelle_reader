@@ -36,6 +36,10 @@ dependencies = [
     "tzdata",
 ]
 
+[project.urls]
+Documentation = "https://hep-ke.github.io/jazelle_reader/"
+Repository = "https://github.com/HEP-KE/jazelle_reader"
+
 [tool.scikit-build]
 cmake.source-dir = "."
 wheel.packages = ["python/jazelle"]

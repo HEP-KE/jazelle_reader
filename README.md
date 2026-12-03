@@ -641,6 +641,7 @@ ctest --output-on-failure
 
 ## 📖 Documentation
 
+- **Documentation site**: https://hep-ke.github.io/jazelle_reader/ (user guide, file format, known issues)
 - **Tutorial Notebook**: Comprehensive beginner's guide
 - **API Reference**: Full API documentation available in docstrings
 - **Benchmark Scripts**: `benchmarks/` - Performance testing code
