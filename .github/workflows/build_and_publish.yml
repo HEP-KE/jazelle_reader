@@ -10,6 +10,14 @@ on:
   release:
     types: [created] # This is the trigger for publishing
 
+# A new commit on a pull request cancels the run for its previous commit.
+# Pushes and releases each get a group of their own, so they are never queued
+# behind another run or cancelled.
+# https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # ----------------------------------------
   # JOB 1: Build the Wheels (Your original job)
@@ -31,9 +39,16 @@ jobs:
         # i686 wheels are no longer built by default.
         uses: pypa/cibuildwheel@v3.4.1
         env:
-          # Build for Python 3.8-3.14
-          CIBW_BUILD: "cp38-* cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*"
-          
+          # Pushes to main and releases build every wheel that PyPI receives:
+          # CPython 3.8-3.14, with win32 next to win_amd64 on Windows ("auto").
+          # Pull requests build only the oldest and newest CPython for the
+          # runner's 64-bit architecture ("auto64").
+          CIBW_BUILD: >-
+            ${{ github.event_name == 'pull_request'
+            && 'cp38-* cp314-*'
+            || 'cp38-* cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*' }}
+          CIBW_ARCHS: ${{ github.event_name == 'pull_request' && 'auto64' || 'auto' }}
+
           # Skip all musllinux builds (simplified from your original)
           CIBW_SKIP: "*-musllinux_*"
           
