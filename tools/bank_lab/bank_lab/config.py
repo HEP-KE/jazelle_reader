@@ -1,8 +1,9 @@
 """Central defaults for the bank-decoding lab.
 
-The data locations and the format constants the lab relies on live here.
-Override the locations by constructing :class:`LabConfig` with keyword
-arguments or through the command line options of each module.
+The data locations, the format constants the lab relies on, the sample sizes
+and the thresholds of its checks live here. Override the locations by
+constructing :class:`LabConfig` with keyword arguments or through the command
+line options of each module.
 """
 
 from __future__ import annotations
@@ -25,18 +26,24 @@ class LabConfig:
     ----------
     data_dirs : tuple of Path
         Directories holding the raw mini-DST files used for decoding work.
+    holdout_dir : Path
+        Directory holding whole files reserved for the final check of a spec.
     census_dir : Path
         Output directory for per-file census tables.
+    sample_dir : Path
+        Directory of the working and holdout samples.
     """
 
     data_dirs: tuple[Path, ...] = field(default_factory=lambda: (
         DATA_ROOT_DIR / "minidst_raw",
     ))
+    holdout_dir: Path = DATA_ROOT_DIR / "holdout"
     census_dir: Path = DATA_ROOT_DIR / "census"
+    sample_dir: Path = DATA_ROOT_DIR / "lab" / "samples"
 
 
-def config_with(data_dirs: tuple[Path, ...] | None = None,
-                census_dir: Path | None = None) -> LabConfig:
+def config_with(data_dirs: tuple[Path, ...] | None = None, holdout_dir: Path | None = None,
+                census_dir: Path | None = None, sample_dir: Path | None = None) -> LabConfig:
     """Return the default :class:`LabConfig` with the given fields replaced.
 
     Fields passed as ``None`` keep their default, so command line options that
@@ -46,7 +53,9 @@ def config_with(data_dirs: tuple[Path, ...] | None = None,
     return replace(
         config,
         data_dirs=config.data_dirs if data_dirs is None else data_dirs,
+        holdout_dir=config.holdout_dir if holdout_dir is None else holdout_dir,
         census_dir=config.census_dir if census_dir is None else census_dir,
+        sample_dir=config.sample_dir if sample_dir is None else sample_dir,
     )
 
 
@@ -83,6 +92,13 @@ hypothesis that ``bank_lab.tail`` checks on every record."""
 MCBEAM_SIGNATURE = b"XBEAM   "
 """First 8 bytes of every MCBEAM entry, checked by ``bank_lab.tail`` on every MC record."""
 
+OTHER_BLOCK_SIZES = {"PHKCHRG_PASS1": 16, "PHKCHRG_PASS2": 4, "PHWMC_HEADER": 20, "PHWMC_PAIR": 8}
+"""Blocks before the tail and their entry sizes (src/JazelleFile.cpp, src/banks/PHWMC.cpp)."""
+
+PHBM_ANCHOR_OFFSETS = {"ecm": 0, "decm": 4, "pos_x": 8, "pos_y": 12, "pos_z": 16, "pol": 44,
+                       "dpol": 48}
+"""Validated PHBM anchor fields and their byte offsets (src/banks/PHBM.cpp)."""
+
 # --- File names ---------------------------------------------------------------
 
 MC_FILE_MARKER = "mc74"
@@ -92,3 +108,42 @@ MC_FILE_MARKER = "mc74"
 DATA_FILE_MARKER = "rec9"
 """Part of every data file name, e.g. ``qf1065.qf1065.5nrec97v18_mdst_1.7b1.jazelle``
 (Zenodo record 22732257, ``sld_minidsts_jazelle_1996_1998.zip``)."""
+
+# --- Sampling ---------------------------------------------------------------
+
+RECORDS_PER_DATA_FILE = 300
+"""Working sample: records per data file (65 files -> about 19.5k records)."""
+
+RECORDS_PER_MC_FILE = 1500
+"""Working sample: records per MC file (8 files -> 12k records; MC-only banks need more)."""
+
+HOLDOUT_RECORDS_PER_DATA_FILE = 1000
+HOLDOUT_RECORDS_PER_MC_FILE = 3000
+"""Holdout sample sizes (3 data files, 1 MC file)."""
+
+# --- Check thresholds ---------------------------------------------------------
+
+DEFAULT_MIN_PASS = 0.999
+"""Share of entries an exact expectation must satisfy when its spec sets no
+``min_pass``. A lab choice: it allows about one bad entry in a thousand."""
+
+DEFAULT_MIN_ABS_R = 0.5
+"""Smallest Pearson ``|r|`` a correlation expectation needs when its spec sets no
+``min_abs_r``. A lab choice."""
+
+NULL_RATIO = 5.0
+"""A correlation must exceed this multiple of its ``|r|`` after shuffling one side
+across entries. A lab choice."""
+
+SHUFFLE_SEED = 20261117
+"""Seed of the shuffled pairing, fixed so that reports are reproducible."""
+
+THRUST_SEEDS = 4
+"""Thrust search: start axes taken from the hardest particles of the event."""
+
+THRUST_ITERATIONS = 20
+"""Thrust search: iterations from each start axis."""
+
+MIN_FRACTION_FOR_LABEL = 0.99
+"""Share of entries a word must show to be profiled as ASCII, VAX float or small
+integer. A lab choice."""
