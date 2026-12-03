@@ -3424,6 +3424,11 @@ cdef class PHMTOC:
         )
 
 
+cdef str _header_text(string value):
+    """Internal: decode a record header string; latin-1 accepts every byte."""
+    return (<bytes>value).decode('latin-1')
+
+
 cdef object _make_phmtoc(pxd.CppPHMTOC cpp_toc):
     """Internal: build a Python PHMTOC from a C++ value."""
     cdef PHMTOC py = PHMTOC.__new__(PHMTOC)
@@ -4211,6 +4216,80 @@ cdef class JazelleFile:
             result[(<bytes>deref(it).first).decode('UTF-8')] = deref(it).second
             inc(it)
         return result
+
+    def getWalkReport(self) -> dict:
+        """
+        Walk the currently loaded data buffer and report each bank
+        family's byte extent in stream order.
+
+        Unlike :py:meth:`getBankFamilyOffsets`, the families are ordered,
+        each carries its end offset and TOC count, and a failed walk keeps
+        its error message. ``buffer_size - end_offset`` is the number of
+        trailing bytes the reader does not decode.
+
+        Returns
+        -------
+        dict
+            ``families``: list of dicts with ``name``, ``start``, ``end``
+            (-1 if the walk failed inside that family) and ``count``;
+            ``end_offset``; ``buffer_size``; ``error`` (empty string if the
+            walk completed).
+
+        Raises
+        ------
+        RuntimeError
+            If no MINIDST buffer is currently loaded.
+        """
+        cdef pxd.CppWalkReport report = self.cpp_obj.get().getWalkReport()
+        cdef pxd.CppFamilyExtent extent
+        cdef size_t i
+        families = []
+        for i in range(report.families.size()):
+            extent = report.families[i]
+            families.append({
+                'name': (<bytes>extent.name).decode('UTF-8'),
+                'start': extent.start,
+                'end': extent.end,
+                'count': extent.count,
+            })
+        return {
+            'families': families,
+            'end_offset': report.end_offset,
+            'buffer_size': report.buffer_size,
+            'error': (<bytes>report.error).decode('UTF-8', 'replace'),
+        }
+
+    def getRecordHeader(self) -> dict:
+        """
+        Logical record header of the most recently loaded record.
+
+        Returns
+        -------
+        dict
+            The header fields as read from the file: ``recno``, ``t1``,
+            ``t2``, ``target``, ``recordType``, ``p1``, ``p2``, ``format``,
+            ``context``, ``tocrec``, ``datrec``, ``tocsiz``, ``datsiz``,
+            ``tocoff1``, ``tocoff2``, ``tocoff3``, ``datoff``, ``segname``,
+            ``usrnam``, ``usroff``, ``lrecflgs``. String fields have their
+            trailing spaces removed.
+
+        Raises
+        ------
+        RuntimeError
+            If no record has been loaded yet.
+        """
+        cdef pxd.CppRecordHeader h = self.cpp_obj.get().getRecordHeader()
+        return {
+            'recno': h.recno, 't1': h.t1, 't2': h.t2, 'target': h.target,
+            'recordType': _header_text(h.recordType), 'p1': h.p1, 'p2': h.p2,
+            'format': _header_text(h.format), 'context': _header_text(h.context),
+            'tocrec': h.tocrec, 'datrec': h.datrec,
+            'tocsiz': h.tocsiz, 'datsiz': h.datsiz,
+            'tocoff1': h.tocoff1, 'tocoff2': h.tocoff2,
+            'tocoff3': h.tocoff3, 'datoff': h.datoff,
+            'segname': _header_text(h.segname), 'usrnam': _header_text(h.usrnam),
+            'usroff': h.usroff, 'lrecflgs': h.lrecflgs,
+        }
 
     @property
     def toc(self):

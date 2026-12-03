@@ -29,15 +29,22 @@ namespace jazelle
         DataBuffer dataBufferView; // The non-owning buffer view
         std::vector<uint8_t> rawDataBuffer; // The owning data buffer
 
-        std::string lastRecordType;
-        std::string lastFormat;
         std::vector<int64_t> m_event_offsets;
         bool m_index_built = false;
 
-        PHMTOC  lastToc;
-        bool    lastTocValid       = false;
-        int64_t lastTocFileOffset  = 0;   // absolute file offset of TOC start
-        int32_t lastTocSizeDeclared = 0;  // `tocsiz` from the record header
+        /**
+         * @brief What reading a record yields besides the event.
+         */
+        struct RecordMetadata
+        {
+            RecordHeader header;
+            PHMTOC toc;                    ///< Set if `header.format` is "MINIDST".
+            int64_t tocFileOffset = 0;     ///< Absolute file offset of the TOC's first byte.
+        };
+
+        RecordMetadata last;          ///< Metadata of the last record read.
+        bool lastHeaderValid = false; ///< A record has been read.
+        bool lastTocValid    = false; ///< The last record is a MINIDST record.
 
         explicit Impl(const std::string& filepath)
         {
@@ -58,29 +65,7 @@ namespace jazelle
          */
         bool readCurrentRecord(JazelleEvent& event)
         {
-            auto ctx = getParseContext();
-            std::string recordType;
-            std::string format;
-            PHMTOC  toc;
-            int64_t tocFileOffset   = 0;
-            int32_t tocSizeDeclared = 0;
-
-            bool success = parseEventWithMetadata(
-                ctx, event, recordType, format,
-                /*out_toc=*/&toc,
-                /*out_toc_file_offset=*/&tocFileOffset,
-                /*out_toc_size_declared=*/&tocSizeDeclared,
-                /*parse_minidst=*/true);
-
-            if (success) {
-                lastRecordType      = recordType;
-                lastFormat          = format;
-                lastToc             = toc;
-                lastTocFileOffset   = tocFileOffset;
-                lastTocSizeDeclared = tocSizeDeclared;
-                lastTocValid        = (format == "MINIDST");
-            }
-            return success;
+            return readCurrent(event, /*parse_minidst=*/true);
         }
 
         /**
@@ -88,29 +73,25 @@ namespace jazelle
          */
         bool readCurrentBufferOnly()
         {
-            auto ctx = getParseContext();
-            std::string recordType;
-            std::string format;
-            PHMTOC  toc;
-            int64_t tocFileOffset   = 0;
-            int32_t tocSizeDeclared = 0;
-
             JazelleEvent scratch;
+            return readCurrent(scratch, /*parse_minidst=*/false);
+        }
 
-            bool success = parseEventWithMetadata(
-                ctx, scratch, recordType, format,
-                /*out_toc=*/&toc,
-                /*out_toc_file_offset=*/&tocFileOffset,
-                /*out_toc_size_declared=*/&tocSizeDeclared,
-                /*parse_minidst=*/false);
+        /**
+         * @brief Reads the record at the current stream position and caches
+         *        its header and TOC on success.
+         */
+        bool readCurrent(JazelleEvent& event, bool parse_minidst)
+        {
+            auto ctx = getParseContext();
+            RecordMetadata meta{};
+            const bool success =
+                parseEventWithMetadata(ctx, event, &meta, parse_minidst);
 
             if (success) {
-                lastRecordType      = recordType;
-                lastFormat          = format;
-                lastToc             = toc;
-                lastTocFileOffset   = tocFileOffset;
-                lastTocSizeDeclared = tocSizeDeclared;
-                lastTocValid        = (format == "MINIDST");
+                last            = std::move(meta);
+                lastHeaderValid = true;
+                lastTocValid    = (last.header.format == "MINIDST");
             }
             return success;
         }
@@ -122,11 +103,7 @@ namespace jazelle
         static bool parseEventWithMetadata(
             JazelleFile::ParseContext& ctx,
             JazelleEvent& event,
-            std::string& recordType,
-            std::string& format,
-            PHMTOC* out_toc = nullptr,
-            int64_t* out_toc_file_offset = nullptr,
-            int32_t* out_toc_size_declared = nullptr,
+            RecordMetadata* out_meta = nullptr,
             bool parse_minidst = true);
     };
 
@@ -137,11 +114,7 @@ namespace jazelle
     bool JazelleFile::Impl::parseEventWithMetadata(
         JazelleFile::ParseContext& ctx,
         JazelleEvent& event,
-        std::string& recordType,
-        std::string& format,
-        PHMTOC* out_toc,
-        int64_t* out_toc_file_offset,
-        int32_t* out_toc_size_declared,
+        RecordMetadata* out_meta,
         bool parse_minidst)
     {
         try
@@ -149,58 +122,59 @@ namespace jazelle
             event.clear();
 
             // Read logical record header
-            [[maybe_unused]] int32_t recno = ctx.stream->readInt();
-            [[maybe_unused]] int32_t t1 = ctx.stream->readInt();
-            [[maybe_unused]] int32_t t2 = ctx.stream->readInt();
-            [[maybe_unused]] int32_t target = ctx.stream->readInt();
+            RecordHeader h;
+            h.recno  = ctx.stream->readInt();
+            h.t1     = ctx.stream->readInt();
+            h.t2     = ctx.stream->readInt();
+            h.target = ctx.stream->readInt();
 
-            recordType = ctx.stream->readString(8);
-            if (recordType == "EOF") {
+            h.recordType = ctx.stream->readString(8);
+            if (h.recordType == "EOF") {
                 return false;
             }
 
-            [[maybe_unused]] int32_t p1 = ctx.stream->readInt();
-            [[maybe_unused]] int32_t p2 = ctx.stream->readInt();
+            h.p1 = ctx.stream->readInt();
+            h.p2 = ctx.stream->readInt();
 
-            format = ctx.stream->readString(8);
-            [[maybe_unused]] std::string context = ctx.stream->readString(8);
+            h.format  = ctx.stream->readString(8);
+            h.context = ctx.stream->readString(8);
 
-            [[maybe_unused]] int32_t tocrec = ctx.stream->readInt();
-            int32_t datrec = ctx.stream->readInt();
-            int32_t tocsiz = ctx.stream->readInt();
-            int32_t datsiz = ctx.stream->readInt();
+            h.tocrec = ctx.stream->readInt();
+            h.datrec = ctx.stream->readInt();
+            h.tocsiz = ctx.stream->readInt();
+            h.datsiz = ctx.stream->readInt();
 
-            int32_t tocoff1 = ctx.stream->readInt();
-            [[maybe_unused]] int32_t tocoff2 = ctx.stream->readInt();
-            [[maybe_unused]] int32_t tocoff3 = ctx.stream->readInt();
-            int32_t datoff = ctx.stream->readInt();
+            h.tocoff1 = ctx.stream->readInt();
+            h.tocoff2 = ctx.stream->readInt();
+            h.tocoff3 = ctx.stream->readInt();
+            h.datoff  = ctx.stream->readInt();
 
-            [[maybe_unused]] std::string segname = ctx.stream->readString(8);
-            std::string usrnam = ctx.stream->readString(8);
-            int32_t usroff = ctx.stream->readInt();
+            h.segname = ctx.stream->readString(8);
+            h.usrnam  = ctx.stream->readString(8);
+            h.usroff  = ctx.stream->readInt();
 
-            [[maybe_unused]] int32_t lrecflgs = ctx.stream->readInt();
+            h.lrecflgs = ctx.stream->readInt();
             [[maybe_unused]] int32_t spare1 = ctx.stream->readInt();
             [[maybe_unused]] int32_t spare2 = ctx.stream->readInt();
 
             // Read the event header
-            if (usrnam == "IJEVHD")
+            if (h.usrnam == "IJEVHD")
             {
-                if (ctx.stream->getNBytes() != usroff) {
+                if (ctx.stream->getNBytes() != h.usroff) {
                     throw std::runtime_error(
                         "Consistency Check Failed: 'usrOff' mismatch. Expected: " +
-                        std::to_string(usroff) + ", Actual: " + std::to_string(ctx.stream->getNBytes())
+                        std::to_string(h.usroff) + ", Actual: " + std::to_string(ctx.stream->getNBytes())
                     );
                 }
                 event.ieventh.read(*ctx.stream);
             }
 
-            if (format == "MINIDST")
+            if (h.format == "MINIDST")
             {
-                if (ctx.stream->getNBytes() != tocoff1) {
+                if (ctx.stream->getNBytes() != h.tocoff1) {
                     throw std::runtime_error(
                         "Consistency Check Failed: 'tocOff' mismatch. Expected: " +
-                        std::to_string(tocoff1) + ", Actual: " +
+                        std::to_string(h.tocoff1) + ", Actual: " +
                         std::to_string(ctx.stream->getNBytes())
                     );
                 }
@@ -213,28 +187,28 @@ namespace jazelle
 
                 PHMTOC toc(*ctx.stream);
 
-                if (datrec > 0) {
+                if (h.datrec > 0) {
                     ctx.stream->nextPhysicalRecord();
                 }
 
-                if (ctx.stream->getNBytes() != datoff) {
+                if (ctx.stream->getNBytes() != h.datoff) {
                     throw std::runtime_error(
                         "Consistency Check Failed: 'datOff' mismatch. Expected: " +
-                        std::to_string(datoff) + ", Actual: " +
+                        std::to_string(h.datoff) + ", Actual: " +
                         std::to_string(ctx.stream->getNBytes())
                     );
                 }
 
                 // Always load the buffer
-                ctx.stream->readToVector(*ctx.rawDataBuffer, datsiz);
+                ctx.stream->readToVector(*ctx.rawDataBuffer, h.datsiz);
                 ctx.dataBufferView->setData(
-                    {ctx.rawDataBuffer->data(), static_cast<size_t>(datsiz)}
+                    {ctx.rawDataBuffer->data(), static_cast<size_t>(h.datsiz)}
                 );
 
-                // Hand TOC + offsets back to caller if requested
-                if (out_toc)               *out_toc               = toc;
-                if (out_toc_file_offset)   *out_toc_file_offset   = tocFileOffset;
-                if (out_toc_size_declared) *out_toc_size_declared = tocsiz;
+                if (out_meta) {
+                    out_meta->toc           = toc;
+                    out_meta->tocFileOffset = tocFileOffset;
+                }
 
                 // Optionally skip MINIDST decoding
                 if (parse_minidst) {
@@ -242,6 +216,7 @@ namespace jazelle
                 }
             }
 
+            if (out_meta) out_meta->header = std::move(h);
             return true;
         }
         catch (const JazelleEOF& e)
@@ -258,16 +233,13 @@ namespace jazelle
 
     bool JazelleFile::parseEvent(ParseContext& ctx, JazelleEvent& event)
     {
-        std::string recordType;  // Ignored
-        std::string format;      // Ignored
-        return Impl::parseEventWithMetadata(ctx, event, recordType, format);
+        return Impl::parseEventWithMetadata(ctx, event);
     }
 
     // Static method: MINIDST parsing logic
     void JazelleFile::parseMiniDst(const PHMTOC& toc, JazelleEvent& event,
                                    const DataBuffer& buffer,
-                                   std::unordered_map<std::string, int32_t>*
-                                       family_offsets)
+                                   std::vector<FamilyExtent>* extents)
     {
         int32_t offset = 0;
 
@@ -301,17 +273,23 @@ namespace jazelle
         phBmFam.reserve(toc.m_nPhBm);
         phWMCFam.reserve(toc.m_nPhWMC);
 
-        // Helper to record offsets concisely
-        #define RECORD_FAMILY_OFFSET(name) \
-            do { if (family_offsets) (*family_offsets)[name] = offset; } while (0)
+        // Helper to record each family's start (and close the previous
+        // family's extent) in stream order.
+        #define RECORD_FAMILY_OFFSET(name, n_banks) \
+            do { \
+                if (extents) { \
+                    if (!extents->empty()) extents->back().end = offset; \
+                    extents->push_back(FamilyExtent{name, offset, -1, (n_banks)}); \
+                } \
+            } while (0)
 
         // Read MCHEAD
-        RECORD_FAMILY_OFFSET("MCHEAD");
+        RECORD_FAMILY_OFFSET("MCHEAD", 1);
         MCHEAD* mchead = mcHeadFam.add(1);
         offset += mchead->read(buffer, offset, event);
 
         // Read MCPART (variable-size, compressed-format rows — see MCPART.cpp).
-        RECORD_FAMILY_OFFSET("MCPART");
+        RECORD_FAMILY_OFFSET("MCPART", toc.m_nMcPart);
         for (int32_t i = 0; i < toc.m_nMcPart; i++)
         {
             // The bank ID is packed inside the per-row ID-word at row+12 (after
@@ -332,7 +310,7 @@ namespace jazelle
         }
         
         // Read PHPSUM
-        RECORD_FAMILY_OFFSET("PHPSUM");
+        RECORD_FAMILY_OFFSET("PHPSUM", toc.m_nPhPSum);
         for (int32_t i = 0; i < toc.m_nPhPSum; i++)
         {
             int32_t id = buffer.readInt(offset);
@@ -342,7 +320,7 @@ namespace jazelle
         }
         
         // Read PHCHRG
-        RECORD_FAMILY_OFFSET("PHCHRG");
+        RECORD_FAMILY_OFFSET("PHCHRG", toc.m_nPhChrg);
         for (int32_t i = 0; i < toc.m_nPhChrg; i++)
         {
             int32_t id = buffer.readInt(offset);
@@ -352,7 +330,7 @@ namespace jazelle
         }
 
         // Read PHKLUS
-        RECORD_FAMILY_OFFSET("PHKLUS");
+        RECORD_FAMILY_OFFSET("PHKLUS", toc.m_nPhKlus);
         for (int32_t i = 0; i < toc.m_nPhKlus; i++)
         {
             int32_t id = buffer.readInt(offset);
@@ -362,7 +340,7 @@ namespace jazelle
         }
 
         // Read PHWIC
-        RECORD_FAMILY_OFFSET("PHWIC");
+        RECORD_FAMILY_OFFSET("PHWIC", toc.m_nPhWic);
         for (int32_t i = 0; i < toc.m_nPhWic; i++)
         {
             int32_t id = buffer.readInt(offset);
@@ -372,7 +350,7 @@ namespace jazelle
         }
 
         // Read PHCRID
-        RECORD_FAMILY_OFFSET("PHCRID");
+        RECORD_FAMILY_OFFSET("PHCRID", toc.m_nPhCrid);
         for (int32_t i = 0; i < toc.m_nPhCrid; i++)
         {
             int32_t id = buffer.readInt(offset) & 0xffff;
@@ -381,7 +359,7 @@ namespace jazelle
         }
 
         // Read PHKTRK
-        RECORD_FAMILY_OFFSET("PHKTRK");
+        RECORD_FAMILY_OFFSET("PHKTRK", toc.m_nPhKTrk);
         for (int32_t i = 0; i < toc.m_nPhKTrk; i++)
         {
             int32_t id = buffer.readInt(offset) & 0xffff;
@@ -390,7 +368,7 @@ namespace jazelle
         }
 
         // Read PHKELID
-        RECORD_FAMILY_OFFSET("PHKELID");
+        RECORD_FAMILY_OFFSET("PHKELID", toc.m_nPhKElId);
         for (int32_t i = 0; i < toc.m_nPhKElId; i++)
         {
             int32_t id = buffer.readInt(offset) & 0xffff;
@@ -399,7 +377,7 @@ namespace jazelle
         }
 
         // Read PHPOINT
-        RECORD_FAMILY_OFFSET("PHPOINT");
+        RECORD_FAMILY_OFFSET("PHPOINT", toc.m_nPhPoint);
         for (int32_t i = 0; i < toc.m_nPhPoint; i++)
         {
             int32_t id = buffer.readInt(offset) & 0xffff;
@@ -408,7 +386,7 @@ namespace jazelle
         }
 
         // PHWMC — variable-size: 20 + 8*n_pairs bytes per bank
-        RECORD_FAMILY_OFFSET("PHWMC");
+        RECORD_FAMILY_OFFSET("PHWMC", toc.m_nPhWMC);
         for (int32_t i = 0; i < toc.m_nPhWMC; ++i) {
             const int32_t bank_id = buffer.readInt(offset);   // bank_id is at +0
             PHWMC* b = phWMCFam.add(bank_id);
@@ -416,7 +394,7 @@ namespace jazelle
         }
 
         // Read MCPNT (two-pass: Pass 1 in MCPART-key order, Pass 2 in PHPOINT-key order)
-        RECORD_FAMILY_OFFSET("MCPNT");
+        RECORD_FAMILY_OFFSET("MCPNT", toc.m_nMcPnt);
         // Pass 1 — 16 bytes per entry, MCPART-key traversal order
         for (int32_t i = 0; i < toc.m_nMcPnt; i++)
         {
@@ -444,7 +422,7 @@ namespace jazelle
 
         
         // Read PHKCHRG (Two-Pass Relational Table)
-        RECORD_FAMILY_OFFSET("PHKCHRG");
+        RECORD_FAMILY_OFFSET("PHKCHRG", toc.m_nPhKChrg);
         // Pass 1: Main Data & Track Key
         for (int32_t i = 0; i < toc.m_nPhKChrg; i++)
         {
@@ -469,16 +447,16 @@ namespace jazelle
         }
 
         // Read PHBM
-        RECORD_FAMILY_OFFSET("PHBM");
+        RECORD_FAMILY_OFFSET("PHBM", toc.m_nPhBm);
         for (int32_t i = 0; i < toc.m_nPhBm; i++)
         {
             PHBM* phbm = phBmFam.add(1);
             offset += phbm->read(buffer, offset, event);
         }
 
+        if (extents && !extents->empty()) extents->back().end = offset;
+
         #undef RECORD_FAMILY_OFFSET
-        
-        
     }
 
     std::vector<uint8_t> JazelleFile::dumpBinary(int32_t start_offset,
@@ -622,25 +600,9 @@ namespace jazelle
     std::unordered_map<std::string, int32_t>
     JazelleFile::getBankFamilyOffsets() const
     {
-        if (!m_impl->lastTocValid)
-        {
-            throw std::runtime_error(
-                "No MINIDST buffer is currently loaded. Call nextRecord(), "
-                "readEvent(), or loadEventBuffer() first."
-            );
-        }
-
         std::unordered_map<std::string, int32_t> offsets;
-        JazelleEvent scratch; // Discarded; only needed for read() signatures.
-
-        try {
-            JazelleFile::parseMiniDst(
-                m_impl->lastToc, scratch, m_impl->dataBufferView, &offsets);
-        }
-        catch (...) {
-            // Swallow: a malformed buffer leaves us with the offsets we
-            // managed to record. Missing keys signal where the walk
-            // stopped.
+        for (const FamilyExtent& extent : getWalkReport().families) {
+            offsets[extent.name] = extent.start;
         }
         return offsets;
     }
@@ -672,6 +634,47 @@ namespace jazelle
         return it->second;
     }
 
+    WalkReport JazelleFile::getWalkReport() const
+    {
+        if (!m_impl->lastTocValid)
+        {
+            throw std::runtime_error(
+                "No MINIDST buffer is currently loaded. Call nextRecord(), "
+                "readEvent(), or loadEventBuffer() first."
+            );
+        }
+
+        WalkReport report;
+        report.buffer_size = static_cast<int32_t>(m_impl->dataBufferView.size());
+        JazelleEvent scratch; // Discarded; only needed for read() signatures.
+
+        try {
+            JazelleFile::parseMiniDst(m_impl->last.toc, scratch,
+                                      m_impl->dataBufferView,
+                                      &report.families);
+        }
+        catch (const std::exception& e) {
+            report.error = e.what();
+        }
+
+        if (!report.families.empty()) {
+            const FamilyExtent& last = report.families.back();
+            report.end_offset = (last.end >= 0) ? last.end : last.start;
+        }
+        return report;
+    }
+
+    RecordHeader JazelleFile::getRecordHeader() const
+    {
+        if (!m_impl->lastHeaderValid) {
+            throw std::runtime_error(
+                "No record has been loaded yet. Call nextRecord(), "
+                "readEvent(), or loadEventBuffer() first."
+            );
+        }
+        return m_impl->last.header;
+    }
+
     bool JazelleFile::hasToc() const
     {
         return m_impl->lastTocValid;
@@ -685,12 +688,12 @@ namespace jazelle
                 "readEvent(), or loadEventBuffer() first."
             );
         }
-        return m_impl->lastToc;
+        return m_impl->last.toc;
     }
 
     std::vector<uint8_t> JazelleFile::dumpTocBytes() const
     {
-        if (!m_impl->lastTocValid || m_impl->lastTocSizeDeclared <= 0) {
+        if (!m_impl->lastTocValid || m_impl->last.header.tocsiz <= 0) {
             return {};
         }
 
@@ -701,8 +704,8 @@ namespace jazelle
         const int64_t saved = s.tellg();
         std::vector<uint8_t> buf;
         try {
-            s.seekTo(m_impl->lastTocFileOffset);
-            s.readToVector(buf, m_impl->lastTocSizeDeclared);
+            s.seekTo(m_impl->last.tocFileOffset);
+            s.readToVector(buf, m_impl->last.header.tocsiz);
         }
         catch (...) {
             s.seekTo(saved);
@@ -721,7 +724,7 @@ namespace jazelle
 
     int32_t JazelleFile::getDeclaredTocSize() const
     {
-        return m_impl->lastTocSizeDeclared;
+        return m_impl->lastTocValid ? m_impl->last.header.tocsiz : 0;
     }
 
     // --- Accessors ---
@@ -743,12 +746,12 @@ namespace jazelle
 
     std::string JazelleFile::getLastRecordType() const
     {
-        return m_impl->lastRecordType;
+        return m_impl->last.header.recordType;
     }
 
     std::string JazelleFile::getLastFormat() const
     {
-        return m_impl->lastFormat;
+        return m_impl->last.header.format;
     }
 
     void JazelleFile::rewind()

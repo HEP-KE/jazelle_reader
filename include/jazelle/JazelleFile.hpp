@@ -20,9 +20,59 @@
 #include <chrono>
 #include <functional>
 #include <unordered_map>
+#include <vector>
 
 namespace jazelle
 {
+    /**
+     * @struct FamilyExtent
+     * @brief Byte extent of one bank family in a MINIDST data buffer.
+     */
+    struct FamilyExtent
+    {
+        std::string name;   ///< Family name, e.g. "PHCHRG".
+        int32_t start = 0;  ///< Offset of the family's first byte.
+        int32_t end   = -1; ///< Offset one past its last byte; -1 if the walk failed inside it.
+        int32_t count = 0;  ///< Number of banks the TOC declares for the family.
+    };
+
+    /**
+     * @struct WalkReport
+     * @brief Result of walking a MINIDST data buffer family by family.
+     *
+     * Families are listed in stream order. A complete walk that leaves
+     * `end_offset < buffer_size` means the buffer holds bytes the reader does
+     * not decode yet.
+     */
+    struct WalkReport
+    {
+        std::vector<FamilyExtent> families; ///< Families reached, in stream order.
+        int32_t end_offset  = 0;            ///< Offset at which the walk stopped.
+        int32_t buffer_size = 0;            ///< Size of the data buffer (`datsiz`).
+        std::string error;                  ///< Empty if the walk completed.
+    };
+
+    /**
+     * @struct RecordHeader
+     * @brief Logical record header fields of the most recently loaded record.
+     *
+     * Field names follow the Jazelle logical record header.
+     */
+    struct RecordHeader
+    {
+        int32_t recno = 0, t1 = 0, t2 = 0, target = 0;
+        std::string recordType;
+        int32_t p1 = 0, p2 = 0;
+        std::string format;
+        std::string context;
+        int32_t tocrec = 0, datrec = 0, tocsiz = 0, datsiz = 0;
+        int32_t tocoff1 = 0, tocoff2 = 0, tocoff3 = 0, datoff = 0;
+        std::string segname;
+        std::string usrnam;
+        int32_t usroff = 0;
+        int32_t lrecflgs = 0;
+    };
+
     /**
      * @class JazelleFile
      * @brief Main class for reading a Jazelle file.
@@ -206,15 +256,13 @@ namespace jazelle
          * @param toc Table of contents (bank counts).
          * @param event Event to populate.
          * @param buffer Data buffer to read from.
-         * @param family_offsets If non-null, will be populated with a map of
-         *        family name (e.g. "PHCHRG") to its starting byte offset
-         *        within the buffer. This allows offset discovery without
-         *        keeping the parsed event.
+         * @param extents If non-null, receives every family's extent in
+         *        stream order. If the walk throws, the last entry is the
+         *        family it failed in, with `end == -1`.
          */
         static void parseMiniDst(const PHMTOC& toc, JazelleEvent& event,
                                  const DataBuffer& buffer,
-                                 std::unordered_map<std::string, int32_t>*
-                                     family_offsets = nullptr);
+                                 std::vector<FamilyExtent>* extents = nullptr);
 
         // --- Data buffer access ---
 
@@ -256,7 +304,8 @@ namespace jazelle
          *
          * Requires that a buffer has been loaded via nextRecord(),
          * readEvent(), or loadEventBuffer(). Returns a map of family name
-         * (e.g. "MCHEAD", "PHCHRG", "PHBM") to its starting byte offset.
+         * (e.g. "MCHEAD", "PHCHRG", "PHBM") to its starting byte offset,
+         * the family starts of getWalkReport().
          *
          * If the buffer is malformed and walking fails partway, any
          * families reached before the failure are still returned (missing
@@ -278,6 +327,28 @@ namespace jazelle
          *         it due to a malformed buffer.
          */
         int32_t getBankFamilyOffset(const std::string& familyName) const;
+
+        /**
+         * @brief Walk the currently loaded data buffer and report each
+         *        family's extent in stream order.
+         *
+         * Unlike getBankFamilyOffsets(), the result is ordered, carries each
+         * family's end offset and TOC count, and keeps the error message if
+         * the walk fails. Comparing `end_offset` with `buffer_size` shows how
+         * many trailing bytes the reader does not decode.
+         *
+         * @return The walk report.
+         * @throws std::runtime_error if no MINIDST buffer is currently loaded.
+         */
+        WalkReport getWalkReport() const;
+
+        /**
+         * @brief Logical record header of the most recently loaded record.
+         *
+         * @return The header fields as read from the file.
+         * @throws std::runtime_error if no record has been loaded yet.
+         */
+        RecordHeader getRecordHeader() const;
 
         // --- MINIDST TOC accessors ---
 
