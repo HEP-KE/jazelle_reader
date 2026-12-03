@@ -45,3 +45,26 @@ def restore_default_num_threads():
 def test_default_num_threads_is_exported(restore_default_num_threads):
     jazelle.set_default_num_threads(3)
     assert jazelle.get_default_num_threads() == 3
+
+
+@pytest.mark.parametrize("num_threads", [-1, -8])
+def test_negative_default_num_threads_raises(restore_default_num_threads, num_threads):
+    with pytest.raises(ValueError, match="num_threads"):
+        jazelle.set_default_num_threads(num_threads)
+    assert jazelle.get_default_num_threads() is None
+
+
+def test_negative_num_threads_raises_before_opening(tmp_path):
+    """The check comes first, so a missing file still gives the ValueError."""
+    with pytest.raises(ValueError, match="num_threads"):
+        jazelle.open(str(tmp_path / "missing.jazelle"), num_threads=-1)
+
+
+def test_negative_num_threads_raises_per_call(jazelle_data_path):
+    with jazelle.open(jazelle_data_path) as f:
+        with pytest.raises(ValueError, match="num_threads"):
+            f.read_batch(0, 2, num_threads=-1)
+        with pytest.raises(ValueError, match="num_threads"):
+            f.to_dict(count=2, num_threads=-1)
+        with pytest.raises(ValueError, match="num_threads"):
+            f.set_num_threads(-1)
