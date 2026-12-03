@@ -8,6 +8,9 @@ from ._version import __version__
 from .jazelle_cython import JazelleEvent, Family
 from .jazelle_file import JazelleFile
 
+# Threading
+from .jazelle_cython import set_default_num_threads, get_default_num_threads
+
 # IO Functions
 from .streamers.parquet_streamer import to_parquet, from_parquet
 from .streamers.hdf5_streamer import to_hdf5, from_hdf5
@@ -49,7 +52,10 @@ __all__ = [
     'JazelleFile',
     'JazelleEvent',
     'Family',
-    
+
+    # Threading
+    'set_default_num_threads', 'get_default_num_threads',
+
     # IO
     'to_parquet', 'from_parquet',
     'to_hdf5', 'from_hdf5',

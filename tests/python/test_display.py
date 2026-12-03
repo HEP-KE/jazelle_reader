@@ -82,12 +82,13 @@ def test_event_display(sample_event):
     output = str(sample_event)
     assert "Run" in output
     assert "Event" in output
-    assert "Data Banks" in output
+    assert "Family" in output and "Count" in output
     
     # HTML
     html = sample_event._repr_html_()
     assert "display: flex" in html # The side-by-side layout style
     assert "Event Header" in html
+    assert "Data Banks" in html
 
 def test_family_display(sample_event):
     """Test bank family table display."""
@@ -99,10 +100,9 @@ def test_family_display(sample_event):
             break
     
     if fam:
-        # ASCII
+        # ASCII: the table has no title, and its first column is the id
         output = str(fam)
-        assert fam.name in output
-        assert "id" in output
+        assert output.splitlines()[0].split("|")[0].strip() == "id"
         
         # Check array formatting in table
         # e.g., if it's MCPART, it has 'p' array

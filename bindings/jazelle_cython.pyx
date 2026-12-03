@@ -45,21 +45,44 @@ cimport jazelle_cython as pxd
 # Global default for number of threads (None means auto-detect)
 _default_num_threads = None
 
+def _check_num_threads(num_threads: Optional[int]) -> Optional[int]:
+    """
+    Return ``num_threads`` unchanged if it is None or not negative.
+
+    The C++ reader takes the thread count as ``size_t``, so a negative value
+    would wrap around to a huge count instead of failing clearly.
+
+    Raises
+    ------
+    ValueError
+        If ``num_threads`` is negative.
+    """
+    if num_threads is not None and num_threads < 0:
+        raise ValueError(
+            "num_threads must be None, 0 (one thread per core) or a positive "
+            f"integer, not {num_threads}"
+        )
+    return num_threads
+
 def set_default_num_threads(num_threads: Optional[int]):
     """
     Set the global default number of threads for all JazelleFile operations.
-    
+
     This setting affects all new JazelleFile instances unless overridden
     in the constructor or method call.
-    
+
     Parameters
     ----------
     num_threads : int or None
         Default number of threads to use for parallel operations.
         - If None or 0: Auto-detect based on available cores
         - If > 0: Use specified number of threads
-        - If < 0: Disable parallel processing (single-threaded)
-    
+
+    Raises
+    ------
+    ValueError
+        If ``num_threads`` is negative.
+
     Examples
     --------
     >>> import jazelle
@@ -70,7 +93,7 @@ def set_default_num_threads(num_threads: Optional[int]):
     ...     data = f.to_dict()
     """
     global _default_num_threads
-    _default_num_threads = num_threads
+    _default_num_threads = _check_num_threads(num_threads)
 
 def get_default_num_threads() -> Optional[int]:
     """
@@ -3457,8 +3480,12 @@ cdef class JazelleFile:
         - If None: Use global default (see set_default_num_threads)
         - If 0: Auto-detect based on available cores
         - If > 0: Use specified number of threads
-        - If < 0: Disable parallel processing
-    
+
+    Raises
+    ------
+    ValueError
+        If ``num_threads`` is negative.
+
     Examples
     --------
     >>> # Using context manager (recommended)
@@ -3477,11 +3504,12 @@ cdef class JazelleFile:
     def __cinit__(self, filepath: str, num_threads: Optional[int] = None):
         """Initialize Jazelle file reader."""
         cdef string s_filepath = filepath.encode('UTF-8')
+        _check_num_threads(num_threads)
         try:
             self.cpp_obj.reset(new pxd.CppJazelleFile(s_filepath))
         except Exception as e:
             raise RuntimeError(f"Error opening Jazelle file: {e}")
-        
+
         # Store the user-provided value (may be None)
         self._num_threads = num_threads
 
@@ -3555,8 +3583,12 @@ cdef class JazelleFile:
             - If None: Resume syncing with global default
             - If 0: Auto-detect based on available cores
             - If > 0: Use specified number of threads
-            - If < 0: Disable parallelization (force sequential)
-        
+
+        Raises
+        ------
+        ValueError
+            If ``num_threads`` is negative.
+
         Examples
         --------
         >>> import jazelle
@@ -3574,9 +3606,10 @@ cdef class JazelleFile:
         >>> f.set_num_threads(None)
         >>> print(f.num_threads)  # 4 (now syncs with global again)
         """
-        self._num_threads = num_threads
+        self._num_threads = _check_num_threads(num_threads)
 
     def _resolve_num_threads(self, num_threads: Optional[int] = None):
+        _check_num_threads(num_threads)
         return num_threads if num_threads is not None else self.num_threads
 
     # ========================================================================

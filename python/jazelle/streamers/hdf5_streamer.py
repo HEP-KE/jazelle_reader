@@ -64,7 +64,7 @@ class HDF5Streamer(Streamer):
 
     def dump(
         self, 
-        data: Dict[str, Any], 
+        data: Any, 
         filename: str, 
         metadata: Optional[Dict[str, Any]] = None,
         group_name: str = "jazelle_events", 
@@ -76,8 +76,9 @@ class HDF5Streamer(Streamer):
 
         Parameters
         ----------
-        data : dict
-            The data to write (must be the dictionary output from ``to_dict``).
+        data : dict or awkward.Array
+            The data to write: the dictionary from ``to_dict`` or an array from
+            ``to_arrays``, which may be filtered or sliced.
         filename : str
             Path to the output HDF5 file.
         metadata : dict, optional
@@ -92,24 +93,20 @@ class HDF5Streamer(Streamer):
         Raises
         ------
         TypeError
-            If ``data`` is not a dictionary.
+            If ``data`` is neither a dictionary nor an ``awkward.Array``.
+        ImportError
+            If ``data`` is an ``awkward.Array`` and awkward is not installed.
         """
         import h5py
-        import awkward as ak
-        
-        # Convert Awkward Array to Dict if necessary
-        if isinstance(data, ak.Array):
+
+        # The dictionary from to_dict() is written as it is, so awkward is
+        # needed only to convert an Awkward Array.
+        if not isinstance(data, dict):
             from ..converters import awkward_to_dict
-            data_dict, meta_from_arr = awkward_to_dict(data)
+            data, meta_from_arr = awkward_to_dict(data)
             # Merge metadata, preferring explicit argument
             if metadata is None:
                 metadata = meta_from_arr
-            data = data_dict
-        
-        elif not isinstance(data, dict):
-            raise TypeError(
-                 "HDF5Streamer requires a dictionary or awkward.Array."
-             )
 
         with h5py.File(filename, "w") as f:
             
@@ -143,14 +140,15 @@ def from_hdf5(filename: str, **kwargs):
     """Read an HDF5 file (Not Implemented)."""
     return HDF5Streamer().read(filename, **kwargs)
 
-def to_hdf5(data: Dict, filename: str, metadata: Optional[Dict] = None, **kwargs):
+def to_hdf5(data: Any, filename: str, metadata: Optional[Dict] = None, **kwargs):
     """
     Write data to an HDF5 file.
 
     Parameters
     ----------
-    data : dict
-        Data to serialize (must be from ``to_dict``).
+    data : dict or awkward.Array
+        Data to serialize: the dictionary from ``to_dict`` or an array from
+        ``to_arrays``, which may be filtered or sliced.
     filename : str
         Output path.
     metadata : dict, optional
