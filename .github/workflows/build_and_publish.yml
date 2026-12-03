@@ -31,7 +31,48 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      
+
+      # Diagnostic, not for merging. On a fresh macOS runner the first CMake
+      # configure of the job spends minutes before it reports the compiler.
+      # This times the developer-tool calls that configure makes, one by one,
+      # before cibuildwheel runs.
+      - name: Time the first developer-tool calls
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        shell: bash
+        run: |
+          TIMEFORMAT='%R s'
+          timed() {
+            printf '%-72s ' "$*"
+            { time "$@" > /dev/null 2>&1; } 2>&1 || echo "(failed)"
+          }
+          echo "uptime: $(uptime)"
+          echo "cpus: $(sysctl -n hw.ncpu), macOS $(sw_vers -productVersion)"
+          developer_dir=$(xcode-select -p)
+          echo "developer dir: $developer_dir"
+          ls -d /Applications/Xcode*.app || true
+          ls -d "${TMPDIR%/}"/xcrun_db* 2> /dev/null || echo "no xcrun_db in TMPDIR yet"
+
+          clang_path="$developer_dir/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang"
+          [ -x "$clang_path" ] || clang_path="$developer_dir/usr/bin/clang"
+          probe_dir="$RUNNER_TEMP/probe"
+          mkdir -p "$probe_dir"
+          printf 'int main() { return 0; }\n' > "$probe_dir/plain.cpp"
+          printf '#include <string>\nint main() { return std::string("x").size() - 1; }\n' > "$probe_dir/std.cpp"
+          printf 'cmake_minimum_required(VERSION 3.15)\nproject(probe CXX)\n' > "$probe_dir/CMakeLists.txt"
+
+          timed cat "$clang_path"
+          timed cmake --version
+          timed xcrun --find clang++
+          timed xcrun --show-sdk-path
+          timed /usr/bin/clang++ --version
+          timed /usr/bin/clang++ -c "$probe_dir/plain.cpp" -o "$probe_dir/plain.o"
+          timed /usr/bin/clang++ -c "$probe_dir/plain.cpp" -o "$probe_dir/plain.o"
+          timed /usr/bin/clang++ -std=c++20 -c "$probe_dir/std.cpp" -o "$probe_dir/std.o"
+          timed cmake -S "$probe_dir" -B "$probe_dir/build"
+          ls -d "${TMPDIR%/}"/xcrun_db* 2> /dev/null || echo "no xcrun_db in TMPDIR after the calls"
+          ps -Ao %cpu,etime,comm -r | head -8 || true
+
       - name: Build wheels
         # v3.x still builds cp38/cp39 and adds cp313/cp314 support
         # (cibuildwheel v4 drops cp38). Note two default changes vs the
