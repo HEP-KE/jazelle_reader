@@ -76,6 +76,14 @@ target_include_directories(jazelle_reader_core PUBLIC include src)
 
 set_target_properties(jazelle_reader_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# The Visual Studio generator compiles the sources of a target one at a time
+# unless /MP is set. The Python extension below has a single source, so only the
+# core library gains from it.
+# https://learn.microsoft.com/en-us/cpp/build/reference/mp-build-with-multiple-processes
+if(MSVC)
+    target_compile_options(jazelle_reader_core PRIVATE /MP)
+endif()
+
 # ------------------------------------------------------------------
 #  2. Create the Python extension module
 # ------------------------------------------------------------------
