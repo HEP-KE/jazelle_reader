@@ -96,7 +96,8 @@ def awkward_to_dict(array) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     Parameters
     ----------
     array : awkward.Array
-        The input array to convert.
+        The input array to convert. A filtered or sliced array is packed
+        first, so only its own events are converted.
 
     Returns
     -------
@@ -108,6 +109,11 @@ def awkward_to_dict(array) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     
     if not isinstance(array, ak.Array):
         raise TypeError(f"Input must be an awkward.Array, not {type(array)}")
+
+    # A filtered or sliced array refers to the full buffers through index
+    # arrays or shifted offsets. Packing copies the selected entries into
+    # contiguous buffers with offsets from 0, the layout read below.
+    array = ak.to_packed(array)
 
     data = {}
     metadata = array.layout.parameters or None

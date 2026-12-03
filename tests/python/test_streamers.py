@@ -54,3 +54,22 @@ def test_from_json_reads_str_path(tmp_path):
 
     assert jazelle.from_json(str(path)).to_list() == events.to_list()
     assert jazelle.from_json(path).to_list() == events.to_list()
+
+
+@pytest.mark.parametrize(
+    "select",
+    [
+        pytest.param(lambda events: events[ak.num(events.PHCHRG) >= 1], id="masked"),
+        pytest.param(lambda events: events[1:4], id="sliced"),
+    ],
+)
+def test_hdf5_writes_selected_events_only(tmp_path, select):
+    h5py = pytest.importorskip("h5py")
+    selected = select(dict_to_awkward(_columnar_dict()))
+    path = tmp_path / "selected.h5"
+    jazelle.to_hdf5(selected, str(path))
+
+    with h5py.File(path, "r") as f:
+        assert len(f["jazelle_events/IEVENTH/run"]) == len(selected)
+        assert len(f["jazelle_events/PHCHRG/charge"]) == ak.sum(ak.num(selected.PHCHRG))
+    assert jazelle.from_hdf5(str(path)).to_list() == selected.to_list()
