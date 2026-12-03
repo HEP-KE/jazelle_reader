@@ -11,18 +11,18 @@ events and set the speed, and how to read the output back.
 
 The extension of the output file chooses the format, in upper or lower case:
 
-| Format | Extensions | Packages | Content |
-|---|---|---|---|
-| Parquet | `.parquet` | `awkward`, `pyarrow` | One row per event and one nested column per family, compressed with zstd. |
-| Feather | `.feather`, `.arrow` | `awkward`, `pyarrow` | The same columns in an Arrow IPC file, compressed with zstd. |
-| HDF5 | `.h5`, `.hdf5` | `h5py`, `awkward` | A group `jazelle_events` with one group per family and one dataset per field, compressed with gzip. |
-| JSON | `.json` | `awkward` | An array with one object per event. |
+| Format | Extensions | Content |
+|---|---|---|
+| Parquet | `.parquet` | One row per event and one nested column per family, compressed with zstd. |
+| Feather | `.feather`, `.arrow` | The same columns in an Arrow IPC file, compressed with zstd. |
+| HDF5 | `.h5`, `.hdf5` | A group `jazelle_events` with one group per family and one dataset per field, compressed with gzip. |
+| JSON | `.json` | An array with one object per event. |
 
 Parquet and Feather hold the [Awkward Array](reading.md#awkward) of the events and
 HDF5 holds the [NumPy arrays](reading.md#numpy), each family with its `_offsets` dataset.
 All three keep the file metadata (`f.metadata`): Parquet and Feather as parameters of the
 array, HDF5 as attributes of the root group. JSON leaves them out. Any other extension
-raises `ValueError`. [Installing](install.md#optional-packages) lists the packages.
+raises `ValueError`. The [README](https://github.com/HEP-KE/jazelle_reader#with-optional-dependencies) lists the packages each format needs.
 
 ## From Python
 

@@ -21,7 +21,6 @@ sitemap: true
 parts:
   - dir: guide
     chapters:
-      - install.md
       - reading.md
       - converting.md
       - cli.md

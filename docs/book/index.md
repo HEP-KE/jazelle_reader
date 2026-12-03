@@ -5,11 +5,8 @@ title: Jazelle Reader
 jazelle reads the mini-DST files of the SLD experiment at the SLAC Linear Collider. It is a
 C++ library with Python bindings that opens the original Jazelle files, gives each bank
 family of an event as an array of entries, and converts whole files to Parquet, HDF5,
-Feather and JSON.
-
-```bash
-pip install jazelle
-```
+Feather and JSON. The [README](https://github.com/HEP-KE/jazelle_reader#readme) describes
+the installation.
 
 ```python
 import jazelle
@@ -26,7 +23,7 @@ the dataset paper, Mach. Learn.: Sci. Technol. 7 (2026) 050602
 
 ## Contents of the site
 
-- **Using the reader**: installing, reading events, converting files, the command line,
+- **Using the reader**: reading events, converting files, the command line,
   and the known issues of each version.
 - **The mini-DST format**: the records, the order of the bank families, the encoding of
   numbers, the links between banks, and the MC records with their background overlay.

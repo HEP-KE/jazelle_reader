@@ -229,7 +229,7 @@ read in parallel at a time, which must be at least 1.
 
 `f.to_arrays(start=0, count=-1, batch_size=1000, num_threads=None, metadata=None)` returns
 the same data as an [Awkward Array](https://awkward-array.org/), which needs the `awkward`
-package ([Installing](install.md#optional-packages)). `to_awkward()` is another name for it.
+package ([installation](https://github.com/HEP-KE/jazelle_reader#with-optional-dependencies)). `to_awkward()` is another name for it.
 
 ```python
 import awkward as ak
