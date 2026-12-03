@@ -41,11 +41,13 @@ jobs:
         env:
           # Pushes to main and releases build every wheel that PyPI receives:
           # CPython 3.8-3.14, with win32 next to win_amd64 on Windows ("auto").
-          # Pull requests build only the oldest and newest CPython for the
-          # runner's 64-bit architecture ("auto64").
+          # Pull requests build only the oldest and newest CPython that run
+          # natively on the runner's 64-bit architecture ("auto64"). On macOS
+          # arm64 the oldest is cp39: cibuildwheel builds cp38 there with the
+          # x86_64 CPython 3.8 installer, so its compiler runs under Rosetta.
           CIBW_BUILD: >-
             ${{ github.event_name == 'pull_request'
-            && 'cp38-* cp314-*'
+            && 'cp38-manylinux_* cp38-win_* cp39-macosx_* cp314-*'
             || 'cp38-* cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*' }}
           CIBW_ARCHS: ${{ github.event_name == 'pull_request' && 'auto64' || 'auto' }}
 
