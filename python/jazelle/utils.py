@@ -4,14 +4,134 @@ General utility functions and decorators for the Jazelle package.
 
 import functools
 import importlib.util
+import re
 import shutil
 import html
-from packaging import version
 from typing import Dict, Optional, Callable, Any
 
 import numpy as np
 
 from .config import display as global_display
+
+# PEP 440 version syntax and ordering, https://peps.python.org/pep-0440/
+# The pattern is VERSION_PATTERN of Appendix B, anchored as the appendix shows.
+_VERSION_REGEX = re.compile(
+    r"""
+    ^\s*
+    v?
+    (?:
+        (?:(?P<epoch>[0-9]+)!)?                           # epoch
+        (?P<release>[0-9]+(?:\.[0-9]+)*)                  # release segment
+        (?P<pre>                                          # pre-release
+            [-_\.]?
+            (?P<pre_l>alpha|a|beta|b|preview|pre|c|rc)
+            [-_\.]?
+            (?P<pre_n>[0-9]+)?
+        )?
+        (?P<post>                                         # post release
+            (?:-(?P<post_n1>[0-9]+))
+            |
+            (?:
+                [-_\.]?
+                (?P<post_l>post|rev|r)
+                [-_\.]?
+                (?P<post_n2>[0-9]+)?
+            )
+        )?
+        (?P<dev>                                          # dev release
+            [-_\.]?
+            (?P<dev_l>dev)
+            [-_\.]?
+            (?P<dev_n>[0-9]+)?
+        )?
+    )
+    (?:\+(?P<local>[a-z0-9]+(?:[-_\.][a-z0-9]+)*))?       # local version
+    \s*$
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+# Pre-release phases in ascending order; alpha, beta, c, pre and preview are
+# the alternative spellings PEP 440 normalizes to a, b and rc.
+_PRE_RELEASE_RANKS = {
+    "a": 0, "alpha": 0,
+    "b": 1, "beta": 1,
+    "rc": 2, "c": 2, "pre": 2, "preview": 2,
+}
+
+
+def version_key(text: str) -> tuple:
+    """
+    Return a key that orders version strings as PEP 440 specifies.
+
+    Two keys compare like the versions they come from, in the same order as
+    ``packaging.version.Version``.
+
+    Parameters
+    ----------
+    text : str
+        A PEP 440 version, such as ``'2.0.0'``, ``'1.0rc1'`` or
+        ``'1!2.0.post1.dev3+local.5'``. The alternative spellings that PEP 440
+        normalizes, such as ``'v1.0'``, ``'1.0-alpha.1'`` or ``'1.0-1'``, are
+        accepted.
+
+    Returns
+    -------
+    tuple
+        ``(epoch, release, pre, post, dev, local)``, each encoded so that
+        tuple comparison gives the PEP 440 order.
+
+    Raises
+    ------
+    ValueError
+        If ``text`` is not a valid PEP 440 version.
+
+    Examples
+    --------
+    >>> version_key('2.0') == version_key('2.0.0')
+    True
+    >>> version_key('2.0.0rc1') < version_key('2.0.0') < version_key('2.0.0.post1')
+    True
+    """
+    match = _VERSION_REGEX.match(text)
+    if match is None:
+        raise ValueError(f"Invalid PEP 440 version: {text!r}")
+
+    epoch = int(match.group("epoch") or 0)
+
+    # Trailing zeros do not change the release: 2.0 and 2.0.0 are equal.
+    release = [int(part) for part in match.group("release").split(".")]
+    while release and release[-1] == 0:
+        release.pop()
+
+    # A dev release of a final release (1.0.dev0) sorts before its
+    # pre-releases, and a final release sorts after them.
+    if match.group("pre_l"):
+        pre: tuple = (1, _PRE_RELEASE_RANKS[match.group("pre_l").lower()],
+                      int(match.group("pre_n") or 0))
+    elif match.group("dev") and not match.group("post"):
+        pre = (0,)
+    else:
+        pre = (2,)
+
+    # A post release sorts after its release, and a dev release before it.
+    if match.group("post"):
+        post: tuple = (1, int(match.group("post_n1") or match.group("post_n2") or 0))
+    else:
+        post = (0,)
+    dev: tuple = (0, int(match.group("dev_n") or 0)) if match.group("dev") else (1,)
+
+    # A local version sorts after its public version. Its segments compare
+    # one by one: numbers as integers, others case-insensitively, and a
+    # number after any other segment.
+    local: tuple = ()
+    if match.group("local"):
+        local = tuple(
+            (1, int(segment), "") if segment.isdigit() else (0, 0, segment.lower())
+            for segment in re.split(r"[-_.]", match.group("local"))
+        )
+
+    return (epoch, tuple(release), pre, post, dev, local)
+
 
 def requires_packages(packages: Optional[Dict[str, str]] = None) -> Callable:
     """
@@ -67,7 +187,7 @@ def requires_packages(packages: Optional[Dict[str, str]] = None) -> Callable:
                         module = __import__(pkg)
                         # Many packages store version in __version__
                         installed_ver = getattr(module, '__version__', None)
-                        if installed_ver and version.parse(installed_ver) < version.parse(min_ver):
+                        if installed_ver and version_key(installed_ver) < version_key(min_ver):
                             raise ImportError(
                                 f"Package '{pkg}' is too old (found {installed_ver}, "
                                 f"required >={min_ver}). Please upgrade."
