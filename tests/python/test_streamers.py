@@ -1,5 +1,6 @@
 import pytest
 import os
+import sys
 import numpy as np
 import jazelle
 import awkward as ak
@@ -73,3 +74,16 @@ def test_hdf5_writes_selected_events_only(tmp_path, select):
         assert len(f["jazelle_events/IEVENTH/run"]) == len(selected)
         assert len(f["jazelle_events/PHCHRG/charge"]) == ak.sum(ak.num(selected.PHCHRG))
     assert jazelle.from_hdf5(str(path)).to_list() == selected.to_list()
+
+
+def test_hdf5_writes_dict_without_awkward(tmp_path, monkeypatch):
+    h5py = pytest.importorskip("h5py")
+    data = _columnar_dict()
+    monkeypatch.setitem(sys.modules, "awkward", None)
+    path = tmp_path / "events.h5"
+    jazelle.to_hdf5(data, str(path))
+
+    with h5py.File(path, "r") as f:
+        np.testing.assert_array_equal(
+            f["jazelle_events/PHCHRG/charge"][:], data["PHCHRG"]["charge"]
+        )
