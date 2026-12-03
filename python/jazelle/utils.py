@@ -145,7 +145,9 @@ def requires_packages(packages: Optional[Dict[str, str]] = None) -> Callable:
     packages : dict, optional
         A dictionary mapping import names to minimum version strings.
         Example: ``{'awkward': '2.0.0', 'pyarrow': None}``.
-        Use ``None`` if no specific version is required.
+        Use ``None`` if no specific version is required. The installed
+        version is read from the package's ``__version__``; a package whose
+        version cannot be read, or is not a PEP 440 version, is not checked.
 
     Returns
     -------
@@ -156,6 +158,8 @@ def requires_packages(packages: Optional[Dict[str, str]] = None) -> Callable:
     ------
     ImportError
         If a package is missing or the installed version is older than required.
+    ValueError
+        If a minimum version is not a valid PEP 440 version.
     """
     if packages is None:
         packages = {}
@@ -183,18 +187,19 @@ def requires_packages(packages: Optional[Dict[str, str]] = None) -> Callable:
                 
                 # 2. Check version if specified
                 if min_ver:
+                    required = version_key(min_ver)
                     try:
-                        module = __import__(pkg)
                         # Many packages store version in __version__
-                        installed_ver = getattr(module, '__version__', None)
-                        if installed_ver and version_key(installed_ver) < version_key(min_ver):
-                            raise ImportError(
-                                f"Package '{pkg}' is too old (found {installed_ver}, "
-                                f"required >={min_ver}). Please upgrade."
-                            )
-                    except (AttributeError, ImportError):
-                        # If we can't read the version, we assume it is okay 
-                        pass
+                        installed_ver = importlib.import_module(pkg).__version__
+                        installed = version_key(installed_ver)
+                    except (AttributeError, ImportError, TypeError, ValueError):
+                        # If we can't read the version, we assume it is okay
+                        continue
+                    if installed < required:
+                        raise ImportError(
+                            f"Package '{pkg}' is too old (found {installed_ver}, "
+                            f"required >={min_ver}). Please upgrade."
+                        )
             
             # Mark as checked so we don't run this again
             state["checked"] = True
