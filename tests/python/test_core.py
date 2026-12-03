@@ -34,3 +34,14 @@ def test_to_dict_structure(jazelle_data_path):
         # Check offsets exist for families
         if 'MCPART' in data:
             assert '_offsets' in data['MCPART']
+
+@pytest.fixture
+def restore_default_num_threads():
+    """Reset the global thread default after a test that changes it."""
+    yield
+    jazelle.set_default_num_threads(None)
+
+
+def test_default_num_threads_is_exported(restore_default_num_threads):
+    jazelle.set_default_num_threads(3)
+    assert jazelle.get_default_num_threads() == 3
