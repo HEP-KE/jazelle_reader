@@ -10,6 +10,14 @@ on:
   release:
     types: [created] # This is the trigger for publishing
 
+# A new commit on a pull request cancels the run for its previous commit.
+# Pushes and releases each get a group of their own, so they are never queued
+# behind another run or cancelled.
+# https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # ----------------------------------------
   # JOB 1: Build the Wheels (Your original job)
