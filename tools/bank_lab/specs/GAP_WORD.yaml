@@ -1,0 +1,19 @@
+# GAP_WORD: the 4-byte word between the last fixed-size tail family and the PHVXOV banks.
+# One word per record in data and MC, also when n_phvxov = 0. In the TOC v3.0 MC file qf2144
+# (5nmcwab_96r14), whose 68-byte TOC has no n_phvxov count, every record ends with MCBEAM
+# followed by this zero word (record length = datoff + datsiz). The word therefore predates
+# PHVXOV, which TOC v4.0 appends after it. Its absolute offset is 0 mod 8 in about half of the
+# records and 4 mod 8 in the others, so it is not alignment padding.
+bank: GAP_WORD
+block: GAP_WORD
+kinds: [data, mc]
+fields:
+  - {name: reserved_end_word, offset: 0, type: u4, label: plausible,
+     meaning: "reserved word, always 0, that closes the version-3 compressed record; in TOC v4.0 the PHVXOV banks follow it. Untested candidate from the archived documents: the in-record count (0 or 1) of MCPQRK, a compressed bank with no TOC count",
+     evidence: "0 in all 854933 working records (623903 data, 231030 MC) and the 6000-entry holdout sample, with and without PHVXOV banks (82845 records with n_phvxov = 0); exactly one per record; the final word of all 44891 TOC v3.0 records, which have no PHVXOV; offset parity varies (0 or 4 mod 8), so not alignment padding; not the PHVXOV count, not a PHEVCL or MCBEAM word, not the PHKELID count (n_phkelid > 0 in 688973 records); the archived MCPQRK presence count is an untested documentary candidate"}
+expectations:
+  - {id: always_zero, kind: allowed, field: reserved_end_word, values: [0]}
+  - {id: one_per_record, kind: relation, expr: "(f.entry == 0) & np.full(f.row.size, np.unique(f.row).size == f.row.size)"}
+  - {id: present_without_phvxov, kind: relation, expr: "np.full(f.row.size, np.sum(ctx.n_phvxov == 0) > 0)"}
+  - {id: not_the_phvxov_count, kind: relation, expr: "np.full(f.row.size, np.mean(f.reserved_end_word == ctx.n_phvxov) < 0.5)"}
+  - {id: same_in_data_and_mc, kind: relation, expr: "np.full(f.row.size, np.sum(f.kind == 'data') > 0) & np.full(f.row.size, np.sum(f.kind == 'mc') > 0)"}

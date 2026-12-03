@@ -1,0 +1,144 @@
+# PHKMC1 pass 1: MC-particle side of the PHKLUS <-> MCPART relation (20 bytes per bank, MC only).
+# Evidence in notes/PHKMC1.md.
+# Each PHKMC1 bank links one MCPART particle to one PHKLUS cluster. Pass 1 carries
+# [MCPART id | own id], the energy E the particle contributed to that cluster and the point X where
+# it entered the LAC (front-face crossing) or, if it stopped first, its MCPART termination point XT.
+# Pass 2 carries [PHKLUS id | own id]. The banks are one-to-one with the KAL-bit (REASON bit 8)
+# MCPNT banks: same MCPART, PHPOINT.phklus_id = PHKLUS id, E == ECONTRIB bit for bit
+# (MCPNT and PHPOINT are not lab context columns, so verify cannot test it).
+# The own id is the rank of the (PHKLUS id, MCPART id) pair at creation. Holes in it are banks
+# that were deleted with their MCPART.
+# The expectations below join pass 2 to pass 1 by own id straight from the record tail bytes
+# (pass-2 entry i is the u2 pair at tail offset 20*n + 4*i, [PHKLUS id, own id]).
+bank: PHKMC1
+block: PHKMC1_PASS1
+kinds: [mc]
+fields:
+  - {name: mcpart_id, offset: 0, type: u2, label: confirmed,
+     meaning: "MCPART bank id of the particle (low half of the packed word [own id << 16 | MCPART id])",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). 1..3027 (fits 13 bits), and every value is an MCPART id of the same record (878008/878008) although only 62% are <= n_mcpart. Exact twin: each (MCPART id, PHKLUS id) pair equals one KAL-bit MCPNT (MCPART id, PHPOINT->PHKLUS id) pair, one to one in 878008/878008, and n_phkmc1 = n(KAL-bit MCPNT) in all 12000 records. The reader decodes MCPNT from other bytes, so the identity is independent. The momentum direction matches X (cth r=0.923, cos phi r=0.916, shuffled ~0), charged particles bend as q r_xy / pT (r=-0.645, B about 0.61 T, sign follows the charge in 94.6% against 50.1% for random charges), and for neutral particles X lies on the ray from the production vertex along p (median 1e-4 cm, 197 cm for a random MCPART of the record). X == XT bit for bit for 99.1% of cryostat entries. The high half read as MCPART id gives 85.8 deg to the momentum, and a 1-based position reading finds a particle in only 61.7%. Holdout (3000 records of qf1650): cth r=0.920, twin 218172/218172."}
+  - {name: own_id, offset: 2, type: u2, label: confirmed,
+     meaning: "PHKMC1 bank id (relation id), the key that joins pass 1 to pass 2",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). 1..405, unique, and the same set as pass 2 in all 11999 records, so the join is one to one (878008 matched). Not 1..n (max own id / n median 1.33) and not the twin MCPNT id (equal in 1.2%). Only own id = high half in both passes gives a unique join. That join reproduces every KAL-bit MCPNT pair and gives X vs cluster cth r=0.994, median angle 2.64 deg and sum E vs eraw r=0.981, against 75.7 deg and r=0.436 for a random within-record mapping. Sorted by own id the (PHKLUS id, MCPART id) pairs strictly increase in 866009/866009 steps (MCPART-first order 71%, negative control 0.454), so it is the creation rank. Each hole inside a cluster has at least h absent MCPART ids in its interval (13055/13055). For the 446 holes with span <= 100 a span-matched no-hole null predicts about 295 passes (401 of 427 when also matched on local deletion density), and all pass. The earlier null of 130 used a coarse span bin and overstated the margin."}
+  - {name: e, offset: 4, type: f4, label: confirmed,
+     meaning: "MC-truth energy (GeV, raw PHKLUS scale) the particle and its shower contributed to the linked cluster (the MCPNT ECONTRIB of the same pair); an estimate, not an exact partition of eraw",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). VAX F, 0..26.5 GeV, never negative, 1.7% exactly 0. Equals the reader-decoded ECONTRIB of the twin KAL-bit MCPNT bit for bit in 878008/878008 pairs (shuffled 0.03%). Sum E per PHKLUS cluster vs eraw r=0.981 (shuffled -0.001, within-record permutation 0.437, sum |p| of the linked particles 0.720), slope 0.996, EM-fraction slopes 0.97-1.04. It is not an exact partition: sum E matches eraw within 1e-4 in 0.15% of clusters, and single-entry clusters give eraw/E q25/q50/q75 = 0.976/1.003/1.035 at 0.1-1 GeV and 0.987/0.998/1.010 at 1-10 GeV. Per particle, sum E <= |p| for 97.6% (antibaryons exempt) and tracks |p| (r=0.866). The halves-swapped IEEE reading is VAX F times 4 (slope 0.249) and fails the eraw scale and the ECONTRIB match. In log space r(sum E, eraw) is only 0.675 (0.629 for sum |p|), so the label rests on the exact ECONTRIB identity and the single-cluster ratios. Holdout: r=0.981, ECONTRIB 218172/218172."}
+  - {name: x, offset: 8, type: f4, label: confirmed,
+     meaning: "x (cm) of the LAC entry point: the front-face crossing, or the MCPART termination point XT if the particle stopped in front of the faces or inside the LAC",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). VAX F, cm. 38.6% of entries lie on the barrel 48-gon (apothem 192.676 cm, faces centred at phi = 3.75 + 7.5k deg, IQR 0.0002 cm), with XT beyond X along p in 99.65%. 40.6% lie in the cryostat in front of the faces, where X == XT bit for bit in 99.1% (0.43% for a random MCPART of the record). Inside the LAC X == XT in only about 58%. Cos phi vs cluster phi r=0.992 (shuffled 0.001) while x/r_xy vs sin phi gives r=0.006, and of the 48 axis permutations and sign flips only the identity gives 2.64 deg to the cluster (all others >= 59 deg). The VAX F scale is fixed by the XT match and the 0.61 T bending (the 4x halves-swapped reading implies 0.15 T). X is bit-identical for all entries of one particle, and only 0.17% of e+- entries reach a face."}
+  - {name: y, offset: 12, type: f4, label: confirmed,
+     meaning: "y (cm) of the LAC entry point (as x)",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). Same rule and tests as x. Sin phi vs cluster phi r=0.992 (shuffled -0.001), an x/y swap or a sign flip of y gives >= 59 deg against 2.64 deg, and X == XT bit for bit in all three coordinates for 99.1% of cryostat entries, which pins the word to the reader's xt_y."}
+  - {name: z, offset: 16, type: f4, label: confirmed,
+     meaning: "z (cm) of the LAC entry point (as x)",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). 7.9% of entries lie on the endcap planes |z| = 228.1258 cm (both signs about 50/50, r_xy 33.7-192.7 cm), with XT beyond the plane in 99.86%. Only the +16 word read as VAX F shows these planes. Cth of X vs cluster cth r=0.994 (shuffled -0.000) and vs MCPART cth r=0.923. Forward particles born at the IP record X on the r_xy = 12.000 cm and 10.500 cm surfaces (2.3% and 0.5% of entries) instead of the endcap face. X == XT bit for bit in all three coordinates for 99.1% of cryostat entries. Holdout: plane at 228.1258 cm, cth r=0.994."}
+expectations:
+  # --- ids -----------------------------------------------------------------
+  - {id: mcpart_id_exists, kind: relation,
+     expr: "np.isfinite(lookup('mcpart_e', f.mcpart_id))"}
+  - {id: own_id_positive, kind: range, field: own_id, min: 1, max: 65535}
+  - {id: own_id_unique_in_record, kind: relation,
+     expr: "f.groupby('row').own_id.transform('nunique') == f.groupby('row').own_id.transform('size')"}
+  - id: own_id_found_in_pass2
+    kind: relation
+    expr: "np.frompyfunc(lambda o, b, n, np=np: np.any(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)[1::2] == o), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('bool')"
+  # --- ordering: grouped by MCPART, each list 'head then descending' --------
+  - id: mcpart_groups_contiguous
+    kind: relation
+    expr: "~(f.mcpart_id.ne(f.groupby('row').mcpart_id.shift()) & f.duplicated(['row', 'mcpart_id']))"
+  - id: own_id_head_then_descending_within_mcpart
+    kind: relation
+    expr: "(lambda g, f=f: (g.cumcount() == 0) | ((g.cumcount() == 1) & (f.own_id > g.shift())) | ((g.cumcount() >= 2) & (f.own_id < g.shift()) & (f.own_id > g.transform('first'))))(f.groupby(['row', 'mcpart_id']).own_id)"
+  - id: first_entry_has_record_min_own_id
+    kind: relation
+    expr: "(f.entry != 0) | (f.own_id == f.groupby('row').own_id.transform('min'))"
+  - id: mcpart_group_heads_descend_after_first
+    kind: relation
+    expr: "(lambda s, h, f=f: ~s | (s.groupby(f.row).cumsum() <= 2) | (f.own_id < h.groupby(f.row).ffill().groupby(f.row).shift()))(f.groupby(['row', 'mcpart_id']).cumcount() == 0, f.own_id.where(f.groupby(['row', 'mcpart_id']).cumcount() == 0))"
+  # --- E ---------------------------------------------------------------------
+  - {id: e_nonnegative, kind: range, field: e, min: 0.0, max: 50.0}
+  - {id: e_at_most_particle_energy, kind: relation, min_pass: 0.98,
+     expr: "f.e <= 1.0001 * lookup('mcpart_e', f.mcpart_id)"}
+  - id: cluster_sum_e_tracks_eraw
+    kind: correlation
+    min_abs_r: 0.95
+    x: "(lambda k, f=f: f.assign(k=k).groupby(['row', 'k']).e.transform('sum').where(~f.assign(k=k).duplicated(['row', 'k'])))(np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::2][v[1::2] == o], 0][0])(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64'))"
+    y: "lookup('phklus_eraw', np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::2][v[1::2] == o], 0][0])(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64'))"
+  # --- X geometry --------------------------------------------------------------
+  - id: x_same_for_all_entries_of_a_particle
+    kind: relation
+    expr: "(f.groupby(['row', 'mcpart_id']).x.transform('nunique') == 1) & (f.groupby(['row', 'mcpart_id']).y.transform('nunique') == 1) & (f.groupby(['row', 'mcpart_id']).z.transform('nunique') == 1)"
+  - id: x_never_in_tracker_volume
+    kind: relation
+    expr: "(np.hypot(f.x, f.y) >= 177.49) | (np.abs(f.z) >= 217.59) | (np.hypot(f.x, f.y) <= 12.01)"
+  - id: x_on_barrel_48gon_or_endcap_plane
+    kind: relation
+    min_pass: 0.45
+    expr: "(np.abs(np.hypot(f.x, f.y) * np.cos(np.radians(np.degrees(np.arctan2(f.y, f.x)) % 7.5 - 3.75)) - 192.676) < 0.01) | ((np.abs(np.abs(f.z) - 228.1258) < 0.005) & (np.hypot(f.x, f.y) < 193.1))"
+  # --- X direction vs the linked PHKLUS cluster (join by own id) -------------
+  - id: x_cth_vs_cluster_cth
+    kind: correlation
+    min_abs_r: 0.9
+    x: "f.z / np.sqrt(f.x ** 2 + f.y ** 2 + f.z ** 2)"
+    y: "lookup('phklus_cth', np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::2][v[1::2] == o], 0][0])(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64'))"
+  - id: x_cosphi_vs_cluster_phi
+    kind: correlation
+    min_abs_r: 0.9
+    x: "f.x / np.hypot(f.x, f.y)"
+    y: "np.cos(lookup('phklus_phi', np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::2][v[1::2] == o], 0][0])(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64')))"
+  - id: x_sinphi_vs_cluster_phi
+    kind: correlation
+    min_abs_r: 0.9
+    x: "f.y / np.hypot(f.x, f.y)"
+    y: "np.sin(lookup('phklus_phi', np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::2][v[1::2] == o], 0][0])(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64')))"
+  # --- X direction vs the linked MCPART momentum -------------------------------
+  - id: x_cth_vs_mcpart_cth
+    kind: correlation
+    min_abs_r: 0.9
+    x: "f.z / np.sqrt(f.x ** 2 + f.y ** 2 + f.z ** 2)"
+    y: "lookup('mcpart_pz', f.mcpart_id) / np.sqrt(lookup('mcpart_px', f.mcpart_id) ** 2 + lookup('mcpart_py', f.mcpart_id) ** 2 + lookup('mcpart_pz', f.mcpart_id) ** 2)"
+  - id: x_cosphi_vs_mcpart_phi
+    kind: correlation
+    min_abs_r: 0.9
+    x: "f.x / np.hypot(f.x, f.y)"
+    y: "lookup('mcpart_px', f.mcpart_id) / np.hypot(lookup('mcpart_px', f.mcpart_id), lookup('mcpart_py', f.mcpart_id))"
+  - id: x_bends_with_charge_in_solenoid
+    kind: correlation
+    min_abs_r: 0.5
+    x: "np.where((lookup('mcpart_charge', f.mcpart_id) != 0) & (np.hypot(lookup('mcpart_px', f.mcpart_id), lookup('mcpart_py', f.mcpart_id)) > 1.0), lookup('mcpart_charge', f.mcpart_id) * np.hypot(f.x, f.y) / np.hypot(lookup('mcpart_px', f.mcpart_id), lookup('mcpart_py', f.mcpart_id)), np.nan)"
+    y: "np.sin(np.arctan2(f.y, f.x) - np.arctan2(lookup('mcpart_py', f.mcpart_id), lookup('mcpart_px', f.mcpart_id)))"
+  # --- id widths and count relations -------------------------------------------
+  - {id: mcpart_id_fits_13_bits, kind: range, field: mcpart_id, min: 1, max: 8191}
+  - {id: own_id_below_1000, kind: range, field: own_id, min: 1, max: 999}
+  # every PHKMC1 bank has a KAL-bit MCPNT twin, so the count cannot exceed n_mcpnt
+  - {id: n_phkmc1_at_most_n_mcpnt, kind: relation, expr: "ctx.n_phkmc1 <= ctx.n_mcpnt"}
+  # --- particle-level checks -----------------------------------------------------
+  # ORIGIN bits 0, 16, 19 (mask 589825) are set in 24%, 7.6%, 13% of unlinked MCPARTs and never in linked ones
+  - {id: linked_mcpart_not_decayed_untracked_or_prefrag, kind: relation,
+     expr: "(lookup('mcpart_origin', f.mcpart_id).astype('int64') & 589825) == 0"}
+  # |p| is used instead of mcpart_e because the reader rebuilds omitted E from a ptype mass table
+  # that gives e+- (ptype +-7) the K+- mass. Antiprotons and antineutrons (ptype -41, -42) are exempt:
+  # they annihilate and fail the bound in 22-26% of entries. The other species fail in 1-4%.
+  - {id: particle_sum_e_at_most_its_momentum, kind: relation, min_pass: 0.96,
+     expr: "np.isin(lookup('mcpart_ptype', f.mcpart_id), [-41, -42]) | (f.groupby(['row', 'mcpart_id']).e.transform('sum') <= 1.0001 * np.sqrt(lookup('mcpart_px', f.mcpart_id) ** 2 + lookup('mcpart_py', f.mcpart_id) ** 2 + lookup('mcpart_pz', f.mcpart_id) ** 2) + 0.001)"}
+  - id: particle_sum_e_tracks_its_momentum
+    kind: correlation
+    min_abs_r: 0.8
+    x: "f.groupby(['row', 'mcpart_id']).e.transform('sum').where(~f.duplicated(['row', 'mcpart_id']))"
+    y: "np.sqrt(lookup('mcpart_px', f.mcpart_id) ** 2 + lookup('mcpart_py', f.mcpart_id) ** 2 + lookup('mcpart_pz', f.mcpart_id) ** 2)"
+  # e+- (ptype +-7, the Dalitz partners of pi0 = ptype 23) terminate in the cryostat, so X is never on a face
+  - id: electrons_stop_before_the_faces
+    kind: relation
+    expr: "(np.abs(lookup('mcpart_ptype', f.mcpart_id)) != 7) | ((np.abs(np.hypot(f.x, f.y) * np.cos(np.radians(np.degrees(np.arctan2(f.y, f.x)) % 7.5 - 3.75)) - 192.676) >= 0.01) & ((np.abs(np.abs(f.z) - 228.1258) >= 0.005) | (np.hypot(f.x, f.y) >= 193.1)))"
+  # --- own id = rank of the (PHKLUS id, MCPART id) pair, holes = deleted MCPARTs ----------------
+  # k is the PHKLUS id of each entry, joined from pass 2 by own id. Sorted by own id, the pairs
+  # (k, mcpart_id) strictly increase in lexicographic order.
+  - id: own_id_ranks_phklus_then_mcpart
+    kind: relation
+    expr: "(lambda s: ((s.groupby('row').k.shift().isna()) | (s.k > s.groupby('row').k.shift()) | ((s.k == s.groupby('row').k.shift()) & (s.mcpart_id > s.groupby('row').mcpart_id.shift()))).sort_index())(f.assign(k=np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::2][v[1::2] == o], 0][0])(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64')).sort_values(['row', 'own_id']))"
+  # A hole of h own ids between consecutive entries of one cluster stands for h banks of that
+  # cluster with MCPART ids between the neighbours' ids. They were deleted with their MCPART:
+  # the interval always holds at least h MCPART ids absent from the record.
+  - id: holes_inside_a_cluster_sit_on_absent_mcpart_ids
+    kind: relation
+    expr: "(lambda s, np=np: (~(s.k.eq(s.groupby('row').k.shift()) & (s.own_id - s.groupby('row').own_id.shift() > 1)) | (np.frompyfunc(lambda lo, hi, ids, np=np: hi - lo - 1 - np.count_nonzero((np.asarray(ids) > lo) & (np.asarray(ids) < hi)), 3, 1)(s.groupby('row').mcpart_id.shift().fillna(0).to_numpy().astype('float64'), s.mcpart_id.to_numpy().astype('float64'), s.ids.to_numpy()).astype('float64') >= s.own_id - s.groupby('row').own_id.shift() - 1)).sort_index())(f.assign(k=np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::2][v[1::2] == o], 0][0])(np.frombuffer(b, dtype='<u2', offset=20 * n, count=2 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64'), ids=record_list('mcpart_id')).sort_values(['row', 'own_id']))"

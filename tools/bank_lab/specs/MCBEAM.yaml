@@ -1,0 +1,124 @@
+# MCBEAM: generated beam conditions of an MC event (76 bytes, MC only).
+# Evidence in notes/BEAM.md.
+# Frames: positions (+8..+16) are in the detector frame (they equal MCHEAD, the reconstructed
+# PHBM vertex z follows ip_z, and track impact parameters follow ip_x, ip_y). Beam 1
+# (+40..+52) moves along -z in MCBEAM's own components. The generated final state (MCPART
+# primaries, detector frame) has total pz = -(+28) = E1 - E2, so in the simulated event the
+# beam moving along +z (the positron in the SLD frame) carries beam1_e. Whether MCBEAM's
+# momenta use a z-reversed generator frame or the generator boost sign is reversed cannot be
+# told from the data; see the notes.
+bank: MCBEAM
+block: MCBEAM
+kinds: [mc]
+fields:
+  - {name: name, offset: 0, type: ascii8, label: plausible,
+     meaning: "entry label, always 'XBEAM   '",
+     evidence: "constant 'XBEAM   ' in all 231030 TOC v4.0 MC records, all 44891 TOC v3.0 records of qf2144 and all 29918 MCBEAM records of the holdout MC file; reading it as two hollerith words or as integers gives the same constant; a constant string admits no physics check, so the label rests on constancy"}
+  - {name: ip_x, offset: 8, type: f4, label: confirmed,
+     meaning: "generated interaction point x (cm, detector frame)",
+     evidence: "bit-identical to MCHEAD ipx in every working and holdout entry; the per-event fit of the PHCHRG impact parameters along the best-constrained direction follows it, r=0.439 vs null 0.021 (holdout 0.436 vs 0.004); independently, d0 of tracks with |sin phi| > 0.95 gives r=+0.250 with ip_x, -0.003 with ip_y (slope 0.81); x/y swap (r=-0.015), sign flip (r=-0.439), IEEE, i4 and 2-byte-shift readings are refuted, and the slope of 0.80 cm per cm fixes the unit"}
+  - {name: ip_y, offset: 12, type: f4, label: confirmed,
+     meaning: "generated interaction point y (cm, detector frame)",
+     evidence: "bit-identical to MCHEAD ipy; the track impact-parameter fit follows it, r=0.465 vs null 0.000 (holdout 0.480 vs -0.054); independently, d0 of tracks with |cos phi| > 0.95 gives r=+0.262 with ip_y, 0.000 with ip_x; joint per-track slopes 0.805 (x) and 0.815 (y), crossed x<->y prediction r=-0.009"}
+  - {name: ip_z, offset: 16, type: f4, label: confirmed,
+     meaning: "generated interaction point z (cm, detector frame)",
+     evidence: "bit-identical to MCHEAD ipz; mean -0.529, sigma 0.0701 = PHBM dpos_zz; the median helix z of the event's VXD tracks follows it, r=0.965 vs null -0.002 (residual MAD-sigma 12.9 um), without PHBM; MC PHBM pos_z at the true offset follows it, r=0.663 vs null -0.018 on the working sample, 0.986 on the holdout sample and 0.685 on the full holdout file (15 um residual MAD)"}
+  - {name: px_total, offset: 20, type: f4, label: plausible,
+     meaning: "x momentum of the e+e- system (GeV), always 0",
+     evidence: "0 in all TOC v4.0, TOC v3.0 and holdout MC records; the summed px of the MCPART primaries is below 7e-6 GeV in every entry; the name rests on the (px, py, pz, E) pattern of the three groups, and an unused word predicts the same values"}
+  - {name: py_total, offset: 24, type: f4, label: plausible,
+     meaning: "y momentum of the e+e- system (GeV), always 0",
+     evidence: "0 in all TOC v4.0, TOC v3.0 and holdout MC records; the summed py of the MCPART primaries is below 6e-6 GeV in every entry; same naming caveat as px_total"}
+  - {name: pz_total, offset: 28, type: f4, label: confirmed,
+     meaning: "z momentum of the e+e- system in MCBEAM components (GeV), = beam1_pz + beam2_pz = E2 - E1; the generated final state carries -pz_total in the detector frame",
+     evidence: "= beam1_pz + beam2_pz in every working, TOC v3.0 and holdout record; the MCPART primaries (q, qbar, ISR photons) sum to pz = -pz_total within 6.7e-6 GeV in all 12000 sample entries (corr -1.0000, per-event values up to 0.4 GeV, a shuffle fails), and mcpart_total_pz_opposite passes on the holdout; the same-sign reading fails"}
+  - {name: e_total, offset: 32, type: f4, label: confirmed,
+     meaning: "energy of the e+e- system (GeV), E1 + E2",
+     evidence: "= beam1_e + beam2_e to 1e-5 in every record; equals the summed MCPART primary energy with rms 0.01 MeV in all 12000 entries (energy conservation against a separate bank, also on the holdout); swapping +32 and +36 is refuted: E_fs - (+32) has slope -0.002 on pz^2/2E, E_fs - (+36) slope 0.998"}
+  - {name: ecm, offset: 36, type: f4, label: confirmed,
+     meaning: "generated centre-of-mass energy sqrt(s) (GeV)",
+     evidence: "= sqrt(e_total^2 - pz_total^2) in every record; equals the invariant mass of the MCPART primaries to 0.02 MeV (r=1.0000, shuffled -0.003), which separates it from e_total by pz^2/2E; MC PHBM ecm at the true offset is this value smeared by 0.05 GeV (r=0.906 vs null 0.008, holdout 0.903, every entry within 4 decm), a consistency check only"}
+  - {name: beam1_px, offset: 40, type: f4, label: plausible,
+     meaning: "beam 1 x momentum (GeV), always 0",
+     evidence: "0 in every working, TOC v3.0 and holdout record; E = |pz| bit for bit at 45.6 GeV, so an on-shell beam has pT below about 13 MeV; a reserved word fits equally"}
+  - {name: beam1_py, offset: 44, type: f4, label: plausible,
+     meaning: "beam 1 y momentum (GeV), always 0",
+     evidence: "0 in every working, TOC v3.0 and holdout record; same reasoning as beam1_px"}
+  - {name: beam1_pz, offset: 48, type: f4, label: plausible,
+     meaning: "beam 1 z momentum in MCBEAM components (GeV), = -beam1_e (along -z in MCBEAM's own convention)",
+     evidence: "bit-identical to -beam1_e in all 231030 + 44891 records and in all 29918 holdout MC records; beyond the identity its only content is the sign, which no check fixes as a detector direction: data A_LR and jet charge put the e- along -z, as this sign does, while MCPART momentum balance gives beam1_e to the beam moving along +z"}
+  - {name: beam1_e, offset: 52, type: f4, label: confirmed,
+     meaning: "beam 1 energy (GeV); by momentum conservation in the generated final state, the energy of the beam moving along +z in the detector frame",
+     evidence: "E1 = (E_fs + pz_fs)/2 of the MCPART primaries reproduces it to 0.01 MeV in all 12000 entries (100% within 2 MeV, 1.7% shuffled; assigning E1 to +68 leaves 102 MeV rms); mean 45.640, rms 0.072, |corr| < 0.005 with beam2_e, IP and helicity, the same on the full holdout file; caveat: under the data helicity convention the electron of the simulated event carries beam2_e"}
+  - {name: beam2_px, offset: 56, type: f4, label: plausible,
+     meaning: "beam 2 x momentum (GeV), always 0",
+     evidence: "0 in every working, TOC v3.0 and holdout record; same reasoning as beam1_px"}
+  - {name: beam2_py, offset: 60, type: f4, label: plausible,
+     meaning: "beam 2 y momentum (GeV), always 0",
+     evidence: "0 in every working, TOC v3.0 and holdout record; same reasoning as beam1_px"}
+  - {name: beam2_pz, offset: 64, type: f4, label: plausible,
+     meaning: "beam 2 z momentum in MCBEAM components (GeV), = +beam2_e (along +z in MCBEAM's own convention)",
+     evidence: "bit-identical to +beam2_e in all working, TOC v3.0 and holdout records; its sign has no detector-frame check, for the same reason as beam1_pz"}
+  - {name: beam2_e, offset: 68, type: f4, label: confirmed,
+     meaning: "beam 2 energy (GeV); by momentum conservation in the generated final state, the energy of the beam moving along -z in the detector frame",
+     evidence: "E2 = (E_fs - pz_fs)/2 of the MCPART primaries matches it to 0.01 MeV (100% within 2 MeV, 1.8% shuffled; the crossed assignment leaves 102 MeV rms); mean 45.640, rms 0.072 (holdout 45.6399, 0.0723); under the data helicity convention it is the electron energy"}
+  - {name: helicity, offset: 72, type: f4, label: confirmed,
+     meaning: "generated electron-beam helicity, -1 = left-handed, +1 = right-handed (fully polarized)",
+     evidence: "exactly +-1 as f4 and drawn 50/50 (115602/115428 working, 14948/14970 holdout); equals MC PHBM pol in every record; primary-quark A_FB(+z) -0.632/+0.623 for h=-1/+1 (null 0.013; holdout -0.623/+0.609), per flavour 0.48-0.50 up-type and 0.66-0.71 down-type = (3/4)A_f at |P|=1; reconstructed hemisphere jet charge <-h (QF-QB) tz> = +0.301+-0.026 (11.7 sigma, shuffled +0.013), with the sign of the quark charge in every flavour and the same sign as data with h=sign(pol) in four cut sets and on the holdout; caveat: '-1 = left-handed' holds relative to the data geometry and the PHBM pol convention, not for the generator's internal e- direction"}
+expectations:
+  # Labels and structure
+  - {id: name_constant, kind: allowed, field: name, values: ["XBEAM   "]}
+  - {id: transverse_zero, kind: relation,
+     expr: "(f.px_total == 0) & (f.py_total == 0) & (f.beam1_px == 0) & (f.beam1_py == 0) & (f.beam2_px == 0) & (f.beam2_py == 0)"}
+  - {id: beam1_massless_minus_z, kind: equals, left: "f.beam1_pz", right: "-f.beam1_e", tol: 0}
+  - {id: beam2_massless_plus_z, kind: equals, left: "f.beam2_pz", right: "f.beam2_e", tol: 0}
+  - {id: pz_total_is_sum, kind: equals, left: "f.pz_total", right: "f.beam1_pz + f.beam2_pz", tol: 1.0e-5}
+  - {id: e_total_is_sum, kind: equals, left: "f.e_total", right: "f.beam1_e + f.beam2_e", tol: 1.0e-5}
+  - {id: ecm_is_invariant_mass, kind: equals, left: "f.ecm", right: "np.sqrt(f.e_total**2 - f.pz_total**2)", tol: 3.0e-5}
+  - {id: beam1_energy, kind: range, field: beam1_e, min: 45.0, max: 46.5}
+  - {id: beam2_energy, kind: range, field: beam2_e, min: 45.0, max: 46.5}
+  - {id: ecm_range, kind: range, field: ecm, min: 90.0, max: 92.5}
+  - {id: beam_energies_independent, kind: relation,
+     expr: "np.full(f.row.size, np.abs(np.corrcoef(f.beam1_e, f.beam2_e)[0, 1]) < 0.05)"}
+  # Interaction point = MCHEAD (exact), reconstructed vertex z follows it
+  - {id: ip_x_is_mchead, kind: equals, left: "f.ip_x", right: "ctx.mchead_ipx", tol: 0}
+  - {id: ip_y_is_mchead, kind: equals, left: "f.ip_y", right: "ctx.mchead_ipy", tol: 0}
+  - {id: ip_z_is_mchead, kind: equals, left: "f.ip_z", right: "ctx.mchead_ipz", tol: 0}
+  - {id: ip_z_vs_reco_vertex, kind: correlation, x: "f.ip_z", y: "ctx.phbm_pos_z", min_abs_r: 0.5}
+  - {id: ip_z_spread_is_phbm_dpos_zz, kind: relation,
+     expr: "np.full(f.row.size, np.abs(np.std(f.ip_z) - 0.07) < 0.002)"}
+  # System four-momentum vs the MCPART primaries (parent id 0: q, qbar and ISR photons)
+  - {id: mcpart_total_e, kind: relation,
+     expr: "np.abs(np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_e')]), weights=np.concatenate(record_list('mcpart_e')) * (np.concatenate(record_list('mcpart_parent_id')) == 0), minlength=f.row.size) - f.e_total) < 2.0e-3"}
+  - {id: mcpart_total_pz_opposite, kind: relation,
+     expr: "np.abs(np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_pz')]), weights=np.concatenate(record_list('mcpart_pz')) * (np.concatenate(record_list('mcpart_parent_id')) == 0), minlength=f.row.size) + f.pz_total) < 2.0e-3"}
+  - {id: mcpart_total_px, kind: relation,
+     expr: "np.abs(np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_px')]), weights=np.concatenate(record_list('mcpart_px')) * (np.concatenate(record_list('mcpart_parent_id')) == 0), minlength=f.row.size) - f.px_total) < 2.0e-3"}
+  - {id: mcpart_total_py, kind: relation,
+     expr: "np.abs(np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_py')]), weights=np.concatenate(record_list('mcpart_py')) * (np.concatenate(record_list('mcpart_parent_id')) == 0), minlength=f.row.size) - f.py_total) < 2.0e-3"}
+  # ECM and helicity vs PHBM read at its true offset
+  - {id: ecm_vs_phbm_ecm, kind: correlation, x: "f.ecm", y: "ctx.phbm_ecm", min_abs_r: 0.8}
+  - {id: ecm_within_phbm_decm, kind: relation, expr: "np.abs(ctx.phbm_ecm - f.ecm) < 4 * ctx.phbm_decm"}
+  - {id: helicity_values, kind: allowed, field: helicity, values: [-1.0, 1.0]}
+  - {id: helicity_balanced, kind: relation, expr: "np.full(f.row.size, np.abs(np.mean(f.helicity)) < 0.05)"}
+  - {id: helicity_is_phbm_pol, kind: equals, left: "f.helicity", right: "ctx.phbm_pol", tol: 0}
+  # Helicity physics: polar angle of the primary quark (parent 0, ptype 501..505) flips with helicity
+  - {id: helicity_vs_quark_direction, kind: correlation, x: "f.helicity",
+     y: "np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_pz')]), weights=np.concatenate(record_list('mcpart_pz')) * ((np.concatenate(record_list('mcpart_ptype')) >= 501) & (np.concatenate(record_list('mcpart_ptype')) <= 505) & (np.concatenate(record_list('mcpart_parent_id')) == 0)), minlength=f.row.size) / np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_pz')]), weights=np.sqrt(np.concatenate(record_list('mcpart_px'))**2 + np.concatenate(record_list('mcpart_py'))**2 + np.concatenate(record_list('mcpart_pz'))**2) * ((np.concatenate(record_list('mcpart_ptype')) >= 501) & (np.concatenate(record_list('mcpart_ptype')) <= 505) & (np.concatenate(record_list('mcpart_parent_id')) == 0)), minlength=f.row.size)",
+     min_abs_r: 0.3}
+  - {id: left_handed_quark_follows_beam1, kind: relation,
+     expr: "np.full(f.row.size, np.nanmean(-f.helicity * np.sign(f.beam1_pz) * np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_pz')]), weights=np.concatenate(record_list('mcpart_pz')) * ((np.concatenate(record_list('mcpart_ptype')) >= 501) & (np.concatenate(record_list('mcpart_ptype')) <= 505) & (np.concatenate(record_list('mcpart_parent_id')) == 0)), minlength=f.row.size) / np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_pz')]), weights=np.sqrt(np.concatenate(record_list('mcpart_px'))**2 + np.concatenate(record_list('mcpart_py'))**2 + np.concatenate(record_list('mcpart_pz'))**2) * ((np.concatenate(record_list('mcpart_ptype')) >= 501) & (np.concatenate(record_list('mcpart_ptype')) <= 505) & (np.concatenate(record_list('mcpart_parent_id')) == 0)), minlength=f.row.size)) > 0.3)"}
+  # Helicity physics in the reconstructed event (independent of MCPART): hemisphere jet charge
+  # Q_F - Q_B (kappa 0.5) about the PHPSUM thrust axis oriented to t_z > 0. For a left-handed e-
+  # along -z the quark goes to -z, so <-h (Q_F - Q_B) t_z> > 0. Events with >= 7 PHPSUM entries,
+  # T > 0.8, |cos theta_T| < 0.8; pass when the mean exceeds 5 standard errors.
+  - {id: helicity_vs_hemisphere_jet_charge, kind: relation,
+     expr: "(t := np.c_[ctx.thrust_x.to_numpy(), ctx.thrust_y.to_numpy(), ctx.thrust_z.to_numpy()] * np.sign(ctx.thrust_z.to_numpy())[:, None], n := np.array([a.size for a in record_list('phpsum_px')]), k := np.repeat(np.arange(f.row.size), n), proj := np.concatenate(record_list('phpsum_px')) * t[k, 0] + np.concatenate(record_list('phpsum_py')) * t[k, 1] + np.concatenate(record_list('phpsum_pz')) * t[k, 2], y := np.bincount(k, np.concatenate(record_list('phpsum_charge')) * np.sign(proj) * np.abs(proj) ** 0.5, f.row.size) * t[:, 2], m := (n >= 7) & (ctx.thrust.to_numpy() > 0.8) & (t[:, 2] < 0.8), s := -f.helicity.to_numpy()[m] * y[m], np.full(f.row.size, np.mean(s) > 5 * np.std(s) / np.sqrt(m.sum())))[-1]"}
+  # Generated IP x, y vs the PHCHRG impact parameters about the origin (the MC reconstruction IP).
+  # Tracks: >= 3 VXD hits, pt > 1 GeV, |d0| < 50 um. Per event, d0 = -X sin(phi) + Y cos(phi) is
+  # fitted along the best-constrained transverse direction t (two-jet events constrain only the
+  # direction across the jets). Events with t within 37 deg of the x (y) axis test ip_x (ip_y).
+  - {id: ip_x_vs_track_impact_parameters, kind: correlation, y: "f.ip_x", min_abs_r: 0.3,
+     x: "(H := np.stack(np.concatenate(record_list('phchrg_hlxpar'))), k := np.repeat(np.arange(f.row.size), [a.size for a in record_list('phchrg_nhitv')]), s := np.sin(H[:, 0]), c := np.cos(H[:, 0]), d0 := c * H[:, 4] - s * H[:, 3], w := 1.0 * ((np.concatenate(record_list('phchrg_nhitv')) >= 3) & (np.abs(H[:, 1]) < 1) & (np.abs(d0) < 5e-3)), a11 := np.bincount(k, w * s * s, f.row.size), a12 := np.bincount(k, -w * s * c, f.row.size), a22 := np.bincount(k, w * c * c, f.row.size), t := 0.5 * np.arctan2(2 * a12, a11 - a22), est := (np.bincount(k, -w * s * d0, f.row.size) * np.cos(t) + np.bincount(k, w * c * d0, f.row.size) * np.sin(t)) / (a11 * np.cos(t)**2 + 2 * a12 * np.cos(t) * np.sin(t) + a22 * np.sin(t)**2), np.where((np.bincount(k, w, f.row.size) >= 3) & (np.abs(np.cos(t)) > 0.8), est * np.sign(np.cos(t)), np.nan))[-1]"}
+  - {id: ip_y_vs_track_impact_parameters, kind: correlation, y: "f.ip_y", min_abs_r: 0.3,
+     x: "(H := np.stack(np.concatenate(record_list('phchrg_hlxpar'))), k := np.repeat(np.arange(f.row.size), [a.size for a in record_list('phchrg_nhitv')]), s := np.sin(H[:, 0]), c := np.cos(H[:, 0]), d0 := c * H[:, 4] - s * H[:, 3], w := 1.0 * ((np.concatenate(record_list('phchrg_nhitv')) >= 3) & (np.abs(H[:, 1]) < 1) & (np.abs(d0) < 5e-3)), a11 := np.bincount(k, w * s * s, f.row.size), a12 := np.bincount(k, -w * s * c, f.row.size), a22 := np.bincount(k, w * c * c, f.row.size), t := 0.5 * np.arctan2(2 * a12, a11 - a22), est := (np.bincount(k, -w * s * d0, f.row.size) * np.cos(t) + np.bincount(k, w * c * d0, f.row.size) * np.sin(t)) / (a11 * np.cos(t)**2 + 2 * a12 * np.cos(t) * np.sin(t) + a22 * np.sin(t)**2), np.where((np.bincount(k, w, f.row.size) >= 3) & (np.abs(np.sin(t)) > 0.8), est * np.sign(np.sin(t)), np.nan))[-1]"}

@@ -1,0 +1,406 @@
+# PHVXOV_HIT: one VXD3 CCD hit (80 bytes), n_hits of them after each PHVXOV header.
+# Layout: CCD number and MC particle (i2 pair), pixel count and pulse height (i2 pair),
+# global x/y/z, local u/v/w on the CCD, a packed 3x3 global covariance whose off-diagonal
+# slots are zero, the cluster position errors in u and v, one zero word, and (MC only) the
+# true local u/v/w. Hits of a bank are ordered from the inner layer out.
+# Evidence in notes/PHVXOV.md.
+#
+# Track tests use the linked PHCHRG helix hlxpar = [phi0, 1/pt, tan(lambda), x0, y0, z0] at the
+# point of closest approach (PHCHRG ids are 1..n, so the linked track is hlxpar[link - 1]),
+# extrapolated as a straight line to the hit radius R: path s = sqrt(R^2 - d^2) - b with
+# b = x0 cos(phi0) + y0 sin(phi0), d = x0 sin(phi0) - y0 cos(phi0). The azimuth test subtracts
+# the bend 0.5 c B R / pt = 9.0e-4 * q * R / pt (B = 0.6 T, R in cm, pt in GeV): positive tracks
+# turn to smaller azimuth. The fitted slope of the straight-line residual is 9.02e-4 (B = 0.60 T).
+#
+# Sub-layer tests use the linked track's PHCHRG vxdhit: bit 4 (layer - 1) + 2 s + face, with
+# face = 1 for an even CCD and s = 1 on the low-u half of the CCD (the half at larger radius).
+# MC bits 16-27 repeat the bits whose hit comes from the track's own MC particle (imc). The split
+# into the two u halves is made in the design geometry: u_nom = local u of the global hit on the
+# MC plane of its CCD (MC is the design geometry centred on the SLD axis), split at 0.8 cm.
+#
+# Pixel-grid tests: 1-pixel cluster positions sit at pixel centres (i - 1/2) * pitch, measured by
+# the coherence |mean(exp(2 pi i x / pitch))| (1 on the grid, ~1/sqrt(N) for uniform points).
+# The pitch is 20 um (Abe 1999) in MC; in data it is 20 um * sigma_u / CAP_MC, i.e. it is taken
+# from the hit's own 1-pixel error, CAP_MC = (20 um / sqrt(12)) * 2^(-3/4) = 3.43294552e-4 cm.
+bank: PHVXOV
+block: PHVXOV_HIT
+kinds: [data, mc]
+fields:
+  - {name: ccd, offset: 0, type: i2, label: confirmed,
+     meaning: "CCD number 1..96: layer 1 = 1..24, layer 2 = 25..56, layer 3 = 57..96; ladder = (ccd + 1) // 2 (12/16/20 ladders), odd = z < 0 half, even = z > 0 half",
+     evidence: "the CCD range gives the layer radius band in 100% of hits; CCDs (2k-1, 2k) share an azimuth (median gap 0.005 rad, (2k, 2k+1) are 0.38 rad apart) and the ladder steps are 2pi/12, 2pi/16, 2pi/20; parity agrees with sign(z_track - z_c) for 100% of linked hits more than 2 mm from the centre (r=0.785, shuffled 0.000; holdout 0.784); the even CCD sits 1.37 mm (data) / 1.15 mm (MC) further out; 99.9% of linked hits are on a CCD whose plane the linked helix crosses inside the active area, against 3.5% for shuffled banks; layer and face set in the track's vxdhit for 100%; all reproduced on the holdout (upheld by all three final checks)"}
+  - {name: mc_particle, offset: 2, type: i2, label: confirmed,
+     meaning: "MC: MCPART id of the particle that made the hit; -9999 for data and for MC hits without a generated particle",
+     evidence: "data -9999 everywhere; MC -9999 exactly when the truth words are zero; 99.97% (holdout 99.99%) are MCPART ids, and the hit lies on that particle's truth line (15 um median, 1.3 cm for id +-1); = linked imc in 99.3% (r=0.968, shuffled -0.002) and the vxdhit truth bit follows it in 99.94% (r=0.979); where it differs from imc the hit is 40 um from the mc_particle truth line and 580 um from the imc line, and the particle species predicts the hit charge as Bethe-Bloch requires (p 5.1x, K 2.0x the MIP level at 0.3-0.5 GeV, pi flat); -9999 MC hits are a separate low-charge population (1-pixel median PH 10, holdout 8, against 46 with a particle) (upheld by all three final checks)"}
+  - {name: n_pixels, offset: 4, type: i2, label: confirmed,
+     meaning: "cluster size in pixels (data 1..21, MC 1..66)",
+     evidence: "grows with |tan(lambda)| of the linked track (r=0.290, holdout 0.297, shuffled 0.001; median 2 -> 4 from |tanl| < 0.25 to > 2); 1-pixel clusters sit at pixel centres in u and v (coherence 0.97 data with the pitch from the hit's own cap, 0.995-0.998 MC) with sigma_u = sigma_v = cap (100%), clusters of 4+ pixels do not (0.09-0.27); bounding-box area and maximum extent are refuted by the error patterns of 3-pixel and 2-pixel clusters (upheld by all three final checks)"}
+  - {name: pulse_height, offset: 6, type: i2, label: confirmed,
+     meaning: "cluster pulse height (summed ADC counts, 8..1075 in data)",
+     evidence: "rises with path length sqrt(1+tan^2 lambda) of the linked track (log-log r=0.225 working and holdout, shuffled 0.000); MC charge per path length follows Bethe-Bloch for the hit's own particle (proton median 484 -> 54 from p 0.1-0.3 to 1.5-3 GeV, kaon 206 -> 53, pion flat, MIP level about 50); the minimum rises with n_pixels (working data 8, 10, 13, 19, 25 for 1..5 pixels, holdout 3-pixel minimum 10), as for a sum over pixels above threshold and not the maximum pixel; pulse_height >= 3.3 n_pixels in every hit of both samples (upheld by all three final checks)"}
+  - {name: x, offset: 8, type: f4, label: confirmed,
+     meaning: "global hit x (cm), SLD frame (data: VXD axis at x = 0.03, y = 0.19 like the PHBM IP)",
+     evidence: "cos(phi_hit) against the linked straight-line azimuth r=1.000 (shuffled 0.001); |r dphi| after the 0.60 T bend median 7.1 um data / 4.0 um MC against 5.7 cm shuffled and 5.4 cm for another track of the event (holdout 7.2/4.0 um); MC azimuth agrees with the MCPART truth line to 14 um; (f12, f8) or a flipped y give 1.55 rad, so order and sign are unique; data VXD axis (0.034, 0.192) working, (0.026, 0.190) holdout (upheld by all three final checks)"}
+  - {name: y, offset: 12, type: f4, label: confirmed,
+     meaning: "global hit y (cm)",
+     evidence: "as x, since the azimuth tests use both coordinates; layer circles r=2.82/3.83/4.83 cm (data), holdout 2.807/3.821/4.830 (data) and 2.773/3.840/4.852 (MC); var_xx/(var_xx+var_yy) = sin^2 atan2(f12, f8) to 1.5e-8 pins the slot (upheld by all three final checks)"}
+  - {name: z, offset: 16, type: f4, label: confirmed,
+     meaning: "global hit z (cm)",
+     evidence: "= the linked straight-line z at the hit radius: |dz| median 3.2 um data / 2.1 um MC against 2.8 cm shuffled and 1.9 cm for another track of the event, r=1.000 (holdout 3.2/2.2 um, 99.8% below 0.5 mm); MC z agrees with the mc_particle truth line to 15 um; MC link = 0 hits follow their particle's truth line (r=0.988, holdout 0.992); v follows |z - z_c| on every CCD (r >= 0.9999) (upheld by all three final checks)"}
+  - {name: u, offset: 20, type: f4, label: confirmed,
+     meaning: "local hit coordinate across the CCD (cm, 0..1.6), increasing with azimuth",
+     evidence: "follows the linked track's tangential position on the CCD (r=0.996, shuffled -0.001; holdout the same); the PHCHRG vxdhit sub-layer bit, an independent bank, splits at u_nom = 0.8 cm of the design geometry (r=-0.845, holdout -0.849; data misclassification 1.5% against 8.9% with the stored u; predicted 12-bit mask = vxdhit in 95.8%/98.2% of banks against 3-4% shuffled); 1-pixel and u-capped 2-pixel clusters at pixel centres; helix-plane intersection agrees to 5.2 um data / 4.0 um MC (fitted planes, so mostly a re-test of x, y, z); u rises with azimuth and falls with radius on all 96 CCDs in both kinds; (x, y, z) is an exact unit-gradient affine function of (u, v, w) per (run, CCD), not per file (some 1996 files break it by 18-361 um) (upheld by all three final checks)"}
+  - {name: v, offset: 24, type: f4, label: confirmed,
+     meaning: "local hit coordinate along the CCD (cm, 0..8.0), measured from the CCD end at z ~ 0",
+     evidence: "MC v = z + 0.05 (even CCD) and -z + 0.05 (odd CCD) exactly; follows +-z of the linked track (r=1.000 after per-CCD centring, shuffled 0.000; holdout the same); helix-plane intersection agrees to 6.9 um data / 2.0 um MC; 1-pixel clusters on the pixel grid (MC 0.998 against 0.28 for v_true; data 0.63 at 20 um and 0.97 with the pitch from the hit's cap, 0.99977 x 20 um in 1997-98); v follows |z - z_c| on every CCD (min r 0.9999), so it runs from the end near the VXD centre on both faces (upheld by all three final checks)"}
+  - {name: w, offset: 28, type: f4, label: plausible,
+     meaning: "local hit coordinate normal to the CCD (cm): the CCD surface height at (u, v); MC flat at -0.0013, data a measured shape map of -105..+190 um",
+     evidence: "data-derived only: MC w = -0.0013 in every hit; data w is a fixed surface map (rms 0.37 um within 0.5 mm cells per file, 0.6 um across periods, against 20 um across a CCD), and the holdout data w equals the working cell-mean map to 0.93 um rms (r=0.9993, shuffled -0.002); needed for the exact per-(run, CCD) affine map (13 um residual without it); w does not move with the per-file alignment, which rules out an alignment-derived coordinate; no physics check reaches it, the bows (rms 18.5 um) show no gravity sag (p=0.86, 0.73) (upheld by all three final checks)"}
+  - {name: var_xx, offset: 32, type: f4, label: confirmed,
+     meaning: "global covariance xx (cm^2) = (2 sigma_u)^2 sin^2(phi_hit): an r-phi error rotated into x",
+     evidence: "var_xx/(var_xx+var_yy) = sin^2 of the hit azimuth about the SLD origin to 1.5e-8 (2.2e-2 about the data VXD axis, 8.7e-2 for the CCD u direction); share against sin^2(phi0) of the linked track r=0.983 (shuffled 0.001, holdout 0.983); var_xx + var_yy = 4 sigma_u^2 exactly; MC truth: r(|x - x_true|, sqrt(var_xx)) = 0.482 against 0.002 and rms dx follows sqrt(var_xx) across sin^2 phi bins, with pull width 0.48 from the factor 4; lower-triangle packing is ruled out (upheld by all three final checks)"}
+  - {name: cov_xy, offset: 36, type: f4, label: unknown,
+     meaning: "always 0; xy slot of the packed covariance [xx, xy, xz, yy, yz, zz]",
+     evidence: "zero in every working and holdout hit, data and MC; the slot name follows from the upper-triangle packing of the nonzero diagonal (not assessed in the final checks, as an unknown field)"}
+  - {name: cov_xz, offset: 40, type: f4, label: unknown,
+     meaning: "always 0; xz slot of the packed covariance",
+     evidence: "zero in every working and holdout hit, data and MC; the slot name follows from the upper-triangle packing (not assessed in the final checks, as an unknown field)"}
+  - {name: var_yy, offset: 44, type: f4, label: confirmed,
+     meaning: "global covariance yy (cm^2) = (2 sigma_u)^2 cos^2(phi_hit)",
+     evidence: "complement of var_xx: var_yy/(var_xx+var_yy) = cos^2 of the hit azimuth about the SLD origin; share against cos^2(phi0) of the linked track r=0.983 (shuffled 0.001, holdout 0.983); MC truth: r(|y - y_true|, sqrt(var_yy)) = 0.482 against -0.001, rms dy follows sqrt(var_yy) across sin^2 phi bins, pull width 0.47 (upheld by all three final checks)"}
+  - {name: cov_yz, offset: 48, type: f4, label: unknown,
+     meaning: "always 0; yz slot of the packed covariance",
+     evidence: "zero in every working and holdout hit, data and MC; the slot name follows from the upper-triangle packing (not assessed in the final checks, as an unknown field)"}
+  - {name: var_zz, offset: 52, type: f4, label: confirmed,
+     meaning: "global covariance zz (cm^2) = (2 sigma_v)^2",
+     evidence: "var_zz = 4 sigma_v^2 exactly (var_zz/sigma_u^2 spreads by 6), so it inherits sigma_v's evidence; MC truth: r(|z - z_true|, sqrt(var_zz)) = 0.163 against 0.002, pull width 0.63; against |tan lambda| of the linked track r=-0.355 working and -0.325 holdout (threshold 0.3, shuffled 0.000), weaker in data (holdout -0.23, 1996 -0.10) (upheld by all three final checks)"}
+  - {name: sigma_u, offset: 56, type: f4, label: confirmed,
+     meaning: "cluster position error across the CCD (cm), 1.4..3.4 um; cap (pitch / sqrt(12)) * 2^(-3/4) = 3.43295 um (MC) for a cluster one pixel wide in u",
+     evidence: "MC pull width of (u - u_true)/sigma_u 0.92-1.06 across |tan lambda| bins (holdout the same); r(|u - u_true|, sigma_u) = 0.351 (holdout 0.356, shuffled -0.002), and the true residual width rises with the sigma_u tercile in every |tan lambda| bin; MC 1-pixel cap = (20 um/sqrt 12) 2^-0.75 to 8e-8; data caps 0.999765-0.999828 of it, one value per layer and calibration epoch, reproduced on the holdout; u-capped 2-pixel clusters have u on a pixel centre (0.98-0.995) and v not (0.49-0.55); caveat: 1-pixel clusters have a true rms |u - u_true| of 4.99 um against the 3.43 um cap (upheld by all three final checks)"}
+  - {name: sigma_v, offset: 60, type: f4, label: confirmed,
+     meaning: "cluster position error along the CCD (cm), 0.8..3.4 um (max 55 um); same cap as sigma_u",
+     evidence: "MC pull width of (v - v_true)/sigma_v 0.91 for |tan lambda| < 0.3 (holdout 0.91), rising to 1.96 and 3.4 at |tan lambda| 0.8-1.5 and > 1.5, so it understates the v error of inclined tracks; falls with |tan lambda| of the linked track (r=-0.477 working, -0.481 holdout, shuffled 0.000; holdout -0.44 data / -0.52 MC); v-capped 2-pixel clusters have v on a pixel centre (0.98-0.999) and u not (0.41-0.52); var_zz = 4 sigma_v^2 exactly (outcome of the final checks not recorded; label from the working-sample tests, and every expectation on it passes on the holdout)"}
+  - {name: word_64, offset: 64, type: bits32, label: unknown,
+     meaning: "always 0",
+     evidence: "zero in every working and holdout hit, data and MC (outcome of the final checks not recorded)"}
+  - {name: u_true, offset: 68, type: f4, label: confirmed,
+     meaning: "MC: true local u of the hit (cm); 0 when mc_particle = -9999 and in all data",
+     evidence: "follows the linked track's tangential position like u (r=0.997 working and holdout, shuffled -0.002); |u - u_true| < 50 um in 99.998% of MC truth hits, 68% half-width 2.7 um; mapped through the per-CCD MC affine map it gives an x_true whose distance to x follows sqrt(var_xx) (r=0.482); zero exactly when mc_particle = -9999 and in all data (outcome of the final checks not recorded; label from the working-sample tests, and every expectation on it passes on the holdout)"}
+  - {name: v_true, offset: 72, type: f4, label: confirmed,
+     meaning: "MC: true local v of the hit (cm); 0 when mc_particle = -9999 and in all data",
+     evidence: "the true z it implies, +-(v_true - 0.05), equals MCHEAD ipz + R pz/pt of the MCPART particle mc_particle (r=0.994 working and holdout, shuffled 0.002, median 15 um; MCPART id +-1 gives 1.3 cm); off the pixel grid (coherence 0.28 against 0.999 for v), as a true position should be; zero exactly when there is no MC particle (outcome of the final checks not recorded; label from the working-sample tests, and every expectation on it passes on the holdout)"}
+  - {name: w_true, offset: 76, type: f4, label: plausible,
+     meaning: "MC: true local w (cm), constant -0.001195; 0 when there is no MC particle and in all data",
+     evidence: "data-derived only: takes the values -0.001195 and 0, zero together with u_true and v_true except in 6 of 568k working and 2 of 149k holdout MC hits; a constant, so no physics check reaches it (outcome of the final checks not recorded; label from the working-sample tests, and every expectation on it passes on the holdout)"}
+expectations:
+  # Bookkeeping: CCD numbering, layer order, MC-only words
+  - {id: ccd_range, kind: range, field: ccd, min: 1, max: 96}
+  - id: ccd_layer_matches_radius
+    kind: relation
+    expr: >-
+      np.digitize(f.ccd, [24.5, 56.5]) ==
+      np.digitize(np.hypot(f.x - ctx.phbm_pos_x, f.y - ctx.phbm_pos_y), [3.35, 4.35])
+  - id: hits_ordered_by_layer
+    kind: relation
+    expr: "(f.assign(l=np.digitize(f.ccd, [24.5, 56.5])).groupby(['row', 'parent']).l.diff().fillna(0) >= 0).to_numpy()"
+  - {id: data_no_mc_words, kind: relation,
+     expr: "(f.kind != 'data') | ((f.mc_particle == -9999) & (f.u_true == 0) & (f.v_true == 0) & (f.w_true == 0))"}
+  - {id: mc_truth_iff_particle, kind: relation, expr: "(f.mc_particle == -9999) == ((f.u_true == 0) & (f.v_true == 0))"}
+  - {id: w_true_values, kind: relation, expr: "(f.w_true == 0) | (np.abs(f.w_true + 0.001195) < 1e-7)"}
+  - {id: mc_particle_is_mcpart_id, kind: relation,
+     expr: "(f.mc_particle == -9999) | (lookup('mcpart_id', f.mc_particle) == f.mc_particle)"}
+  - {id: mc_particle_is_track_imc, kind: relation, min_pass: 0.99,
+     expr: "(f.kind != 'mc') | (f.mc_particle == -9999) | (parent_raw(8, 'i4') == 0) | (f.mc_particle == lookup('phchrg_imc', parent_raw(8, 'i4')))"}
+  - {id: zero_words, kind: relation, expr: "(f.cov_xy == 0) & (f.cov_xz == 0) & (f.cov_yz == 0) & (f.word_64 == 0)"}
+  # Cluster words
+  - {id: n_pixels_range, kind: range, field: n_pixels, min: 1, max: 100}
+  - {id: pulse_height_per_pixel, kind: relation, expr: "f.pulse_height >= 4 * f.n_pixels"}
+  - id: n_pixels_vs_track_tanl
+    kind: correlation
+    min_abs_r: 0.25
+    x: "f.n_pixels"
+    y: >-
+      np.abs((lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np)[:, 2])
+  - id: pulse_height_vs_track_path_length
+    kind: correlation
+    min_abs_r: 0.2
+    x: "np.log(f.pulse_height)"
+    y: >-
+      0.5 * np.log(1 + (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np)[:, 2] ** 2)
+  # Global position against the linked helix
+  - id: z_vs_track
+    kind: correlation
+    min_abs_r: 0.99
+    x: "f.z"
+    y: >-
+      (lambda P, R, np: P[:, 5] + P[:, 2] * (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])))(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(), np)
+  - id: z_residual_small
+    kind: relation
+    min_pass: 0.99
+    expr: >-
+      (parent_raw(8, 'i4') == 0) | (np.abs(f.z.to_numpy() - (lambda P, R, np: P[:, 5] + P[:, 2] * (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0])
+      - P[:, 4] * np.cos(P[:, 0])) ** 2) - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])))(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(), np)) < 0.05)
+  - id: azimuth_vs_track
+    kind: correlation
+    min_abs_r: 0.99
+    x: "np.cos(np.arctan2(f.y, f.x))"
+    y: >-
+      np.cos((lambda P, R, np: np.arctan2(P[:, 4] + (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])) * np.sin(P[:, 0]),
+      P[:, 3] + (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])) * np.cos(P[:, 0])))(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(), np))
+  - id: azimuth_residual_with_curvature
+    kind: relation
+    min_pass: 0.99
+    expr: >-
+      (parent_raw(8, 'i4') == 0) | (np.abs(np.hypot(f.x, f.y).to_numpy() * np.angle(np.exp(1j * (np.arctan2(f.y, f.x).to_numpy()
+      - (lambda P, R, q, np: np.arctan2(P[:, 4] + (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])) * np.sin(P[:, 0]),
+      P[:, 3] + (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])) * np.cos(P[:, 0])) - 9.0e-4 * q * P[:, 1] * R)(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(),
+      lookup('phchrg_charge', parent_raw(8, 'i4')), np))))) < 0.02)
+  - id: ccd_parity_vs_track_z
+    kind: correlation
+    min_abs_r: 0.7
+    x: "np.where(f.ccd % 2 == 0, 1.0, -1.0)"
+    y: >-
+      (lambda P, R, np: P[:, 5] + P[:, 2] * (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])))(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(), np)
+  # Sub-layer bits of the linked track (PHCHRG vxdhit)
+  - id: vxdhit_has_hit_sublayer
+    kind: relation
+    expr: "(lambda L, V, sh: (L == 0) | (((V >> sh) & 5) != 0))(parent_raw(8, 'i4'), np.nan_to_num(lookup('phchrg_vxdhit', parent_raw(8, 'i4'))).astype(np.int64), (4 * np.digitize(f.ccd, [24.5, 56.5]) + (f.ccd.to_numpy() % 2 == 0)))"
+  - id: u_vs_vxdhit_sublayer
+    kind: correlation
+    min_abs_r: 0.7
+    x: "(lambda L, V, sh, u, np: np.where((L > 0) & ((((V >> sh) & 1) ^ ((V >> (sh + 2)) & 1)) == 1), u, np.nan))(parent_raw(8, 'i4'), np.nan_to_num(lookup('phchrg_vxdhit', parent_raw(8, 'i4'))).astype(np.int64), (4 * np.digitize(f.ccd, [24.5, 56.5]) + (f.ccd.to_numpy() % 2 == 0)), f.u.to_numpy(), np)"
+    y: "(lambda V, sh, np: ((V >> (sh + 2)) & 1).astype(np.float64))(np.nan_to_num(lookup('phchrg_vxdhit', parent_raw(8, 'i4'))).astype(np.int64), (4 * np.digitize(f.ccd, [24.5, 56.5]) + (f.ccd.to_numpy() % 2 == 0)), np)"
+  - id: sublayer_split_in_nominal_geometry
+    kind: relation
+    expr: >-
+      np.full(f.row.size, (lambda L, V, sh, d, np: (lambda q, hi, un: (np.mean((un[q] < 0.8) != hi[q]) < 0.02)
+      & (np.mean((d.u.to_numpy()[q] < 0.8) != hi[q]) > 0.05))(
+      (d.kind.to_numpy() == 'data') & (L > 0) & ((((V >> sh) & 1) ^ ((V >> (sh + 2)) & 1)) == 1),
+      ((V >> (sh + 2)) & 1) == 1,
+      (lambda G, C: np.einsum('ni,ni->n', d[['x', 'y', 'z']].to_numpy() - G[0][C - 1], G[1][C - 1]))(
+      (lambda fits: (np.array([g[0] for g in fits]), np.array([g[1] for g in fits])))(
+      [(lambda c: (c[0], np.linalg.pinv(c[1:].T)[0]))(np.linalg.lstsq(np.c_[np.ones(np.sum(m)), d.u.to_numpy()[m], d.v.to_numpy()[m]],
+      d[['x', 'y', 'z']].to_numpy()[m], rcond=None)[0]) for m in [(d.kind.to_numpy() == 'mc') & (d.ccd.to_numpy() == k) for k in np.arange(1, 97)]]),
+      d.ccd.to_numpy())))(parent_raw(8, 'i4'), np.nan_to_num(lookup('phchrg_vxdhit', parent_raw(8, 'i4'))).astype(np.int64),
+      (4 * np.digitize(f.ccd, [24.5, 56.5]) + (f.ccd.to_numpy() % 2 == 0)), f, np))
+  - id: mc_truth_bit_matches_particle
+    kind: relation
+    min_pass: 0.998
+    expr: >-
+      (lambda L, V, sh, imc, kind, mcp: (kind != 'mc') | (L == 0) | ((((V >> sh) & 1) ^ ((V >> (sh + 2)) & 1)) != 1)
+      | ((((V >> (16 + sh + 2 * ((V >> (sh + 2)) & 1))) & 1) == 1) == (mcp == imc)))(
+      parent_raw(8, 'i4'), np.nan_to_num(lookup('phchrg_vxdhit', parent_raw(8, 'i4'))).astype(np.int64), (4 * np.digitize(f.ccd, [24.5, 56.5]) + (f.ccd.to_numpy() % 2 == 0)), lookup('phchrg_imc', parent_raw(8, 'i4')), f.kind.to_numpy(), f.mc_particle.to_numpy())
+  - id: mc_truth_bit_vs_particle
+    kind: correlation
+    min_abs_r: 0.8
+    x: >-
+      (lambda L, V, sh, kind, np: np.where((kind == 'mc') & (L > 0) & ((((V >> sh) & 1) ^ ((V >> (sh + 2)) & 1)) == 1),
+      ((V >> (16 + sh + 2 * ((V >> (sh + 2)) & 1))) & 1).astype(np.float64), np.nan))(parent_raw(8, 'i4'), np.nan_to_num(lookup('phchrg_vxdhit', parent_raw(8, 'i4'))).astype(np.int64), (4 * np.digitize(f.ccd, [24.5, 56.5]) + (f.ccd.to_numpy() % 2 == 0)), f.kind.to_numpy(), np)
+    y: "(f.mc_particle.to_numpy() == lookup('phchrg_imc', parent_raw(8, 'i4'))).astype(np.float64)"
+  # Ladder faces: the even CCD of a ladder sits further out than the odd one at the same u
+  - id: even_ccd_on_outer_face
+    kind: relation
+    expr: >-
+      np.full(f.row.size, (lambda m: ((m[0] - m[1]).dropna() > 0).mean() > 0.99)(
+      f.assign(r=np.hypot(f.x, f.y), lad=(f.ccd + 1) // 2, ub=(f.u / 0.2).astype('int64'), par=f.ccd % 2)
+      .groupby(['kind', 'lad', 'ub', 'par']).r.median().unstack()))
+  # VXD-only vectors (link = 0) against the unlinked CDC track (nhitv = 0) of the same MC particle.
+  # The azimuth agrees to 0.8 mm (median r dphi) and z to 3.3 mm; 10% of the hits are several cm
+  # off in z, which keeps the Pearson r of z low although the null is ~0.
+  - id: vxd_only_hits_follow_unlinked_cdc_track_azimuth
+    kind: correlation
+    min_abs_r: 0.9
+    x: "np.where((parent_raw(8, 'i4') == 0) & (f.mc_particle != -9999), np.cos(np.arctan2(f.y, f.x)), np.nan)"
+    y: >-
+      np.cos((lambda P, R, np: np.arctan2(P[:, 4] + (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])) * np.sin(P[:, 0]),
+      P[:, 3] + (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])) * np.cos(P[:, 0])))(
+      (lambda I, N, H, M, L, np: np.array([(lambda k: np.asarray(H[i][k[0]], dtype=np.float64) if k.size else np.full(6, np.nan))(
+      np.where((np.asarray(I[i]) == M[i]) & (np.asarray(N[i]) == 0))[0]) if (L[i] == 0 and M[i] != -9999) else np.full(6, np.nan)
+      for i in np.arange(M.size)]))(record_list('phchrg_imc'), record_list('phchrg_nhitv'), record_list('phchrg_hlxpar'),
+      f.mc_particle.to_numpy(), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(), np))
+  - id: vxd_only_hits_follow_mc_truth_line
+    kind: correlation
+    min_abs_r: 0.95
+    x: "np.where((parent_raw(8, 'i4') == 0) & (f.mc_particle != -9999), f.z, np.nan)"
+    y: >-
+      ctx.mchead_ipz.to_numpy() + np.hypot(f.x, f.y).to_numpy() * lookup('mcpart_pz', f.mc_particle)
+      / np.hypot(lookup('mcpart_px', f.mc_particle), lookup('mcpart_py', f.mc_particle))
+  - id: vxd_only_hits_follow_unlinked_cdc_track_z
+    kind: correlation
+    min_abs_r: 0.3
+    x: "np.where((parent_raw(8, 'i4') == 0) & (f.mc_particle != -9999), f.z, np.nan)"
+    y: >-
+      (lambda P, R, np: P[:, 5] + P[:, 2] * (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])))(
+      (lambda I, N, H, M, L, np: np.array([(lambda k: np.asarray(H[i][k[0]], dtype=np.float64) if k.size else np.full(6, np.nan))(
+      np.where((np.asarray(I[i]) == M[i]) & (np.asarray(N[i]) == 0))[0]) if (L[i] == 0 and M[i] != -9999) else np.full(6, np.nan)
+      for i in np.arange(M.size)]))(record_list('phchrg_imc'), record_list('phchrg_nhitv'), record_list('phchrg_hlxpar'),
+      f.mc_particle.to_numpy(), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(), np)
+  # Local coordinates
+  - {id: u_range, kind: range, field: u, min: 0.0, max: 1.6}
+  - {id: v_range, kind: range, field: v, min: 0.0, max: 8.0}
+  - {id: mc_v_is_z, kind: relation,
+     expr: "(f.kind != 'mc') | (np.abs(f.v - np.where(f.ccd % 2 == 0, f.z, -f.z) - 0.05) < 1e-5)"}
+  - {id: mc_w_constant, kind: relation, expr: "(f.kind != 'mc') | (np.abs(f.w + 0.0013) < 1e-7)"}
+  - {id: data_w_small, kind: range, field: w, min: -0.02, max: 0.03}
+  - id: data_w_is_a_surface_map
+    kind: relation
+    expr: >-
+      np.full(f.row.size, (lambda d: (lambda c, k: ((d.w - c.transform('mean'))[c.transform('size') >= 2].std() < 2.0e-4)
+      & ((d.w - k.transform('mean')).std() > 1.0e-3))(
+      d.groupby(['file', 'ccd', (d.u / 0.05).astype('int64'), (d.v / 0.05).astype('int64')]).w, d.groupby(['file', 'ccd']).w))(
+      f[f.kind == 'data']))
+  - id: v_vs_track_z
+    kind: correlation
+    min_abs_r: 0.99
+    x: "(lambda V, g: V - g.assign(t=V).groupby(['kind', 'ccd']).t.transform('mean').to_numpy())(np.where(parent_raw(8, 'i4') > 0, f.v, np.nan), f)"
+    y: >-
+      (lambda T, g: T - g.assign(t=T).groupby(['kind', 'ccd']).t.transform('mean').to_numpy())(
+      np.where(f.ccd % 2 == 0, 1.0, -1.0) * (lambda P, R, np: P[:, 5] + P[:, 2] * (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0])
+      - P[:, 4] * np.cos(P[:, 0])) ** 2) - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])))(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np), np.hypot(f.x, f.y).to_numpy(), np), f)
+  - id: u_vs_track_tangential
+    kind: correlation
+    min_abs_r: 0.99
+    x: "(lambda V, g: V - g.assign(t=V).groupby(['kind', 'ccd']).t.transform('mean').to_numpy())(np.where(parent_raw(8, 'i4') > 0, f.u, np.nan), f)"
+    y: &tangential_track >-
+      (lambda P, X, Y, g, np: (lambda s: (lambda T: T - g.assign(t=T).groupby(['kind', 'ccd']).t.transform('mean').to_numpy())(
+      -(P[:, 3] + s * np.cos(P[:, 0])) * g.assign(c=np.sin(np.arctan2(Y, X))).groupby(['kind', 'ccd']).c.transform('mean').to_numpy()
+      + (P[:, 4] + s * np.sin(P[:, 0])) * g.assign(c=np.cos(np.arctan2(Y, X))).groupby(['kind', 'ccd']).c.transform('mean').to_numpy()))(
+      np.sqrt(X ** 2 + Y ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])))(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np), f.x.to_numpy(), f.y.to_numpy(), f, np)
+  # Errors and the packed covariance
+  - {id: errors_positive, kind: relation,
+     expr: "(f.var_xx > 0) & (f.var_yy > 0) & (f.var_zz > 0) & (f.sigma_u > 0) & (f.sigma_v > 0)"}
+  - {id: sigma_u_range, kind: range, field: sigma_u, min: 1.0e-6, max: 5.0e-4}
+  - {id: one_pixel_errors_equal, kind: relation, expr: "(f.n_pixels != 1) | (f.sigma_u == f.sigma_v)"}
+  - {id: one_pixel_errors_at_cap, kind: relation,
+     expr: "(f.n_pixels != 1) | ((np.abs(f.sigma_u - 3.4325e-4) < 1.0e-7) & (np.abs(f.sigma_v - 3.4325e-4) < 1.0e-7))"}
+  - id: mc_two_pixel_one_error_at_cap
+    kind: relation
+    expr: >-
+      np.full(f.row.size, (lambda a, b, sel, np: (np.mean((a ^ b)[sel]) > 0.9) & (np.sum((a & b)[sel]) == 0))(
+      (np.abs(f.sigma_u - 3.4329e-4) < 3.0e-8).to_numpy(), (np.abs(f.sigma_v - 3.4329e-4) < 3.0e-8).to_numpy(),
+      ((f.kind == 'mc') & (f.n_pixels == 2)).to_numpy(), np))
+  - {id: sigma_v_range, kind: range, field: sigma_v, min: 1.0e-6, max: 1.0e-2}
+  - {id: mc_one_pixel_cap_is_pitch_over_sqrt12, kind: relation,
+     expr: "(f.kind != 'mc') | (f.n_pixels != 1) | (np.abs(f.sigma_u / (20.0e-4 / np.sqrt(12) * 2 ** -0.75) - 1) < 1.0e-6)"}
+  - {id: data_one_pixel_cap_scale, kind: relation,
+     expr: "(f.kind != 'data') | (f.n_pixels != 1) | ((f.sigma_u / 3.43294552e-4 > 0.99975) & (f.sigma_u / 3.43294552e-4 < 0.99985))"}
+  # Pixel grid: 1-pixel clusters at pixel centres, pitch from the hit's own error cap
+  - id: one_pixel_clusters_on_pixel_centres
+    kind: relation
+    expr: >-
+      (lambda U, V, S, NP, K, np: np.full(U.size, np.all([np.abs(np.mean(np.exp(2j * np.pi * X[m] / (20.0e-4 * S[m] / 3.43294552e-4)))) > 0.95
+      for X in [U, V] for m in [(NP == 1) & (K == k) for k in ['data', 'mc']]])))(
+      f.u.to_numpy(), f.v.to_numpy(), f.sigma_u.to_numpy(), f.n_pixels.to_numpy(), f.kind.to_numpy(), np)
+  - id: data_pixel_grid_needs_scaled_pitch
+    kind: relation
+    expr: >-
+      (lambda V, S, m, np: np.full(V.size, (np.abs(np.mean(np.exp(2j * np.pi * V[m] / 20.0e-4))) < 0.7)
+      & (np.abs(np.mean(np.exp(2j * np.pi * V[m] / (20.0e-4 * S[m] / 3.43294552e-4)))) > 0.95)))(
+      f.v.to_numpy(), f.sigma_u.to_numpy(), (f.n_pixels.to_numpy() == 1) & (f.kind.to_numpy() == 'data'), np)
+  - id: capped_direction_on_pixel_centres
+    kind: relation
+    expr: >-
+      (lambda U, V, SU, SV, NP, K, np: np.full(U.size, np.all([(lambda a, b: (np.abs(np.mean(np.exp(2j * np.pi * U[a] / (20.0e-4 * SU[a] / 3.43294552e-4)))) > 0.95)
+      & (np.abs(np.mean(np.exp(2j * np.pi * V[a] / (20.0e-4 * SU[a] / 3.43294552e-4)))) < 0.6)
+      & (np.abs(np.mean(np.exp(2j * np.pi * V[b] / (20.0e-4 * SV[b] / 3.43294552e-4)))) > 0.95)
+      & (np.abs(np.mean(np.exp(2j * np.pi * U[b] / (20.0e-4 * SV[b] / 3.43294552e-4)))) < 0.6))(
+      (NP == 2) & (K == k) & (np.abs(SU / 3.43294552e-4 - 1) < 5.0e-4) & (np.abs(SV / 3.43294552e-4 - 1) >= 5.0e-4),
+      (NP == 2) & (K == k) & (np.abs(SV / 3.43294552e-4 - 1) < 5.0e-4) & (np.abs(SU / 3.43294552e-4 - 1) >= 5.0e-4))
+      for k in ['data', 'mc']])))(
+      f.u.to_numpy(), f.v.to_numpy(), f.sigma_u.to_numpy(), f.sigma_v.to_numpy(), f.n_pixels.to_numpy(), f.kind.to_numpy(), np)
+  - {id: rphi_variance_is_4_sigma_u2, kind: relation,
+     expr: "np.abs((f.var_xx + f.var_yy) / (4 * f.sigma_u ** 2) - 1) < 1e-5"}
+  - {id: var_zz_is_4_sigma_v2, kind: relation, expr: "np.abs(f.var_zz / (4 * f.sigma_v ** 2) - 1) < 1e-5"}
+  - {id: var_xx_share_is_sin2_phi, kind: equals, left: "f.var_xx / (f.var_xx + f.var_yy)",
+     right: "np.sin(np.arctan2(f.y, f.x)) ** 2", tol: 1.0e-5}
+  - id: var_xx_share_vs_track_phi
+    kind: correlation
+    min_abs_r: 0.95
+    x: "f.var_xx / (f.var_xx + f.var_yy)"
+    y: >-
+      np.sin((lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np)[:, 0]) ** 2
+  - id: var_yy_share_vs_track_phi
+    kind: correlation
+    min_abs_r: 0.95
+    x: "f.var_yy / (f.var_xx + f.var_yy)"
+    y: >-
+      np.cos((lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np)[:, 0]) ** 2
+  - id: var_zz_vs_track_tanl
+    kind: correlation
+    min_abs_r: 0.3
+    x: "f.var_zz"
+    y: >-
+      np.abs((lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np)[:, 2])
+  - id: sigma_v_vs_track_tanl
+    kind: correlation
+    min_abs_r: 0.4
+    x: "f.sigma_v"
+    y: >-
+      np.abs((lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np)[:, 2])
+  - id: sigma_u_vs_mc_residual
+    kind: correlation
+    min_abs_r: 0.3
+    x: "np.where((f.kind == 'mc') & (f.mc_particle != -9999), f.sigma_u, np.nan)"
+    y: "np.abs(f.u - f.u_true)"
+  - id: sigma_u_pull_width
+    kind: relation
+    expr: >-
+      np.full(f.row.size, (lambda p, np: 0.8 < (np.quantile(p, 0.84) - np.quantile(p, 0.16)) / 2 < 1.2)(
+      ((f.u - f.u_true) / f.sigma_u)[(f.kind == 'mc') & (f.mc_particle != -9999)].to_numpy(), np))
+  - id: sigma_v_pull_width_central_tracks
+    kind: relation
+    expr: >-
+      np.full(f.row.size, (lambda p, np: 0.8 < (np.quantile(p, 0.84) - np.quantile(p, 0.16)) / 2 < 1.2)(
+      ((f.v - f.v_true) / f.sigma_v).to_numpy()[((f.kind == 'mc') & (f.mc_particle != -9999)).to_numpy()
+      & (np.abs((lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), parent_raw(8, 'i4'), np)[:, 2]) < 0.3)], np))
+  # MC truth words
+  - {id: mc_u_true_close, kind: relation, min_pass: 0.999,
+     expr: "(f.mc_particle == -9999) | (np.abs(f.u - f.u_true) < 0.005)"}
+  - id: u_true_vs_track_tangential
+    kind: correlation
+    min_abs_r: 0.99
+    x: "(lambda V, g: V - g.assign(t=V).groupby(['kind', 'ccd']).t.transform('mean').to_numpy())(np.where((f.mc_particle != -9999) & (parent_raw(8, 'i4') > 0), f.u_true, np.nan), f)"
+    y: *tangential_track
+  - id: v_true_vs_mcpart
+    kind: correlation
+    min_abs_r: 0.95
+    x: "np.where(f.mc_particle != -9999, np.where(f.ccd % 2 == 0, 1.0, -1.0) * (f.v_true - 0.05), np.nan)"
+    y: >-
+      ctx.mchead_ipz.to_numpy() + np.hypot(f.x, f.y).to_numpy() * lookup('mcpart_pz', f.mc_particle)
+      / np.hypot(lookup('mcpart_px', f.mc_particle), lookup('mcpart_py', f.mc_particle))
+  - id: mc_particle_vs_track_imc
+    kind: correlation
+    min_abs_r: 0.9
+    x: "np.where((f.mc_particle != -9999) & (parent_raw(8, 'i4') > 0), f.mc_particle, np.nan)"
+    y: "lookup('phchrg_imc', parent_raw(8, 'i4'))"

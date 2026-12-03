@@ -1,0 +1,73 @@
+# PHWMC bank header (MC only): 20 bytes, followed by n_pairs 8-byte pairs.
+# Working sample: 3,217 headers in 2,421 of the 12,000 MC records (no data record has PHWMC banks);
+# evidence in notes/PHKCHRG_PHWMC.md. Each pair carries a contribution code, a hit count and an MCPART id
+# (specs/PHWMC_PAIR.yaml); the header's total_hits is the sum of its pairs' hit counts. The linked
+# MC particles are mostly penetrating muons (code +-9), so PHWMC is the MC truth of the muon system
+# (WIC) clusters. word1 and n_pairs are equal in every header of the working sample, so the data
+# cannot yet tell which of the two the format uses as the pair count.
+# Scan outside the sample context: every MC record of the 8 non-holdout MC files with PHWMC (47,082
+# records, 63,052 headers, 86,043 pairs) read with the reader's PHWIC, PHPOINT, MCPNT, PHCHRG and MCPART.
+# n_phwmc == n_phwic in all 231,030 MC records (census), so there is one PHWMC bank per PHWIC bank (the
+# muon-system track).
+# word1 == n_pairs and word2 == id in all 63,052 headers.
+bank: PHWMC
+block: PHWMC_HEADER
+kinds: [mc]
+fields:
+  - {name: phwmc_id, offset: 0, type: i4, label: plausible,
+     meaning: "bank id, 1..n_phwmc in storage order",
+     evidence: "Equals entry + 1 in all 3,217 working, 63,052 scanned and 7,952 holdout-file headers, and the header count equals n_phwmc, which equals n_phwic in every MC record (231,030 non-holdout, 5,942 holdout). The high half is always zero. Only exact identities support it, and the value always equals offset 8."}
+  - {name: n_pairs_word1, offset: 4, type: i4, label: plausible,
+     meaning: "a count equal to n_pairs in every header seen (1..8); most likely a second copy of the pair count, since no candidate count that could differ from it survives",
+     evidence: "Equals n_pairs in every header of every MC file: 3,217 working, 63,052 non-holdout and 7,952 holdout-file headers, 19,718 and 2,536 of the latter two with several pairs. Rejected readings: distinct MCPART ids (88%), distinct codes (94.5%), distinct non-zero ids (60-70%), code-0 pairs (49%) and PHWIC npat (62%). Distinct (code, id) contributions equal n_pairs by construction, since (code, id) is unique per bank."}
+  - {name: phwic_id, offset: 8, type: i4, label: confirmed,
+     meaning: "id of the PHWIC bank (muon-system track) whose hits this bank attributes to MC particles; it equals phwmc_id everywhere, so a pointer and a copy of the own id cannot be told apart",
+     evidence: "Equals phwmc_id and lies in 1..n_phwic in 100% (working, non-holdout scan and holdout file). Joined by this value, the PHWIC direction agrees with the momentum of the bank's largest MC contribution with a median cos of 0.993 (null -0.0004, holdout 0.9934 with null 0.0045), and the PHPOINT track of that PHWIC has the qpinit sign in 100%. The check shows that PHWMC bank i belongs to PHWIC bank i, and it gives the same result for offset 0, so it cannot tell a pointer from a copy of the own id."}
+  - {name: total_hits, offset: 12, type: i4, label: confirmed,
+     meaning: "total number of hits of the cluster, the sum of the pair hit counts",
+     evidence: "Equals the sum of the pair high halves in 100% of 3,217 working, 63,052 scanned and 7,952 holdout-file headers (low halves 0.5%, both halves 49%). Never below PHWIC nhitpat and equal to it in 83% (r = 0.955, null 0.005, holdout 82.9% and 0.954). The excess follows the code-1 hit count (r = 0.78, null 0.00, holdout the same). r = 0.47 with a linked muon (null -0.005, holdout 0.44)."}
+  - {name: n_pairs, offset: 16, type: i4, label: plausible,
+     meaning: "number of 8-byte pairs that follow the header (1..8)",
+     evidence: "Slicing with it closes every PHWMC section: 20 * n_phwmc + 8 * sum(n_pairs) equals the section length in every working MC record and in all 5,942 holdout-file records, and the number of pairs under each header equals it (100%). Range 1..5 in the working sample and 1..8 in the scans. Offset 4 satisfies the same identity."}
+expectations:
+  - {id: id_is_entry_plus_1, kind: equals, left: "f.phwmc_id", right: "f.entry + 1"}
+  - {id: header_count_is_n_phwmc, kind: equals, left: "f.groupby('row').phwmc_id.transform('size')", right: "ctx.n_phwmc"}
+  - {id: phwic_id_equals_bank_id, kind: equals, left: "f.phwic_id", right: "f.phwmc_id"}
+  - {id: word1_equals_n_pairs, kind: equals, left: "f.n_pairs_word1", right: "f.n_pairs"}
+  - {id: n_pairs_range, kind: range, field: n_pairs, min: 1, max: 8}
+  - {id: total_hits_range, kind: range, field: total_hits, min: 1, max: 64}
+  - {id: total_at_least_pairs, kind: relation, expr: "f.total_hits >= f.n_pairs"}
+  - id: word1_is_not_distinct_particle_count
+    kind: relation
+    expr: >-
+      ((B := record_list('phwmc_bytes')), (N := f.n_pairs.to_numpy()),
+      (S := 20 * (f.entry.to_numpy() + 1) + 8 * (f.groupby('row').n_pairs.cumsum().to_numpy() - N)),
+      (D := np.array([np.unique(np.frombuffer(B[i], '<i4', 2 * N[i], S[i])[1::2]).size for i in np.arange(N.size)])),
+      np.full(N.size, np.mean(D == f.n_pairs_word1.to_numpy()) < 0.95))[-1]
+  - id: section_length_identity
+    kind: equals
+    left: "np.array([np.frombuffer(b, np.uint8).size for b in record_list('phwmc_bytes')])"
+    right: "20 * ctx.n_phwmc + 8 * f.groupby('row').n_pairs.transform('sum')"
+  - id: total_is_sum_of_pair_hits
+    kind: equals
+    left: "f.total_hits"
+    right: >-
+      ((B := record_list('phwmc_bytes')), (N := f.n_pairs.to_numpy()),
+      (S := 20 * (f.entry.to_numpy() + 1) + 8 * (f.groupby('row').n_pairs.cumsum().to_numpy() - N)),
+      np.array([np.frombuffer(B[i], '<u2', 4 * N[i], S[i])[1::4].astype(np.int64).sum() for i in np.arange(N.size)]))[-1]
+  - id: total_is_not_sum_of_low_halves
+    kind: relation
+    expr: >-
+      ((B := record_list('phwmc_bytes')), (N := f.n_pairs.to_numpy()),
+      (S := 20 * (f.entry.to_numpy() + 1) + 8 * (f.groupby('row').n_pairs.cumsum().to_numpy() - N)),
+      (lo := np.array([np.frombuffer(B[i], '<u2', 4 * N[i], S[i])[0::4].astype(np.int64).sum() for i in np.arange(N.size)])),
+      np.full(N.size, np.mean(lo == f.total_hits.to_numpy()) < 0.05))[-1]
+  - id: total_hits_vs_linked_muon
+    kind: correlation
+    min_abs_r: 0.4
+    x: "f.total_hits"
+    y: >-
+      ((B := record_list('phwmc_bytes')), (N := f.n_pairs.to_numpy()),
+      (S := 20 * (f.entry.to_numpy() + 1) + 8 * (f.groupby('row').n_pairs.cumsum().to_numpy() - N)),
+      (I := record_list('mcpart_id')), (Tp := record_list('mcpart_ptype')),
+      np.array([np.isin(np.asarray(I[i])[np.abs(np.asarray(Tp[i])) == 9], np.frombuffer(B[i], '<i4', 2 * N[i], S[i])[1::2]).any() for i in np.arange(N.size)]).astype(np.float64))[-1]
