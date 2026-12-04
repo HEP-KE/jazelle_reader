@@ -1,5 +1,6 @@
 import pytest
 import os
+import time
 from pathlib import Path
 
 @pytest.fixture(scope="session")
@@ -19,3 +20,18 @@ def sample_event(jazelle_data_path):
     import jazelle
     with jazelle.open(jazelle_data_path) as f:
         yield f[0] # Return first event
+
+
+@pytest.fixture
+def set_time_zone(monkeypatch):
+    """Return a function that sets the process time zone; restore it afterwards."""
+    if not hasattr(time, "tzset"):
+        pytest.skip("time.tzset is not available on this platform")
+
+    def set_zone(name):
+        monkeypatch.setenv("TZ", name)
+        time.tzset()
+
+    yield set_zone
+    monkeypatch.undo()
+    time.tzset()

@@ -106,6 +106,7 @@ pip install -e .
 
 - **Python**: ≥ 3.9
 - **NumPy**: ≥ 1.20
+- **tzdata**: time zone data for event times, used where the system has none
 - **Optional**: h5py (HDF5), pyarrow (Parquet), awkward (analysis)
 
 **For source builds only**:
@@ -467,7 +468,7 @@ Below is the definitive reference for all physics banks successfully extracted a
 | Bank Family | Field Name | Data Type | Description |
 | :--- | :--- | :--- | :--- |
 | **IEVENTH** | `run` / `event` | `int32` | SLD Run number and Event number. |
-| *(Event Header)* | `evttime` | `int64` | UTC Timestamp of the event creation. |
+| *(Event Header)* | `evttime` | `int64` | Event time on the SLD online VAX clock, which kept US Pacific local time, as seconds since 1970-01-01 00:00. It is not a Unix timestamp: UTC is 7 h (PDT) or 8 h (PST) later. The `evttime` property of an `IEVENTH` bank gives the UTC time as a datetime. |
 | | `evttype` | `int32` | Event generation type (0=PHYSICS, 1=TRUTH, 2=FASTMC, etc.). |
 | | `trigger` | `int32` | Hardware trigger mask for the readout. |
 | | `weight` | `float32` | Event weight (1.0 for real data). |

@@ -10,7 +10,6 @@ from collections import defaultdict
 import sys
 import inspect
 import cython
-import datetime
 from cython.operator cimport dereference as deref, preincrement as inc
 from libc.stdint cimport uint8_t, int16_t, int32_t, uint16_t
 from libc.string cimport memcpy
@@ -26,6 +25,7 @@ from libcpp.utility cimport move
 from libcpp.unordered_map cimport unordered_map
 
 from jazelle.utils import TableDisplay
+from jazelle.vax_clock import utc_time, wall_clock_datetime
 from jazelle.config import display as global_display
 
 # --- NumPy Setup ---
@@ -115,17 +115,31 @@ cdef object cpp_to_py_time(system_clock.time_point tp):
     Converts a C++ system_clock::time_point to a Python datetime object.
 
     Returns:
-        datetime.datetime or None if the timestamp is zero/invalid.
+        A naive datetime.datetime with the VMS wall-clock reading, or None
+        if the timestamp is zero/invalid.
     """
     cdef long time_t_val
     try:
         time_t_val = to_time_t(tp)
         if time_t_val == 0:
             return None
-        return datetime.datetime.fromtimestamp(float(time_t_val))
-    except (ValueError, OSError):
+        return wall_clock_datetime(time_t_val)
+    except (ValueError, OSError, OverflowError):
         return None
-        
+
+cdef object cpp_to_event_time(pxd.CppIEVENTH* ptr):
+    """
+    Return the event time of an IEVENTH bank as a datetime in UTC.
+
+    Returns:
+        A datetime.datetime with tzinfo UTC, or None if the stored time is
+        zero/invalid.
+    """
+    wall_clock = cpp_to_py_time(ptr.evttime)
+    if wall_clock is None:
+        return None
+    return utc_time(wall_clock, ptr.run, ptr.event)
+
 # ==============================================================================
 # REGISTRY INFRASTRUCTURE
 # ==============================================================================
@@ -494,7 +508,23 @@ cdef class IEVENTH(Bank):
     @property
     def weight(self): return (<pxd.CppIEVENTH*>self._ptr).weight
     @property
-    def evttime(self): return cpp_to_py_time((<pxd.CppIEVENTH*>self._ptr).evttime)
+    def evttime(self):
+        """
+        Event time as a datetime in UTC.
+
+        The SLD online VAX clock kept US Pacific local time, PST (UTC-8) or
+        PDT (UTC-7). Its reading is converted to UTC with the
+        America/Los_Angeles rules of the tz database, so the value has tzinfo
+        ``datetime.timezone.utc`` and does not depend on the time zone of the
+        computer that reads the file. On 1997-10-26 the clock was set back
+        about an hour later than the tz database records, and the 100 events
+        it read between 02:00 and 03:01:34 before the set-back are converted
+        from PDT. ``evttime.astimezone(zoneinfo.ZoneInfo("America/Los_Angeles"))``
+        gives Pacific time. The integer ``evttime`` of ``to_dict()`` holds the
+        clock reading itself, as seconds since 1970-01-01 00:00 Pacific time,
+        which is 7 h (PDT) or 8 h (PST) behind Unix time.
+        """
+        return cpp_to_event_time(<pxd.CppIEVENTH*>self._ptr)
     @property
     def header(self): return (<pxd.CppIEVENTH*>self._ptr).header
 
@@ -503,7 +533,7 @@ cdef class IEVENTH(Bank):
         return {
             'id': ptr.getId(), 'header': ptr.header, 'run': ptr.run,
             'event': ptr.event, 'evttype': ptr.evttype, 'trigger': ptr.trigger,
-            'weight': ptr.weight, 'evttime': cpp_to_py_time(ptr.evttime)
+            'weight': ptr.weight, 'evttime': cpp_to_event_time(ptr)
         }
 
     @staticmethod
@@ -541,7 +571,7 @@ cdef class IEVENTH(Bank):
             r_evttype[i] = ptr.evttype
             r_trigger[i] = ptr.trigger
             r_weight[i] = ptr.weight
-            l_evttime[i] = cpp_to_py_time(ptr.evttime)
+            l_evttime[i] = cpp_to_event_time(ptr)
 
         return {
             'id': arr_id, 'header': arr_header, 'run': arr_run,
@@ -3639,12 +3669,12 @@ cdef class JazelleFile:
 
     @property
     def creationDate(self):
-        """File creation date as a datetime object."""
+        """File creation date as a naive datetime in the writing system's local time."""
         return cpp_to_py_time(self.cpp_obj.get().getCreationDate())
 
     @property
     def modifiedDate(self):
-        """File modification date as a datetime object."""
+        """File modification date as a naive datetime in the writing system's local time."""
         return cpp_to_py_time(self.cpp_obj.get().getModifiedDate())
 
     @property
