@@ -106,6 +106,7 @@ pip install -e .
 
 - **Python**: ≥ 3.9
 - **NumPy**: ≥ 1.20
+- **tzdata**: time zone data for event times, used where the system has none
 - **Optional**: h5py (HDF5), pyarrow (Parquet), awkward (analysis)
 
 **For source builds only**:

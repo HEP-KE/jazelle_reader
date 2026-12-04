@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 import numpy as np
 import jazelle
@@ -68,3 +70,18 @@ def test_negative_num_threads_raises_per_call(jazelle_data_path):
             f.to_dict(count=2, num_threads=-1)
         with pytest.raises(ValueError, match="num_threads"):
             f.set_num_threads(-1)
+
+
+PST = datetime.timedelta(hours=-8)
+PDT = datetime.timedelta(hours=-7)
+
+
+@pytest.mark.parametrize("zone", ["America/Los_Angeles", "Asia/Tokyo"])
+def test_evttime_is_the_clock_reading_in_utc(jazelle_data_path, set_time_zone, zone):
+    set_time_zone(zone)
+    with jazelle.open(jazelle_data_path) as f:
+        seconds = int(f.to_dict(count=1)["IEVENTH"]["evttime"][0])
+        evttime = f[0].ieventh.evttime
+    wall_clock = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=seconds)
+    assert evttime.tzinfo is datetime.timezone.utc
+    assert wall_clock - evttime.replace(tzinfo=None) in (PST, PDT)
