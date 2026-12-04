@@ -44,7 +44,7 @@ The original Jazelle reader was written in Fortran (later translated to Java, se
 - Clean, intuitive interface following Python best practices
 - Rich display system with HTML rendering in Jupyter notebooks
 - Iterator protocol support for memory-efficient sequential processing
-- Random access with intuitive indexing: `file[42]`
+- Random access with indexing and slicing: `file[42]`, `file[:100]`
 - Context managers for automatic resource cleanup
 - Type hints for better IDE support
 
@@ -210,16 +210,21 @@ with jazelle.open('data.jazelle') as f:
 
 ### Random Access and Slicing
 
+An index reads one event, and a slice reads a list of events in parallel, like `read_batch`.
+
 ```python
 with jazelle.open('data.jazelle') as f:
     # Access specific event
     event = f[42]
     
-    # Slice notation
-    first_100 = f.read_batch(start=0, count=100)
+    # First 100 events
+    first_100 = f[:100]
     
     # Last 50 events
-    last_50 = f.read_batch(start=len(f)-50, count=50)
+    last_50 = f[-50:]
+
+    # Every tenth event
+    every_tenth = f[::10]
 ```
 
 ## 🖥️ Command-Line Interface

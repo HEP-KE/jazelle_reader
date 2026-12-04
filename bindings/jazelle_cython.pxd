@@ -294,7 +294,8 @@ cdef extern from "jazelle/JazelleFile.hpp" namespace "jazelle":
         vector[CppJazelleEvent] readEventsBatch(
             int32_t start_idx,
             int32_t count,
-            size_t num_threads
+            size_t num_threads,
+            int32_t step
         ) except +
 
 cdef extern from "DataBuffer.hpp" namespace "jazelle":

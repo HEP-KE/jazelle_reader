@@ -789,16 +789,41 @@ namespace jazelle
         }
     };
     
+    namespace {
+        void checkStridedRange(const char* caller, int32_t start_idx, int32_t count, int32_t step)
+        {
+            if (start_idx < 0 || count < 0) {
+                throw std::out_of_range(std::string(caller) + ": start and count must not be negative");
+            }
+            if (step == 0) {
+                throw std::invalid_argument(std::string(caller) + ": step must not be zero");
+            }
+        }
+
+        /**
+         * @brief Number of the events start_idx, start_idx + step, ... that
+         *        exist in a file of total_events, at most count of them.
+         *
+         * Computed in 64 bits, so a large count or step cannot overflow.
+         */
+        int32_t countStridedEvents(int32_t total_events, int32_t start_idx, int32_t count, int32_t step)
+        {
+            if (start_idx >= total_events) return 0;
+            const int64_t last_idx = step > 0 ? total_events - 1 : 0;
+            const int64_t available = (last_idx - start_idx) / step + 1;
+            return static_cast<int32_t>(std::min<int64_t>(count, available));
+        }
+    }
+
     void JazelleFile::readEventsParallel(
         int32_t start_idx,
         int32_t count,
         std::function<void(int32_t idx, JazelleEvent&)> callback,
-        size_t num_threads
+        size_t num_threads,
+        int32_t step
     )
     {
-        if (start_idx < 0 || count < 0) {
-            throw std::out_of_range("readEventsParallel: start and count must not be negative");
-        }
+        checkStridedRange("readEventsParallel", start_idx, count, step);
 
         if (!m_impl->m_index_built) {
             buildIndex();
@@ -809,14 +834,11 @@ namespace jazelle
             if (num_threads == 0) num_threads = 4;
         }
         
-        // Clamp to reasonable values
-        if (num_threads > 32) num_threads = 32;
+        const int32_t n_events = countStridedEvents(getTotalEvents(), start_idx, count, step);
+        if (n_events == 0) return;
         
-        // Written without start_idx + count, which can overflow.
-        const int32_t total_events = getTotalEvents();
-        if (start_idx >= total_events) return;
-        const int32_t end_idx = start_idx + std::min<int32_t>(count, total_events - start_idx);
-        if (start_idx >= end_idx) return;
+        // At most 32 threads, and no more threads than events
+        num_threads = std::min<size_t>({num_threads, 32, static_cast<size_t>(n_events)});
         
         // Get filepath once
         const std::string filepath = m_impl->stream->getFilePath();
@@ -835,8 +857,8 @@ namespace jazelle
         // Object pool
         utils::ObjectPool<JazelleEvent> event_pool(num_threads * 2);
         
-        // Work distribution
-        std::atomic<int32_t> next_event_idx{start_idx};
+        // Work distribution: the k-th event read is start_idx + k * step.
+        std::atomic<int32_t> next_position{0};
         std::atomic<bool> reading_done{false};
         std::atomic<bool> error_occurred{false};
         std::exception_ptr last_exception;
@@ -879,8 +901,9 @@ namespace jazelle
                     ThreadContext ctx(filepath);
                     
                     while (!error_occurred.load() && true) {
-                        int32_t idx = next_event_idx.fetch_add(1, std::memory_order_relaxed);
-                        if (idx >= end_idx) break;
+                        const int32_t position = next_position.fetch_add(1, std::memory_order_relaxed);
+                        if (position >= n_events) break;
+                        const int32_t idx = start_idx + position * step;
                         
                         auto event_ptr = event_pool.acquire();
                         
@@ -922,16 +945,15 @@ namespace jazelle
     std::vector<JazelleEvent> JazelleFile::readEventsBatch(
         int32_t start_idx,
         int32_t count,
-        size_t num_threads
+        size_t num_threads,
+        int32_t step
     )
     {
-        if (start_idx < 0 || count < 0) {
-            throw std::out_of_range("readEventsBatch: start and count must not be negative");
-        }
+        checkStridedRange("readEventsBatch", start_idx, count, step);
 
-        // Only events that exist are read, so a count past the end gives a
-        // shorter batch rather than empty events.
-        const int32_t n_events = std::min<int32_t>(count, std::max<int32_t>(getTotalEvents() - start_idx, 0));
+        // Only events that exist are read, so a count past either end of the
+        // file gives a shorter batch rather than empty events.
+        const int32_t n_events = countStridedEvents(getTotalEvents(), start_idx, count, step);
         std::vector<JazelleEvent> events(n_events);
 
         // The callback runs on the single consumer thread, which
@@ -939,17 +961,18 @@ namespace jazelle
         int32_t events_written = 0;
         readEventsParallel(start_idx, n_events,
             [&](int32_t idx, JazelleEvent& event) {
-                events[idx - start_idx] = std::move(event);
+                events[(idx - start_idx) / step] = std::move(event);
                 ++events_written;
             },
-            num_threads
+            num_threads,
+            step
         );
 
         if (events_written != n_events) {
             throw std::runtime_error(
                 "readEventsBatch: read " + std::to_string(events_written) + " of "
                 + std::to_string(n_events) + " events from index "
-                + std::to_string(start_idx));
+                + std::to_string(start_idx) + " with step " + std::to_string(step));
         }
         return events;
     }
