@@ -35,6 +35,23 @@ def test_parallel_reads_return_every_event(jazelle_data_path):
             assert list(zip(header["run"].tolist(), header["event"].tolist())) == expected
 
 
+@pytest.mark.parametrize("count", [5, 37])
+def test_short_parallel_reads_return_every_event(jazelle_data_path, count):
+    """Batches too short to give each of eight threads a full share."""
+    with jazelle.open(jazelle_data_path) as f:
+        expected = _sequential_event_ids(f)[3 : 3 + count]
+        assert _event_ids(f.read_batch(3, count, num_threads=8)) == expected
+
+
+def test_index_reads_events_in_any_order(jazelle_data_path):
+    """Indexing moves forward and back, by one event and by many."""
+    with jazelle.open(jazelle_data_path) as f:
+        expected = _sequential_event_ids(f)
+        n = len(f)
+        order = [5, 6, 8, 7, 0, n - 1, 3, 3, n // 2]
+        assert _event_ids([f[i] for i in order]) == [expected[i] for i in order]
+
+
 def test_read_batch_stops_at_the_end_of_the_file(jazelle_data_path):
     with jazelle.open(jazelle_data_path) as f:
         n = len(f)

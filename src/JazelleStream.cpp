@@ -12,6 +12,15 @@
 namespace jazelle
 {
 
+namespace
+{
+    // seekTo() reads past a gap of at most this many bytes instead of calling
+    // seekg(), which on libc++ discards the read buffer and costs an lseek()
+    // and a refill. 16 KiB passes over one event of a mini-DST data file
+    // (about 12 KiB). Longer gaps were faster to seek over than to read.
+    constexpr int64_t max_forward_skip = 16 * 1024;
+}
+
 // --- Constructor / Destructor ---
 
 JazelleStream::JazelleStream(const std::string& filepath)
@@ -79,6 +88,7 @@ int16_t JazelleStream::readShortHeader()
     
     uint8_t b[2];
     m_fileStream.read(reinterpret_cast<char*>(b), 2);
+    m_position += m_fileStream.gcount();
     if (m_fileStream.gcount() != 2) {
         throw JazelleEOF("short header");
     }
@@ -89,8 +99,7 @@ int16_t JazelleStream::readShortHeader()
 void JazelleStream::readPhysicalHeader()
 {
     // Store the offset *before* reading the header.
-    m_fileStream.clear(); // Ensure tellg() is accurate
-    m_current_record_offset = m_fileStream.tellg();
+    m_current_record_offset = m_position;
     
     m_nBytes = 0;
     m_reclen = readShortHeader();
@@ -132,6 +141,7 @@ void JazelleStream::skip(int64_t n)
     if (n <= 0) return;
     
     m_fileStream.ignore(n);
+    m_position += m_fileStream.gcount();
     if (m_fileStream.eof())
     {
         m_eof = true;
@@ -158,8 +168,7 @@ catch (const JazelleEOF& e)
 
 int64_t JazelleStream::tellg()
 {
-    m_fileStream.clear();
-    return m_fileStream.tellg();
+    return m_position;
 }
 
 void JazelleStream::seekTo(int64_t offset)
@@ -167,11 +176,25 @@ try
 {
     // Clear any fail/eof bits before seeking
     m_fileStream.clear();
-    m_fileStream.seekg(offset);
-
-    if (m_fileStream.fail())
+    // A short forward seek reads past the gap and keeps the read buffer.
+    if (offset >= m_position && offset - m_position <= max_forward_skip)
     {
-        throw std::runtime_error("Seek failed");
+        m_fileStream.ignore(offset - m_position);
+        m_position += m_fileStream.gcount();
+        if (m_position != offset)
+        {
+            throw JazelleEOF("forward seek");
+        }
+    }
+    else
+    {
+        m_fileStream.seekg(offset);
+
+        if (m_fileStream.fail())
+        {
+            throw std::runtime_error("Seek failed");
+        }
+        m_position = offset;
     }
 
     // Reset stream state and re-sync by reading the headers
@@ -196,12 +219,14 @@ void JazelleStream::rewind()
 // note: no eof check
 int32_t JazelleStream::read()
 {
-    if (m_nBytes++ < m_reclen)
-        return m_fileStream.get();
-    
-    readLogicalHeader();
-    m_nBytes++;
-    return m_fileStream.get();
+    if (m_nBytes++ >= m_reclen)
+    {
+        readLogicalHeader();
+        m_nBytes++;
+    }
+    const int32_t byte = m_fileStream.get();
+    if (byte != std::char_traits<char>::eof()) ++m_position;
+    return byte;
 }
 
 void JazelleStream::readFully(uint8_t* buffer, int32_t length)
@@ -233,7 +258,8 @@ try
         if (chunkSize > 0)
         {
             m_fileStream.read(reinterpret_cast<char*>(buffer + totalRead), chunkSize);
-            
+            m_position += m_fileStream.gcount();
+
             if (m_fileStream.fail()) {
                 throw JazelleEOF("unexpected EOF during block read");
             }
