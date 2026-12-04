@@ -172,6 +172,13 @@ namespace jazelle
          */
         int64_t m_current_record_offset = 0;
 
+        /**
+         * @brief The file offset of the next byte to read.
+         * Every read and seek updates it, so tellg() needs no call to the
+         * file stream, which on libc++ discards the read buffer.
+         */
+        int64_t m_position = 0;
+
         // --- File Header Data ---
         std::string m_name;
         std::chrono::system_clock::time_point m_created;

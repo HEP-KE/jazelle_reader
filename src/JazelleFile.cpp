@@ -790,6 +790,11 @@ namespace jazelle
     };
     
     namespace {
+        // A reader thread claims this many consecutive events at a time, so it
+        // reads neighbouring events and seeks mostly to where its stream
+        // already is. Claims of 8 to 64 events read a file equally fast.
+        constexpr int64_t events_per_claim = 16;
+
         void checkStridedRange(const char* caller, int32_t start_idx, int32_t count, int32_t step)
         {
             if (start_idx < 0 || count < 0) {
@@ -857,8 +862,11 @@ namespace jazelle
         // Object pool
         utils::ObjectPool<JazelleEvent> event_pool(num_threads * 2);
         
-        // Work distribution: the k-th event read is start_idx + k * step.
-        std::atomic<int32_t> next_position{0};
+        // Work distribution: the k-th event read is start_idx + k * step, and
+        // each thread claims consecutive positions. A claim is smaller for a
+        // batch too short to give every thread a full one.
+        const int64_t claim_size = std::clamp<int64_t>(n_events / num_threads, 1, events_per_claim);
+        std::atomic<int64_t> next_position{0};
         std::atomic<bool> reading_done{false};
         std::atomic<bool> error_occurred{false};
         std::exception_ptr last_exception;
@@ -900,10 +908,15 @@ namespace jazelle
                     // Thread-local context
                     ThreadContext ctx(filepath);
                     
+                    int64_t position = 0;
+                    int64_t claim_end = 0;
                     while (!error_occurred.load() && true) {
-                        const int32_t position = next_position.fetch_add(1, std::memory_order_relaxed);
+                        if (position == claim_end) {
+                            position = next_position.fetch_add(claim_size, std::memory_order_relaxed);
+                            claim_end = std::min<int64_t>(position + claim_size, n_events);
+                        }
                         if (position >= n_events) break;
-                        const int32_t idx = start_idx + position * step;
+                        const int32_t idx = static_cast<int32_t>(start_idx + position++ * step);
                         
                         auto event_ptr = event_pool.acquire();
                         
