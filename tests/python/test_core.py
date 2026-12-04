@@ -107,3 +107,50 @@ def test_evttime_is_the_clock_reading_in_utc(jazelle_data_path, set_time_zone, z
     wall_clock = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=seconds)
     assert evttime.tzinfo is datetime.timezone.utc
     assert wall_clock - evttime.replace(tzinfo=None) in (PST, PDT)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        pytest.param(slice(2, 5), id="range"),
+        pytest.param(slice(None, 3), id="head"),
+        pytest.param(slice(-3, None), id="tail"),
+        pytest.param(slice(1, 10, 3), id="step"),
+        pytest.param(slice(6, 0, -2), id="reverse"),
+        pytest.param(slice(5, 2), id="empty"),
+        pytest.param(slice(10**9, None), id="past-end"),
+        pytest.param(slice(-(10**9), None, -1), id="empty-reverse"),
+        pytest.param(slice(None, None, 10**12), id="step-past-end"),
+    ],
+)
+def test_slice_reads_the_events_of_its_indices(jazelle_data_path, key):
+    with jazelle.open(jazelle_data_path) as f:
+        expected = [f[index] for index in range(*key.indices(len(f)))]
+        assert _event_ids(f[key]) == _event_ids(expected)
+
+
+@pytest.mark.parametrize("step", [7, -5])
+def test_strided_slice_of_the_whole_file(jazelle_data_path, step):
+    with jazelle.open(jazelle_data_path, num_threads=8) as f:
+        assert _event_ids(f[::step]) == _sequential_event_ids(f)[::step]
+
+
+@pytest.mark.parametrize("key", [slice(2, 5), slice(1, 9, 3)], ids=["range", "step"])
+def test_slice_leaves_the_read_position(jazelle_data_path, key):
+    with jazelle.open(jazelle_data_path) as f:
+        expected = _event_ids([f[2]])
+        f.rewind()
+        f.read()
+        f.read()
+        f[key]
+        assert _event_ids([f.read()]) == expected
+
+
+def test_index_accepts_numpy_integers(jazelle_data_path):
+    with jazelle.open(jazelle_data_path) as f:
+        assert _event_ids([f[np.int64(2)]]) == _event_ids([f[2]])
+
+
+def test_non_integer_index_raises(jazelle_data_path):
+    with jazelle.open(jazelle_data_path) as f, pytest.raises(TypeError):
+        f[1.5]

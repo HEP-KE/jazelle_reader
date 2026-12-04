@@ -9,6 +9,7 @@ from typing import Dict, List, Optional, Union, Literal
 from collections import defaultdict
 import sys
 import inspect
+import operator
 import cython
 from cython.operator cimport dereference as deref, preincrement as inc
 from libc.stdint cimport uint8_t, int16_t, int32_t, uint16_t
@@ -3560,12 +3561,60 @@ cdef class JazelleFile:
         """
         return self.iterate(batch_size=1)
 
-    def __getitem__(self, int index):
+    def __getitem__(self, key):
+        """
+        Return the event at an index, or a list of the events in a slice.
+
+        Parameters
+        ----------
+        key : int or slice
+            Event index, counted from the end if negative, or a slice of
+            event indices.
+
+        Returns
+        -------
+        JazelleEvent or list of JazelleEvent
+            The event at ``key``, or the events of the slice in slice order.
+            A slice is read in parallel with the file's ``num_threads``, as
+            ``read_batch`` reads, and holds all its events in memory, so
+            ``iterate()`` suits large ranges better.
+
+        Raises
+        ------
+        IndexError
+            If an integer index is out of range.
+        TypeError
+            If ``key`` is neither an integer nor a slice.
+
+        Notes
+        -----
+        An index moves the position of ``read()`` to the next event, as
+        ``readEvent`` does. A slice leaves that position where it was, as
+        ``read_batch`` does.
+
+        Examples
+        --------
+        >>> with JazelleFile('data.jazelle') as f:
+        ...     event = f[42]
+        ...     first_100 = f[:100]
+        ...     every_tenth = f[::10]
+        """
+        if isinstance(key, slice):
+            start, stop, step = key.indices(len(self))
+            count = len(range(start, stop, step))
+            if count == 0:
+                # An empty slice can start at -1, e.g. f[-20::-1] of a shorter file.
+                return []
+            # One event needs no step, and a step larger than the file may not
+            # fit in 32 bits.
+            return self._read_events(start, count, step if count > 1 else 1, None)
+
+        index = operator.index(key)
         if index < 0:
             index += len(self)
         if index < 0 or index >= len(self):
             raise IndexError("Event index out of range")
-        
+
         event = JazelleEvent()
         if self.readEvent(index, event):
             return event
@@ -3770,14 +3819,17 @@ cdef class JazelleFile:
         """
         if count < 0:
             count = len(self) - start
-        
+        return self._read_events(start, count, 1, num_threads)
+
+    cdef list _read_events(self, int32_t start, int32_t count, int32_t step, object num_threads):
+        """Read the events start, start + step, ..., count of them, in parallel."""
         cdef int resolved_threads = self._resolve_num_threads(num_threads)
-        
+
         # Call C++ batch read method
         cdef vector[CppJazelleEvent] cpp_events = self.cpp_obj.get().readEventsBatch(
-            start, count, resolved_threads
+            start, count, resolved_threads, step
         )
-        
+
         # Convert to Python list
         cdef list py_events = []
         cdef JazelleEvent py_event
@@ -3990,7 +4042,7 @@ cdef class JazelleFile:
             chunk_count = min(batch_size, end_index - current_start)
             
             # 1. Read C++ Batch (Parallel)
-            cpp_batch = self.cpp_obj.get().readEventsBatch(current_start, chunk_count, n_threads)
+            cpp_batch = self.cpp_obj.get().readEventsBatch(current_start, chunk_count, n_threads, 1)
             
             if cpp_batch.empty(): break
 

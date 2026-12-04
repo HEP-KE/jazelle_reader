@@ -209,32 +209,47 @@ namespace jazelle
 
         /**
          * @brief Parallel event reader with callback
-         * @param start_idx Starting event index
+         *
+         * Reads the events start_idx, start_idx + step, start_idx + 2 * step,
+         * and so on. The reader threads use their own file handles and
+         * buffers, so the file's own stream and current event buffer are not
+         * changed.
+         *
+         * @param start_idx Index of the first event
          * @param count Number of events to read, fewer if the file ends first
-         * @param callback Function called for each event read, on one consumer
-         *        thread, in no particular order. An event that cannot be read
-         *        is skipped without a call.
+         * @param callback Function called for each event read, with its index,
+         *        on one consumer thread, in no particular order. An event that
+         *        cannot be read is skipped without a call.
          * @param num_threads Number of reader threads (0 = auto)
+         * @param step Difference between consecutive indices, negative to read
+         *        towards the start of the file
          * @throws std::out_of_range If start_idx or count is negative
+         * @throws std::invalid_argument If step is zero
          */
         void readEventsParallel(
             int32_t start_idx,
             int32_t count,
             std::function<void(int32_t idx, JazelleEvent&)> callback,
-            size_t num_threads = 0
+            size_t num_threads = 0,
+            int32_t step = 1
         );
 
         /**
          * @brief Read multiple events into a vector (parallel)
-         * @return The events from start_idx in file order, count of them or
-         *         fewer if the file ends first
+         *
+         * Reads the same events as readEventsParallel().
+         *
+         * @return The events start_idx, start_idx + step, ... in that order,
+         *         count of them or fewer if the file ends first
          * @throws std::out_of_range If start_idx or count is negative
+         * @throws std::invalid_argument If step is zero
          * @throws std::runtime_error If an event cannot be read
          */
         std::vector<JazelleEvent> readEventsBatch(
             int32_t start_idx,
             int32_t count,
-            size_t num_threads = 0
+            size_t num_threads = 0,
+            int32_t step = 1
         );
 
         /**
