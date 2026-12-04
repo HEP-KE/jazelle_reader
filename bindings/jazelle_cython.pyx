@@ -3738,12 +3738,20 @@ cdef class JazelleFile:
             Number of events to read (-1 for all remaining)
         num_threads : int or None, optional
             Number of threads (None uses instance default)
-        
+
         Returns
         -------
         list of JazelleEvent
-            Batch of events
-        
+            The events from ``start`` in file order, ``count`` of them or
+            fewer if the file ends first.
+
+        Raises
+        ------
+        IndexError
+            If ``start`` is negative.
+        RuntimeError
+            If an event cannot be read.
+
         Examples
         --------
         >>> with JazelleFile('data.jazelle') as f:
