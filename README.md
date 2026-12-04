@@ -104,7 +104,7 @@ pip install -e .
 
 ### Requirements
 
-- **Python**: ≥ 3.8
+- **Python**: ≥ 3.9
 - **NumPy**: ≥ 1.20
 - **Optional**: h5py (HDF5), pyarrow (Parquet), awkward (analysis)
 
