@@ -796,6 +796,10 @@ namespace jazelle
         size_t num_threads
     )
     {
+        if (start_idx < 0 || count < 0) {
+            throw std::out_of_range("readEventsParallel: start and count must not be negative");
+        }
+
         if (!m_impl->m_index_built) {
             buildIndex();
         }
@@ -808,7 +812,10 @@ namespace jazelle
         // Clamp to reasonable values
         if (num_threads > 32) num_threads = 32;
         
-        int32_t end_idx = std::min(start_idx + count, getTotalEvents());
+        // Written without start_idx + count, which can overflow.
+        const int32_t total_events = getTotalEvents();
+        if (start_idx >= total_events) return;
+        const int32_t end_idx = start_idx + std::min<int32_t>(count, total_events - start_idx);
         if (start_idx >= end_idx) return;
         
         // Get filepath once
@@ -879,8 +886,10 @@ namespace jazelle
                         
                         int64_t offset = m_impl->m_event_offsets[idx];
                         if (ctx.readEventAt(offset, *event_ptr)) {
-                            while (!result_queue.tryPush(
-                                std::make_pair(idx, std::move(event_ptr)), thread_id))
+                            // tryPush moves the result only when it succeeds, so the
+                            // same result is offered again while the queue is full.
+                            EventResult result{idx, std::move(event_ptr)};
+                            while (!result_queue.tryPush(std::move(result), thread_id))
                             {
                                 if (error_occurred.load()) break;
                                 std::this_thread::yield();
@@ -916,38 +925,32 @@ namespace jazelle
         size_t num_threads
     )
     {
-        // Pre-allocate the entire vector (important!)
-        std::vector<JazelleEvent> events(count);
-        
-        // Use atomic counter for thread safety
-        std::atomic<int32_t> events_written{0};
-        std::vector<std::exception_ptr> exceptions(num_threads);
-        
-        readEventsParallel(start_idx, count, 
+        if (start_idx < 0 || count < 0) {
+            throw std::out_of_range("readEventsBatch: start and count must not be negative");
+        }
+
+        // Only events that exist are read, so a count past the end gives a
+        // shorter batch rather than empty events.
+        const int32_t n_events = std::min<int32_t>(count, std::max<int32_t>(getTotalEvents() - start_idx, 0));
+        std::vector<JazelleEvent> events(n_events);
+
+        // The callback runs on the single consumer thread, which
+        // readEventsParallel joins before it returns.
+        int32_t events_written = 0;
+        readEventsParallel(start_idx, n_events,
             [&](int32_t idx, JazelleEvent& event) {
-                try {
-                    int32_t local_idx = idx - start_idx;
-                    if (local_idx >= 0 && local_idx < count) {
-                        // Direct assignment without mutex (pre-allocated slots)
-                        events[local_idx] = std::move(event);
-                        events_written.fetch_add(1, std::memory_order_relaxed);
-                    }
-                } catch (...) {
-                    // Capture exception (thread-safe with atomic index)
-                    size_t thread_idx = events_written.fetch_add(0, std::memory_order_relaxed) % num_threads;
-                    exceptions[thread_idx] = std::current_exception();
-                }
+                events[idx - start_idx] = std::move(event);
+                ++events_written;
             },
             num_threads
         );
-        
-        // Rethrow any captured exceptions
-        for (const auto& ex : exceptions) {
-            if (ex) {
-                std::rethrow_exception(ex);
-            }
+
+        if (events_written != n_events) {
+            throw std::runtime_error(
+                "readEventsBatch: read " + std::to_string(events_written) + " of "
+                + std::to_string(n_events) + " events from index "
+                + std::to_string(start_idx));
         }
-        
         return events;
     }
 

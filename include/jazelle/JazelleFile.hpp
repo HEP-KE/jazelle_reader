@@ -210,9 +210,12 @@ namespace jazelle
         /**
          * @brief Parallel event reader with callback
          * @param start_idx Starting event index
-         * @param count Number of events to read
-         * @param callback Function called for each event (must be thread-safe)
+         * @param count Number of events to read, fewer if the file ends first
+         * @param callback Function called for each event read, on one consumer
+         *        thread, in no particular order. An event that cannot be read
+         *        is skipped without a call.
          * @param num_threads Number of reader threads (0 = auto)
+         * @throws std::out_of_range If start_idx or count is negative
          */
         void readEventsParallel(
             int32_t start_idx,
@@ -223,7 +226,10 @@ namespace jazelle
 
         /**
          * @brief Read multiple events into a vector (parallel)
-         * @return Vector of events in order
+         * @return The events from start_idx in file order, count of them or
+         *         fewer if the file ends first
+         * @throws std::out_of_range If start_idx or count is negative
+         * @throws std::runtime_error If an event cannot be read
          */
         std::vector<JazelleEvent> readEventsBatch(
             int32_t start_idx,

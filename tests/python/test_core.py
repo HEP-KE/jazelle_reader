@@ -9,21 +9,43 @@ def test_file_metadata(jazelle_data_path):
         assert f.fileName is not None
         assert f.getTotalEvents() > 0
 
-def test_read_batch_vs_sequential(jazelle_data_path):
-    """Ensure parallel reading yields same result as sequential."""
+def _event_ids(events):
+    return [(event.ieventh.run, event.ieventh.event) for event in events]
+
+
+def _sequential_event_ids(f):
+    f.rewind()
+    events = []
+    while (event := f.read()) is not None:
+        events.append(event)
+    return _event_ids(events)
+
+
+def test_parallel_reads_return_every_event(jazelle_data_path):
+    """Parallel reads of the whole file match a sequential read, event by event.
+
+    Several passes over the whole file fill the reader threads' queues, where
+    events used to be lost and returned empty.
+    """
+    with jazelle.open(jazelle_data_path, num_threads=8) as f:
+        expected = _sequential_event_ids(f)
+        for _ in range(3):
+            assert _event_ids(f.read_batch()) == expected
+            header = f.to_dict()["IEVENTH"]
+            assert list(zip(header["run"].tolist(), header["event"].tolist())) == expected
+
+
+def test_read_batch_stops_at_the_end_of_the_file(jazelle_data_path):
     with jazelle.open(jazelle_data_path) as f:
-        # Read first 10 events sequentially
-        seq_events = [f[i] for i in range(10)]
-        
-        # Read batch parallel
-        batch_events = f.read_batch(0, 10, num_threads=2)
-        
-        assert len(seq_events) == len(batch_events)
-        
-        # Compare specific values (e.g., run number)
-        for s, b in zip(seq_events, batch_events):
-            assert s.ieventh.run == b.ieventh.run
-            assert s.ieventh.event == b.ieventh.event
+        n = len(f)
+        assert _event_ids(f.read_batch(n - 3, 10)) == _event_ids([f[n - 3], f[n - 2], f[n - 1]])
+        assert f.read_batch(n, 5) == []
+
+
+def test_read_batch_negative_start_raises(jazelle_data_path):
+    with jazelle.open(jazelle_data_path) as f, pytest.raises(IndexError):
+        f.read_batch(-5, 3)
+
 
 def test_to_dict_structure(jazelle_data_path):
     with jazelle.open(jazelle_data_path) as f:
