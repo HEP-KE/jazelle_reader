@@ -33,22 +33,19 @@ jobs:
       - uses: actions/checkout@v4
       
       - name: Build wheels
-        # v3.x still builds cp38/cp39 and adds cp313/cp314 support
-        # (cibuildwheel v4 drops cp38). Note two default changes vs the
+        # v3.x builds cp39 through cp314. Note two default changes vs the
         # old v2 pin: the Linux image is now manylinux_2_28, and 32-bit
         # i686 wheels are no longer built by default.
         uses: pypa/cibuildwheel@v3.4.1
         env:
           # Pushes to main and releases build every wheel that PyPI receives:
-          # CPython 3.8-3.14, with win32 next to win_amd64 on Windows ("auto").
-          # Pull requests build only the oldest and newest CPython that run
-          # natively on the runner's 64-bit architecture ("auto64"). On macOS
-          # arm64 the oldest is cp39: cibuildwheel builds cp38 there with the
-          # x86_64 CPython 3.8 installer, so its compiler runs under Rosetta.
+          # CPython 3.9-3.14, with win32 next to win_amd64 on Windows ("auto").
+          # Pull requests build only the oldest and newest CPython, for the
+          # runner's 64-bit architecture ("auto64").
           CIBW_BUILD: >-
             ${{ github.event_name == 'pull_request'
-            && 'cp38-manylinux_* cp38-win_* cp39-macosx_* cp314-*'
-            || 'cp38-* cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*' }}
+            && 'cp39-* cp314-*'
+            || 'cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*' }}
           CIBW_ARCHS: ${{ github.event_name == 'pull_request' && 'auto64' || 'auto' }}
 
           # Skip all musllinux builds (simplified from your original)
