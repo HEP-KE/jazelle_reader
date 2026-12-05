@@ -1,7 +1,11 @@
-# Adding a new bank family
+---
+title: Adding a bank family
+summary: Every file to change when the reader learns a new bank family, from the C++ bank type to the Python package.
+---
 
-This guide walks through everything you need to touch to add a new bank
-family to the Jazelle reader. We use **MCPNT** as the running example.
+Every file to change when the reader learns a new bank family, in the order the build
+needs them. The examples use the placeholder `XYZAB`; MCPART and MCPNT are the existing
+banks to copy from.
 
 A "bank family" is a homogeneous collection of records (one per
 `MCPNT`, one per `MCPART`, etc.) parsed out of the MINIDST data
@@ -32,10 +36,10 @@ For a new bank `XYZAB`:
                         `JazelleEvent` class in `jazelle_cython.pyx`
 11. [Python bindings]   Register the bank's extractor in
                         `_init_extractors()` in `jazelle_cython.pyx`
-12. [Python package]    Re-export from `jazelle_reader/__init__.py`
+12. [Python package]    Re-export from `python/jazelle/__init__.py`
 
-The order matters: steps 8–10 will fail to compile until 1–6 are in
-place, and step 7 won't actually populate the family until step 5 makes
+The order matters: steps 8 to 10 fail to compile until steps 1 to 6 are
+in place, and step 7 won't actually populate the family until step 5 makes
 it discoverable to the event.
 
 ## 1. The bank type
@@ -67,8 +71,8 @@ namespace jazelle
 
         // Plain-old-data members (one per template field). Prefer
         // scalar floats over std::array<float, N> so the Cython
-        // bindings can expose each as a flat property — see MCPART for
-        // the rationale.
+        // bindings can expose each as a flat property (see MCPART for
+        // the rationale).
         float    px, py, pz;
         int32_t  some_int;
         // ... etc.
@@ -116,7 +120,7 @@ namespace jazelle
   uses this to advance its `offset` cursor.
 - If the bank has a variable-length encoding (e.g. PHPOINT-style
   mask-driven pointers, or MCPART's optional E field), the read
-  function chooses the size dynamically — return the actual count.
+  function chooses the size dynamically and returns the actual count.
 - Keep the bank's POD members public; the Cython bindings read them
   directly without an accessor layer.
 - `m_id` (the bank ID) is inherited from `Bank` and can be set by
@@ -126,28 +130,22 @@ namespace jazelle
 
 ## 2. CMakeLists.txt
 
-The bank source file must be added to the build. Find the list of bank
-sources in `CMakeLists.txt` (look for the existing entries like
-`src/banks/MCPART.cpp`, `src/banks/PHPOINT.cpp`, etc.) and add yours
-alphabetically:
+The bank source file must be added to the build. `CMakeLists.txt` lists
+the sources of the core library explicitly, so a missing file fails the
+build at once. Add yours in alphabetical order:
 
 ```cmake
-# Bank implementations
-set(JAZELLE_BANK_SOURCES
+add_library(jazelle_reader_core STATIC
+    src/JazelleFile.cpp
+    src/JazelleStream.cpp
+    src/PHMTOC.cpp
+    src/banks/CRIDHYP.cpp
     src/banks/IEVENTH.cpp
-    src/banks/MCHEAD.cpp
-    src/banks/MCPART.cpp
-    src/banks/MCPNT.cpp
     # ...
     src/banks/XYZAB.cpp     # <-- add here
     # ...
 )
 ```
-
-The exact variable name and form depends on how the build is
-structured — if there's no list and bank sources are globbed
-(`file(GLOB ...)`), no change is needed, but explicit lists are
-preferred since they fail loudly when files are missing.
 
 A clean rebuild (`rm -rf build/ && cmake -B build && cmake --build
 build`) is recommended after CMake list changes; some generators don't
@@ -173,45 +171,35 @@ and in user-facing output.
 
 ## 5. JazelleEvent.hpp
 
-Add `XYZAB` to the `BankTypes` typelist (or equivalent — the exact
-form depends on whether the event uses a `std::tuple<Family<T>...>`,
-a manual `std::variant`, or a hand-rolled list). The typelist defines
-which families an event holds and is the source of truth for
+Add `XYZAB` to the `BankTypes` tuple. The tuple defines which families
+an event holds and is the source of truth for
 `event.get<XYZAB>()`.
 
 ## 6. kKnownFamilies in JazelleFile.cpp
 
-`kKnownFamilies` is the runtime registry that lets the reader iterate
-over all bank families by name (e.g. for the offsets map and the
-display methods). It's typically a `std::array` or initializer list at
-file scope near the top of `JazelleFile.cpp`:
+`kKnownFamilies` is the set of family names that
+`JazelleFile::getBankFamilyOffset(name)` accepts:
 
 ```cpp
-static constexpr std::array kKnownFamilies = {
-    "IEVENTH",
-    "MCHEAD",
-    "MCPART",
-    "MCPNT",
+static const std::set<std::string> kKnownFamilies = {
+    "MCHEAD", "MCPART", "MCPNT", "PHPSUM", "PHCHRG", "PHKLUS", "PHWIC",
     // ...
-    "XYZAB",     // <-- add here, in binary-stream order
-    // ...
+    "XYZAB",     // <-- add here
 };
 ```
 
-Order matters here — entries should appear in the same order the
-families appear in the binary stream, since downstream tooling (e.g.
-`getBankFamilyOffset(name)`) relies on the registry order to produce
-sensible diagnostics. Forgetting this step won't cause parse errors,
-but the bank won't show up in `getBankFamilyOffsets()`, `display()`,
-or any name-driven introspection.
+Without this step parsing still works, and the family still appears in
+`getWalkReport()` and `getBankFamilyOffsets()`, which come from the walk
+in `parseMiniDst`, but `getBankFamilyOffset("XYZAB")` raises an
+"Unknown bank family" error.
 
-## 7. JazelleFile.cpp — parseMiniDst
+## 7. parseMiniDst in JazelleFile.cpp
 
 In `parseMiniDst`, between the families that come before and after
 XYZAB in the binary stream, add the read loop. The minimal form:
 
 ```cpp
-RECORD_FAMILY_OFFSET("XYZAB");
+RECORD_FAMILY_OFFSET("XYZAB", toc.m_nXyzab);   // records the extent in the walk report
 auto& xyzabFam = event.get<XYZAB>();
 xyzabFam.reserve(toc.m_nXyzab);   // count comes from PHMTOC
 
@@ -227,7 +215,7 @@ for (int32_t i = 0; i < toc.m_nXyzab; i++) {
 
 - **ID packed inside the body**: peek the ID-word at the byte offset
   where it lives. MCPART does this at `offset + 12`.
-- **Variable-length**: just call `read()` — it returns the actual
+- **Variable-length**: call `read()`, which returns the actual
   size. The cursor advances correctly even when rows differ.
 - **Multi-pass banks** (two-keyed, like MCPNT): write each pass in
   sequence. Pass 2 typically just fills in pointer fields on banks
@@ -245,7 +233,7 @@ for (size_t i = 0; i < xyzabFam.size(); ++i) {
 }
 ```
 
-## 8. Cython bindings — `bindings/jazelle_cython.pxd`
+## 8. Cython declaration in `bindings/jazelle_cython.pxd`
 
 Add the C++ class declaration:
 
@@ -260,7 +248,7 @@ cdef extern from "jazelle/banks/XYZAB.hpp" namespace "jazelle":
 Only declare the members Python needs to read; methods and helpers
 can be omitted.
 
-## 9. Cython bindings — `bindings/jazelle_cython.pyx`
+## 9. Cython wrapper in `bindings/jazelle_cython.pyx`
 
 Add a `cdef class XYZAB(Bank)` with:
 
@@ -273,7 +261,7 @@ Add a `cdef class XYZAB(Bank)` with:
 - A `@staticmethod cdef dict extract_from_vector(...)` used by the
   parallel batch path
 
-Use the **MCPART** wrapper as the template — it's the most fleshed-out
+Use the **MCPART** wrapper as the template: it is the most complete
 example and covers all the patterns. Do **not** expose 3-vector arrays
 (`p`, `xt`); break them into scalar properties (`px, py, pz`,
 `xt_x, xt_y, xt_z`) for consistency with PHPSUM.
@@ -307,9 +295,8 @@ The property's name should be lowercase (`xyzab`, `mcpnt`, `phwmc`)
 to match Python convention; the C++ template argument (`CppXYZAB`)
 and the Python wrapper class (`XYZAB`) keep their canonical casing.
 
-Forgetting this step doesn't break `event.getFamily("XYZAB")` — that
-path goes through `_WRAPPER_MAP` and works as long as steps 1–9 are
-done. What you lose is the convenient attribute-style access and IDE
+Without this step `event.getFamily("XYZAB")` still works, since that
+path goes through `_WRAPPER_MAP` and needs only steps 1 to 9. What you lose is the convenient attribute-style access and IDE
 autocomplete.
 
 ## 11. Register the extractor in `_init_extractors()` (same `.pyx` file)
@@ -338,47 +325,42 @@ cdef void _init_extractors():
 ```
 
 The byte-string name (`b"XYZAB"`) must match the canonical bank name
-used everywhere else — same as `BankTraits.hpp`, same as
-`kKnownFamilies`, same as the `_WRAPPER_MAP` key. If the strings don't
+used everywhere else: in `BankTraits.hpp`, in `kKnownFamilies` and as
+the `_WRAPPER_MAP` key. If the strings don't
 match, the batch path silently returns nothing for that family.
 
-## 12. Python package — `jazelle_reader/__init__.py`
+## 12. Python package, `python/jazelle/__init__.py`
 
 The Python wrapper class needs to be re-exported from the package's
-top-level namespace so users can write `from jazelle_reader import
-XYZAB` (or `jazelle_reader.XYZAB`). Add it to the import line that
-pulls bank classes from the compiled extension:
+top-level namespace so users can write `from jazelle import XYZAB` (or
+`jazelle.XYZAB`). Add it to the import that pulls the bank classes from
+the compiled extension:
 
 ```python
 from .jazelle_cython import (
-    JazelleFile,
-    JazelleEvent,
-    Family,
-    Bank,
-    IEVENTH, MCHEAD, MCPART, MCPNT,
+    PIDVEC, CRIDHYP,
+    IEVENTH, MCHEAD, MCPART, MCPNT, PHPSUM, PHCHRG,
     # ...
     XYZAB,                # <-- add here
-    # ...
 )
 ```
 
-If the file uses an `__all__` list (it should, for `from
-jazelle_reader import *` to be well-defined), add `"XYZAB"` there
-too:
+Add `'XYZAB'` to the bank names in `__all__` as well, so that
+`from jazelle import *` includes it:
 
 ```python
 __all__ = [
-    "JazelleFile", "JazelleEvent", "Family", "Bank",
-    "IEVENTH", "MCHEAD", "MCPART", "MCPNT",
     # ...
-    "XYZAB",
+    # Banks
+    'IEVENTH', 'MCHEAD', 'MCPART', 'MCPNT', 'PHPSUM', 'PHCHRG',
     # ...
+    'XYZAB',
 ]
 ```
 
-Forgetting this step doesn't break parsing — the bank is still in
-`event.get_family("XYZAB")` — but `from jazelle_reader import XYZAB`
-will raise ImportError and IDE autocomplete won't find it.
+Without this step the bank is still parsed and reachable through
+`event.getFamily("XYZAB")`, but `from jazelle import XYZAB` raises
+ImportError and IDE autocomplete does not find it.
 
 ## Rebuild
 
@@ -394,19 +376,19 @@ pip install -e .
 
 Common failure modes after partial rebuilds:
 
-- **Stale `.o` files** — symptoms include "duplicate bank id" runtime
+- **Stale `.o` files.** Symptoms include "duplicate bank id" runtime
   errors that don't match the new logic, or family sizes off by one.
   Fix: `rm -rf build/` and rebuild from scratch.
-- **Cython `.so` not rebuilt** — symptoms include ImportError or the
+- **Cython `.so` not rebuilt.** Symptoms include ImportError or the
   new bank class not appearing in the module. Fix: re-run
   `pip install -e .`.
-- **Bank parses but `event.xyzab` raises AttributeError** — step 10
+- **Bank parses but `event.xyzab` raises AttributeError.** Step 10
   (JazelleEvent property) was skipped. The bank is in the event's
   family tuple but lacks the named accessor. Use
   `event.getFamily("XYZAB")` as a workaround until the property is
   added.
-- **Bank parses but batch extraction returns nothing for it** —
-  step 11 (`_init_extractors` registration) was skipped. Per-event
+- **Bank parses but batch extraction returns nothing for it.**
+  Step 11 (`_init_extractors` registration) was skipped. Per-event
   `family.bulk_extract()` still works; the parallel batch path
   doesn't.
 
@@ -415,18 +397,18 @@ Common failure modes after partial rebuilds:
 After the rebuild, run on a known-good file:
 
 1. **TOC counts match family sizes**:
-   `assert event.get_family("XYZAB").size() == toc.n_xyzab`
+   `assert len(event.getFamily("XYZAB")) == toc.n_xyzab`
 2. **Family is in the known-families registry**:
    `assert "XYZAB" in file.getBankFamilyOffsets()`
 3. **`offset` reaches the next family cleanly**: the loop for the
    *next* bank after XYZAB must not crash with "duplicate id" or
-   out-of-range pointer errors — those are misalignment signatures.
+   out-of-range pointer errors, which are the signatures of misalignment.
 4. **Cross-family pointers resolve**: spot-check a few `parent_id`s
    against the resolved `parent` pointer's id.
 5. **Python access works**: `to_dict()`, `bulk_extract()`, and
    `__repr__` on a sample bank all run without exceptions.
 6. **Top-level import works**:
-   `python -c "from jazelle_reader import XYZAB; print(XYZAB)"`
+   `python -c "from jazelle import XYZAB; print(XYZAB)"`
 7. **Attribute-style family access works**:
    `event.xyzab` returns a Family object (not an AttributeError).
 8. **Batch extraction includes the bank**: when running the parallel

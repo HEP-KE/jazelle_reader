@@ -76,41 +76,43 @@ Powerful CLI tool accessible via `jazelle` command:
 pip install jazelle
 ```
 
+This installs the reader, the `jazelle` command, NumPy 1.20 or later and `tzdata`, which
+supplies the time zone rules for the event times on systems without them. That is all that
+reading events and NumPy arrays need. jazelle runs on Python 3.9 or later.
+
 ### With Optional Dependencies
 
+The package defines no extras. The Awkward Array output and the file formats each need
+packages that are installed by name:
+
+| Output | Packages |
+|---|---|
+| Awkward Arrays, JSON | `awkward` 2.0 or later |
+| Parquet, Feather | `awkward` 2.0 or later, `pyarrow` |
+| HDF5 | `h5py` to write, and `awkward` 2.0 or later to read back |
+
 ```bash
-# For HDF5 support
-pip install jazelle h5py
-
-# For Parquet support
-pip install jazelle pyarrow
-
-# For Awkward array support
-pip install jazelle awkward
-
-# For all format support
-pip install jazelle h5py pyarrow awkward
+# For all formats
+pip install jazelle awkward pyarrow h5py
 ```
+
+A conversion stops with an `ImportError` that names the package when it is missing or
+older than the version in the table.
 
 ### From Source
 
-**Note**: Building from source requires a C++20 compatible compiler (GCC ≥ 10, Clang ≥ 11, MSVC ≥ 19.29).
+PyPI has wheels for CPython 3.9 to 3.14 on Linux x86-64 (glibc 2.28 or later), macOS on
+Apple silicon (macOS 11 or later) and Windows (64-bit and 32-bit). On other platforms, such
+as Linux on ARM, Alpine Linux or macOS on Intel, install from source. A source build needs
+a C++20 compiler: GCC 10, Clang 11 or MSVC 19.29 (Visual Studio 2019 version 16.10) or
+later. pip fetches the other build requirements itself.
 
 ```bash
-git clone https://github.com/AlkaidCheng/jazelle_reader.git
-cd jazelle_reader
-pip install -e .
+pip install git+https://github.com/HEP-KE/jazelle_reader.git
 ```
 
-### Requirements
-
-- **Python**: ≥ 3.9
-- **NumPy**: ≥ 1.20
-- **tzdata**: time zone data for event times, used where the system has none
-- **Optional**: h5py (HDF5), pyarrow (Parquet), awkward (analysis)
-
-**For source builds only**:
-- **C++ Compiler**: C++20 compatible (GCC ≥ 10, Clang ≥ 11, MSVC ≥ 19.29)
+For a development install and the tests, see
+[Building and testing](https://hep-ke.github.io/jazelle_reader/development/building/).
 
 ## 📖 Tutorials
 
@@ -641,6 +643,7 @@ ctest --output-on-failure
 
 ## 📖 Documentation
 
+- **Documentation site**: https://hep-ke.github.io/jazelle_reader/ (user guide, file format, known issues)
 - **Tutorial Notebook**: Comprehensive beginner's guide
 - **API Reference**: Full API documentation available in docstrings
 - **Benchmark Scripts**: `benchmarks/` - Performance testing code

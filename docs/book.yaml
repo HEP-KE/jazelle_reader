@@ -1,0 +1,38 @@
+# Site configuration for bookspine. The keys are documented at
+# https://github.com/AlkaidCheng/bookspine#configuration
+title: Jazelle Reader
+subtitle: Reading the SLD mini-DST files
+kicker: Documentation
+author: Alkaid Cheng
+url: https://hep-ke.github.io/jazelle_reader/
+repo: https://github.com/HEP-KE/jazelle_reader
+repo_host: GitHub
+# A page's edit link is this prefix followed by its path under book/.
+edit_url: https://github.com/HEP-KE/jazelle_reader/blob/main/docs/book/
+help_page: help.md
+
+layout: reference
+search_hint: Type a function, bank, field or option.
+not_found_page: true
+sitemap: true
+
+# Topics in the order they appear in the contents. Each topic directory holds an
+# index.md and one Markdown file per page.
+parts:
+  - dir: guide
+    chapters:
+      - reading.md
+      - converting.md
+      - cli.md
+      - known-issues.md
+  - dir: format
+    chapters:
+      - records.md
+      - event-record.md
+      - numbers.md
+      - relations.md
+      - mc-records.md
+  - dir: development
+    chapters:
+      - building.md
+      - adding-a-bank.md

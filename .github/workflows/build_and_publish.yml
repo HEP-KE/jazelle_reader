@@ -5,8 +5,11 @@ name: Build and Publish
 on:
   push:
     branches: [ "main" ]
+    # The documentation site has a workflow of its own (docs.yml).
+    paths-ignore: [ "docs/**" ]
   pull_request:
     branches: [ "main" ]
+    paths-ignore: [ "docs/**" ]
   release:
     types: [created] # This is the trigger for publishing
 
