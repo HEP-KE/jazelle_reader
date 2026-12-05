@@ -11,7 +11,7 @@
 # end at the outer WIC (barrel r 450-500 cm in 93%), unlinked hadrons in the LAC (r 178-250 cm), and for
 # hadrons the code-0 hit count rises with the depth at which the particle ends while the code-1 count falls. The MCPART
 # codes follow the JETSET 6.3 numbering: the stored energies give the tau (11, 1.777 GeV) and Lambda (57,
-# 1.1156 GeV) masses, while the reader rebuilds omitted energies from a table in another numbering.
+# 1.1156 GeV) masses, while jazelle 0.4.0 rebuilt omitted energies from a table in another numbering.
 # Code-11 hits sit in the forward WIC. With the PHPOINT track of the PHWIC bank (PHWMC scan) they are
 # 18-28% of the hits for track |cos theta| 0.6-0.9 and below 2% for |cos theta| < 0.6; the 8,953 banks
 # (14%) with code-11 hits only belong to soft hadron tracks (pi 77%, K 15%, p 8%, mu 0.1%) whose

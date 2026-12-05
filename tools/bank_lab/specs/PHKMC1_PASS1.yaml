@@ -118,8 +118,8 @@ expectations:
   # ORIGIN bits 0, 16, 19 (mask 589825) are set in 24%, 7.6%, 13% of unlinked MCPARTs and never in linked ones
   - {id: linked_mcpart_not_decayed_untracked_or_prefrag, kind: relation,
      expr: "(lookup('mcpart_origin', f.mcpart_id).astype('int64') & 589825) == 0"}
-  # |p| is used instead of mcpart_e because the reader rebuilds omitted E from a ptype mass table
-  # that gives e+- (ptype +-7) the K+- mass. Antiprotons and antineutrons (ptype -41, -42) are exempt:
+  # |p| is used instead of mcpart_e because jazelle 0.4.0 rebuilt omitted E from a ptype mass table
+  # that gave e+- (ptype +-7) the K+- mass. Antiprotons and antineutrons (ptype -41, -42) are exempt:
   # they annihilate and fail the bound in 22-26% of entries. The other species fail in 1-4%.
   - {id: particle_sum_e_at_most_its_momentum, kind: relation, min_pass: 0.96,
      expr: "np.isin(lookup('mcpart_ptype', f.mcpart_id), [-41, -42]) | (f.groupby(['row', 'mcpart_id']).e.transform('sum') <= 1.0001 * np.sqrt(lookup('mcpart_px', f.mcpart_id) ** 2 + lookup('mcpart_py', f.mcpart_id) ** 2 + lookup('mcpart_pz', f.mcpart_id) ** 2) + 0.001)"}
