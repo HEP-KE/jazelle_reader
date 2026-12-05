@@ -107,8 +107,10 @@ namespace jazelle
         std::string readString(int32_t len);
         
         /**
-         * @brief Reads an 8-byte VAX date and converts it.
-         * @return A C++ time_point.
+         * @brief Reads an 8-byte VMS system time and converts it.
+         * @return The time counted from 1970-01-01 00:00 on the clock that
+         *         wrote it, to the millisecond, or the zero time_point if
+         *         the stored value is zero.
          */
         std::chrono::system_clock::time_point readDate();
         

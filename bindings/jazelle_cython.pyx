@@ -524,6 +524,17 @@ cdef class IEVENTH(Bank):
         gives Pacific time. The integer ``evttime`` of ``to_dict()`` holds the
         clock reading itself, as seconds since 1970-01-01 00:00 Pacific time,
         which is 7 h (PDT) or 8 h (PST) behind Unix time.
+
+        Notes
+        -----
+        The time counts from the VMS epoch, 1858-11-17 00:00, and differs
+        slightly from the time of the Java reader and of jazelle 0.4.0 and
+        earlier [1]_.
+
+        References
+        ----------
+        .. [1] README, Comprehensive Bank Dictionary, ``evttime`` row:
+           https://github.com/HEP-KE/jazelle_reader#comprehensive-bank-dictionary
         """
         return cpp_to_event_time(<pxd.CppIEVENTH*>self._ptr)
     @property
@@ -3718,12 +3729,24 @@ cdef class JazelleFile:
 
     @property
     def creationDate(self):
-        """File creation date as a naive datetime in the writing system's local time."""
+        """
+        File creation date as a naive datetime in the writing system's local time.
+
+        See Also
+        --------
+        IEVENTH.evttime : Decoded the same way, from a VMS system time.
+        """
         return cpp_to_py_time(self.cpp_obj.get().getCreationDate())
 
     @property
     def modifiedDate(self):
-        """File modification date as a naive datetime in the writing system's local time."""
+        """
+        File modification date as a naive datetime in the writing system's local time.
+
+        See Also
+        --------
+        IEVENTH.evttime : Decoded the same way, from a VMS system time.
+        """
         return cpp_to_py_time(self.cpp_obj.get().getModifiedDate())
 
     @property
