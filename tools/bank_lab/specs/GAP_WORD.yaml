@@ -9,6 +9,7 @@ block: GAP_WORD
 kinds: [data, mc]
 fields:
   - {name: reserved_end_word, offset: 0, type: u4, label: plausible,
+     summary: "reserved word, always 0, that closes a TOC v3.0 record; in TOC v4.0 the PHVXOV banks follow it",
      meaning: "reserved word, always 0, that closes the version-3 compressed record; in TOC v4.0 the PHVXOV banks follow it. Untested candidate from the archived documents: the in-record count (0 or 1) of MCPQRK, a compressed bank with no TOC count",
      evidence: "0 in all 854933 working records (623903 data, 231030 MC) and the 6000-entry holdout sample, with and without PHVXOV banks (82845 records with n_phvxov = 0); exactly one per record; the final word of all 44891 TOC v3.0 records, which have no PHVXOV; offset parity varies (0 or 4 mod 8), so not alignment padding; not the PHVXOV count, not a PHEVCL or MCBEAM word, not the PHKELID count (n_phkelid > 0 in 688973 records); the archived MCPQRK presence count is an untested documentary candidate"}
 expectations:

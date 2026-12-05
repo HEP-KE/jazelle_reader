@@ -18,9 +18,11 @@ fields:
      meaning: "bank id, 1..n_phwmc in storage order",
      evidence: "Equals entry + 1 in all 3,217 working, 63,052 scanned and 7,952 holdout-file headers, and the header count equals n_phwmc, which equals n_phwic in every MC record (231,030 non-holdout, 5,942 holdout). The high half is always zero. Only exact identities support it, and the value always equals offset 8."}
   - {name: n_pairs_word1, offset: 4, type: i4, label: plausible,
+     summary: "a count equal to n_pairs, most likely a second copy of the pair count",
      meaning: "a count equal to n_pairs in every header seen (1..8); most likely a second copy of the pair count, since no candidate count that could differ from it survives",
      evidence: "Equals n_pairs in every header of every MC file: 3,217 working, 63,052 non-holdout and 7,952 holdout-file headers, 19,718 and 2,536 of the latter two with several pairs. Rejected readings: distinct MCPART ids (88%), distinct codes (94.5%), distinct non-zero ids (60-70%), code-0 pairs (49%) and PHWIC npat (62%). Distinct (code, id) contributions equal n_pairs by construction, since (code, id) is unique per bank."}
   - {name: phwic_id, offset: 8, type: i4, label: confirmed,
+     summary: "id of the PHWIC bank (muon-system track) whose hits this bank attributes to MC particles",
      meaning: "id of the PHWIC bank (muon-system track) whose hits this bank attributes to MC particles; it equals phwmc_id everywhere, so a pointer and a copy of the own id cannot be told apart",
      evidence: "Equals phwmc_id and lies in 1..n_phwic in 100% (working, non-holdout scan and holdout file). Joined by this value, the PHWIC direction agrees with the momentum of the bank's largest MC contribution with a median cos of 0.993 (null -0.0004, holdout 0.9934 with null 0.0045), and the PHPOINT track of that PHWIC has the qpinit sign in 100%. The check shows that PHWMC bank i belongs to PHWIC bank i, and it gives the same result for offset 0, so it cannot tell a pointer from a copy of the own id."}
   - {name: total_hits, offset: 12, type: i4, label: confirmed,

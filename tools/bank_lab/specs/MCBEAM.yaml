@@ -30,6 +30,7 @@ fields:
      meaning: "y momentum of the e+e- system (GeV), always 0",
      evidence: "0 in all TOC v4.0, TOC v3.0 and holdout MC records; the summed py of the MCPART primaries is below 6e-6 GeV in every entry; same naming caveat as px_total"}
   - {name: pz_total, offset: 28, type: f4, label: confirmed,
+     summary: "z momentum of the e+e- system (GeV), beam1_pz + beam2_pz, in MCBEAM's z convention",
      meaning: "z momentum of the e+e- system in MCBEAM components (GeV), = beam1_pz + beam2_pz = E2 - E1; the generated final state carries -pz_total in the detector frame",
      evidence: "= beam1_pz + beam2_pz in every working, TOC v3.0 and holdout record; the MCPART primaries (q, qbar, ISR photons) sum to pz = -pz_total within 6.7e-6 GeV in all 12000 sample entries (corr -1.0000, per-event values up to 0.4 GeV, a shuffle fails), and mcpart_total_pz_opposite passes on the holdout; the same-sign reading fails"}
   - {name: e_total, offset: 32, type: f4, label: confirmed,
