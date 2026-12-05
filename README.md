@@ -473,7 +473,7 @@ Below is the definitive reference for all physics banks successfully extracted a
 | Bank Family | Field Name | Data Type | Description |
 | :--- | :--- | :--- | :--- |
 | **IEVENTH** | `run` / `event` | `int32` | SLD Run number and Event number. |
-| *(Event Header)* | `evttime` | `int64` | Event time on the SLD online VAX clock, which kept US Pacific local time, as seconds since 1970-01-01 00:00. It is not a Unix timestamp: UTC is 7 h (PDT) or 8 h (PST) later. The `evttime` property of an `IEVENTH` bank gives the UTC time as a datetime. |
+| *(Event Header)* | `evttime` | `int64` | Event time on the SLD online VAX clock, which kept US Pacific local time, as seconds since 1970-01-01 00:00. It is not a Unix timestamp: UTC is 7 h (PDT) or 8 h (PST) later. The `evttime` property of an `IEVENTH` bank gives the UTC time as a datetime. The stored VMS time counts 100 ns intervals from 1858-11-17 00:00, which is 3,506,716,800 s before 1970-01-01 00:00. The original Java reader, and jazelle 0.4.0 and earlier, put that gap 0.73 s longer, so their times are 0.73 s early and their whole seconds one less for about 73% of events, also in the files those versions wrote. |
 | | `evttype` | `int32` | Event generation type (0=PHYSICS, 1=TRUTH, 2=FASTMC, etc.). |
 | | `trigger` | `int32` | Hardware trigger mask for the readout. |
 | | `weight` | `float32` | Event weight (1.0 for real data). |

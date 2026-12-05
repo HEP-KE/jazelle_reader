@@ -26,7 +26,9 @@ namespace jazelle
         int32_t run;      ///< Run number
         int32_t event;    ///< Event number within the run
         
-        /// UTC Timestamp of when the event was recorded
+        /// Reading of the SLD online VAX clock, in US Pacific local time, when the
+        /// event was recorded.
+        /// @see JazelleStream::readDate
         std::chrono::system_clock::time_point evttime;
         
         float   weight;   ///< Event weight (Always 1.0 for real data; varies for MC)

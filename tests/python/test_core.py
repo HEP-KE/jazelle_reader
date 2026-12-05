@@ -1,4 +1,5 @@
 import datetime
+import struct
 
 import pytest
 import numpy as np
@@ -124,6 +125,35 @@ def test_evttime_is_the_clock_reading_in_utc(jazelle_data_path, set_time_zone, z
     wall_clock = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=seconds)
     assert evttime.tzinfo is datetime.timezone.utc
     assert wall_clock - evttime.replace(tzinfo=None) in (PST, PDT)
+
+
+# A VMS time counts 100 ns intervals from 1858-11-17 00:00, 40,587 days before
+# 1970-01-01 00:00 (OpenVMS Programming Concepts Manual, V7.3, Sec. 27.1).
+VMS_TICKS_PER_SECOND = 10**7
+VMS_EPOCH_TO_1970_SECONDS = 40_587 * 86_400
+
+
+def _seconds_since_1970(vms_time):
+    return vms_time // VMS_TICKS_PER_SECOND - VMS_EPOCH_TO_1970_SECONDS
+
+
+def test_times_count_from_the_vms_epoch(jazelle_data_path):
+    """Times are the stored VMS times less exactly 3,506,716,800 s."""
+    with open(jazelle_data_path, "rb") as stream:
+        head = stream.read(1 << 21)
+    with jazelle.open(jazelle_data_path) as f:
+        header = f.to_dict(count=20)["IEVENTH"]
+        created, modified = f.creationDate, f.modifiedDate
+    # The file header holds "JAZELLE", a 4-byte flag, then the two dates.
+    created_vms, modified_vms = struct.unpack_from("<qq", head, head.index(b"JAZELLE") + 12)
+    assert created == datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=_seconds_since_1970(created_vms))
+    assert modified == datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=_seconds_since_1970(modified_vms))
+    # An event header holds the run and event numbers, then the time.
+    position = 0
+    for run, event, seconds in zip(header["run"].tolist(), header["event"].tolist(), header["evttime"].tolist()):
+        position = head.index(struct.pack("<ii", run, event), position)
+        (vms_time,) = struct.unpack_from("<q", head, position + 8)
+        assert seconds == _seconds_since_1970(vms_time)
 
 
 @pytest.mark.parametrize(

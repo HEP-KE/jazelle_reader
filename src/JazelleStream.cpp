@@ -14,11 +14,22 @@ namespace jazelle
 
 namespace
 {
+    // --- Reading ---
+
     // seekTo() reads past a gap of at most this many bytes instead of calling
     // seekg(), which on libc++ discards the read buffer and costs an lseek()
     // and a refill. 16 KiB passes over one event of a mini-DST data file
     // (about 12 KiB). Longer gaps were faster to seek over than to read.
     constexpr int64_t max_forward_skip = 16 * 1024;
+
+    // --- Times ---
+
+    // A VMS system time counts 100 ns intervals from 1858-11-17 00:00, which
+    // is 40,587 days or 3,506,716,800 s before 1970-01-01 00:00 (OpenVMS
+    // Programming Concepts Manual, V7.3, Sec. 27.1). The Java reader
+    // (hep.sld.jazelle.JazelleInputStream.readDate) subtracts 3506716800730 ms
+    // instead. The README's evttime entry says how the times differ.
+    constexpr int64_t vms_epoch_to_1970_ms = 3506716800000;
 }
 
 // --- Constructor / Destructor ---
@@ -341,10 +352,10 @@ std::chrono::system_clock::time_point JazelleStream::readDate()
     if (vax_time == 0) return std::chrono::system_clock::time_point{};
     
     int64_t vax_millis = vax_time / 10000;
-    int64_t java_millis = vax_millis - 3506716800730L;
+    int64_t millis_since_1970 = vax_millis - vms_epoch_to_1970_ms;
     
-    return std::chrono::system_clock::from_time_t(java_millis / 1000) +
-           std::chrono::milliseconds(java_millis % 1000);
+    return std::chrono::system_clock::from_time_t(millis_since_1970 / 1000) +
+           std::chrono::milliseconds(millis_since_1970 % 1000);
 }
 
 } // namespace jazelle
