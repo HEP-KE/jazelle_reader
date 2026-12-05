@@ -171,4 +171,4 @@ blocks:
     source: >-
       mcpart.template (rev 0.52, 1 Apr 1991); compress.html; unit from MCPART.hpp
     doubt: >-
-      The reader rebuilds an omitted E with the masses of another particle numbering ([known issues](../../guide/known-issues.md#mcpart-energy)).
+      jazelle 0.4.0 and earlier rebuild an omitted E with the masses of another particle numbering ([known issues](../../guide/known-issues.md#mcpart-energy)).
