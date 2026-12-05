@@ -37,7 +37,7 @@ dependencies = [
 ]
 
 [project.urls]
-Documentation = "https://hep-ke.github.io/jazelle_reader/"
+Documentation = "https://alkaidcheng.github.io/jazelle_reader_docs/"
 Repository = "https://github.com/HEP-KE/jazelle_reader"
 
 [tool.scikit-build]
