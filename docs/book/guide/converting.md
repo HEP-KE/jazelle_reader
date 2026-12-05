@@ -122,10 +122,10 @@ The speed depends on both settings, as the benchmark scripts show
   is far slower than any larger value. Speed rises steeply up to a few hundred events per
   batch and levels off by about 500 to 1000. The default of 1000 is close to the best,
   and larger batches gain little.
-- **Threads.** Speed rises with the number of threads up to a moderate count, around eight,
-  and then falls, because more threads compete for the file and for memory. The default of
-  one thread per core may be past that point on a machine with many cores. Try a few values
-  on the machine at hand.
+- **Threads.** Speed rises with the number of threads up to about four and then levels off,
+  because the columns are taken out of each batch on one thread. On a 10-core machine the
+  default of one thread per core is as fast as the best count. Try a few values on a
+  machine with many more cores.
 - **Format.** Writing Feather costs little more than building the arrays. Parquet is a few
   times slower and HDF5, with its gzip compression, slower again. JSON is about a hundred
   times slower than Feather and gives much larger files, so keep it for a few events to
