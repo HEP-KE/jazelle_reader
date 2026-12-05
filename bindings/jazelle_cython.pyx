@@ -2876,6 +2876,133 @@ cdef class PHKCHRG(Bank):
         }
 
 
+cdef class PHKMC1(Bank):
+    """Wrapper for PHKMC1 (cluster to generated particle relation, MC only) Bank.
+
+    Each entry links one MCPART particle to one PHKLUS cluster: ``e`` is the
+    energy (GeV, on the raw PHKLUS energy scale) the particle and its shower
+    left in the cluster, and ``x``, ``y``, ``z`` (cm) the point where the
+    particle entered the liquid-argon calorimeter, or where it stopped if it
+    stopped before.
+    """
+    def __init__(self): raise TypeError("No direct instantiation")
+
+    def __repr__(self):
+        p = <pxd.CppPHKMC1*>self._ptr
+        return f"<PHKMC1 id={p.getId()} mcpart={p.mcpart_id} klus={p.phklus_id} e={p.e:.3f}>"
+
+    @property
+    def mcpart_id(self): return (<pxd.CppPHKMC1*>self._ptr).mcpart_id
+    @property
+    def phklus_id(self): return (<pxd.CppPHKMC1*>self._ptr).phklus_id
+    @property
+    def e(self): return (<pxd.CppPHKMC1*>self._ptr).e
+    @property
+    def x(self): return (<pxd.CppPHKMC1*>self._ptr).x
+    @property
+    def y(self): return (<pxd.CppPHKMC1*>self._ptr).y
+    @property
+    def z(self): return (<pxd.CppPHKMC1*>self._ptr).z
+
+    cpdef dict to_dict(self):
+        cdef pxd.CppPHKMC1* ptr = <pxd.CppPHKMC1*>self._ptr
+        return {
+            'id': ptr.getId(), 'mcpart_id': ptr.mcpart_id, 'phklus_id': ptr.phklus_id,
+            'e': ptr.e, 'x': ptr.x, 'y': ptr.y, 'z': ptr.z
+        }
+
+    @staticmethod
+    def bulk_extract(Family family):
+        cdef size_t count = len(family)
+        cdef pxd.CppIFamily* fam_ptr = family._ptr
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_mcpart = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_phklus = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_e = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_x = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_y = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_z = np.empty(count, dtype=np.float32)
+
+        cdef size_t i
+        cdef pxd.CppPHKMC1* ptr
+        cdef int32_t* r_id = <int32_t*>arr_id.data
+        cdef int32_t* r_mcpart = <int32_t*>arr_mcpart.data
+        cdef int32_t* r_phklus = <int32_t*>arr_phklus.data
+        cdef float* r_e = <float*>arr_e.data
+        cdef float* r_x = <float*>arr_x.data
+        cdef float* r_y = <float*>arr_y.data
+        cdef float* r_z = <float*>arr_z.data
+
+        for i in range(count):
+            ptr = <pxd.CppPHKMC1*>fam_ptr.at(i)
+            r_id[i] = ptr.getId()
+            r_mcpart[i] = ptr.mcpart_id
+            r_phklus[i] = ptr.phklus_id
+            r_e[i] = ptr.e
+            r_x[i] = ptr.x
+            r_y[i] = ptr.y
+            r_z[i] = ptr.z
+
+        return {
+            'id': arr_id, 'mcpart_id': arr_mcpart, 'phklus_id': arr_phklus,
+            'e': arr_e, 'x': arr_x, 'y': arr_y, 'z': arr_z
+        }
+
+    @staticmethod
+    cdef dict extract_from_vector(vector[pxd.CppJazelleEvent]* batch):
+        cdef size_t count = batch.size()
+        if count == 0: return {}
+
+        cdef cnp.ndarray[cnp.int64_t, ndim=1] arr_offsets = np.empty(count + 1, dtype=np.int64)
+        cdef int64_t* r_offsets = <int64_t*>arr_offsets.data
+        r_offsets[0] = 0
+        cdef size_t total = 0, i
+        for i in range(count):
+            total += batch.at(i).get[pxd.CppPHKMC1]().size()
+            r_offsets[i+1] = total
+        if total == 0: return {'_offsets': arr_offsets}
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_mcpart = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_phklus = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_e = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_x = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_y = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_z = np.empty(total, dtype=np.float32)
+
+        cdef int32_t* p_id = <int32_t*>r_id.data
+        cdef int32_t* p_mcpart = <int32_t*>r_mcpart.data
+        cdef int32_t* p_phklus = <int32_t*>r_phklus.data
+        cdef float* p_e = <float*>r_e.data
+        cdef float* p_x = <float*>r_x.data
+        cdef float* p_y = <float*>r_y.data
+        cdef float* p_z = <float*>r_z.data
+
+        cdef size_t g_idx = 0, j
+        cdef pxd.CppFamily[pxd.CppPHKMC1]* fam
+        cdef pxd.CppPHKMC1* b
+
+        for i in range(count):
+            fam = &batch.at(i).get[pxd.CppPHKMC1]()
+            for j in range(fam.size()):
+                b = <pxd.CppPHKMC1*>fam.at(j)
+                p_id[g_idx] = b.getId()
+                p_mcpart[g_idx] = b.mcpart_id
+                p_phklus[g_idx] = b.phklus_id
+                p_e[g_idx] = b.e
+                p_x[g_idx] = b.x
+                p_y[g_idx] = b.y
+                p_z[g_idx] = b.z
+                g_idx += 1
+
+        return {
+            '_offsets': arr_offsets, 'id': r_id,
+            'mcpart_id': r_mcpart, 'phklus_id': r_phklus,
+            'e': r_e, 'x': r_x, 'y': r_y, 'z': r_z
+        }
+
+
 cdef class PHBM(Bank):
     """Wrapper for PHBM (Beam Information) Bank."""
     def __init__(self): raise TypeError("No direct instantiation")
@@ -2888,7 +3015,7 @@ cdef class PHBM(Bank):
         cdef pxd.CppPHBM* ptr = <pxd.CppPHBM*>self._ptr
         return {
             'id': ptr.getId(), 'ecm': ptr.ecm, 'decm': ptr.decm,
-            'pol': ptr.pol, 'dpol': ptr.dpol,
+            'pol': ptr.pol, 'dpol': ptr.dpol, 'pol_dt': ptr.pol_dt,
             'pos': [ptr.pos[i] for i in range(3)],
             'dpos': [ptr.dpos[i] for i in range(6)]
         }
@@ -2903,6 +3030,7 @@ cdef class PHBM(Bank):
         cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_decm = np.empty(count, dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_pol = np.empty(count, dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_dpol = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_pol_dt = np.empty(count, dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=2] arr_pos = np.empty((count, 3), dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=2] arr_dpos = np.empty((count, 6), dtype=np.float32)
 
@@ -2913,6 +3041,7 @@ cdef class PHBM(Bank):
         cdef float* r_decm = <float*>arr_decm.data
         cdef float* r_pol = <float*>arr_pol.data
         cdef float* r_dpol = <float*>arr_dpol.data
+        cdef float* r_pol_dt = <float*>arr_pol_dt.data
         cdef float* r_pos = <float*>arr_pos.data
         cdef float* r_dpos = <float*>arr_dpos.data
 
@@ -2923,12 +3052,13 @@ cdef class PHBM(Bank):
             r_decm[i] = ptr.decm
             r_pol[i] = ptr.pol
             r_dpol[i] = ptr.dpol
+            r_pol_dt[i] = ptr.pol_dt
             memcpy(r_pos + i*3, &ptr.pos[0], 3 * sizeof(float))
             memcpy(r_dpos + i*6, &ptr.dpos[0], 6 * sizeof(float))
 
         return {
-            'id': arr_id, 'ecm': arr_ecm, 'decm': arr_decm, 
-            'pol': arr_pol, 'dpol': arr_dpol,
+            'id': arr_id, 'ecm': arr_ecm, 'decm': arr_decm,
+            'pol': arr_pol, 'dpol': arr_dpol, 'pol_dt': arr_pol_dt,
             'pos': arr_pos, 'dpos': arr_dpos
         }
 
@@ -2951,6 +3081,7 @@ cdef class PHBM(Bank):
         cdef cnp.ndarray[cnp.float32_t, ndim=1] r_decm = np.empty(total, dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=1] r_pol = np.empty(total, dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=1] r_dpol = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_pol_dt = np.empty(total, dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=2] r_pos = np.empty((total, 3), dtype=np.float32)
         cdef cnp.ndarray[cnp.float32_t, ndim=2] r_dpos = np.empty((total, 6), dtype=np.float32)
 
@@ -2959,6 +3090,7 @@ cdef class PHBM(Bank):
         cdef float* p_decm = <float*>r_decm.data
         cdef float* p_pol = <float*>r_pol.data
         cdef float* p_dpol = <float*>r_dpol.data
+        cdef float* p_pol_dt = <float*>r_pol_dt.data
         cdef float* p_pos = <float*>r_pos.data
         cdef float* p_dpos = <float*>r_dpos.data
 
@@ -2975,13 +3107,14 @@ cdef class PHBM(Bank):
                 p_decm[g_idx] = b.decm
                 p_pol[g_idx] = b.pol
                 p_dpol[g_idx] = b.dpol
+                p_pol_dt[g_idx] = b.pol_dt
                 memcpy(p_pos + (g_idx*3), &b.pos[0], 12)
                 memcpy(p_dpos + (g_idx*6), &b.dpos[0], 24)
                 g_idx += 1
 
         return {
             '_offsets': arr_offsets, 'id': r_id, 
-            'ecm': r_ecm, 'decm': r_decm, 'pol': r_pol, 'dpol': r_dpol,
+            'ecm': r_ecm, 'decm': r_decm, 'pol': r_pol, 'dpol': r_dpol, 'pol_dt': r_pol_dt,
             'pos': r_pos, 'dpos': r_dpos
         }
 
@@ -3096,6 +3229,8 @@ cdef class JazelleEvent:
     def phpoint(self): return wrap_family(&self.cpp_event.get[pxd.CppPHPOINT](), self, PHPOINT)
     @property
     def phkchrg(self): return wrap_family(&self.cpp_event.get[pxd.CppPHKCHRG](), self, PHKCHRG)
+    @property
+    def phkmc1(self): return wrap_family(&self.cpp_event.get[pxd.CppPHKMC1](), self, PHKMC1)
     @property
     def phbm(self): return wrap_family(&self.cpp_event.get[pxd.CppPHBM](), self, PHBM)
 
@@ -4311,7 +4446,7 @@ cdef class JazelleFile:
         family_name : str
             One of: 'MCHEAD', 'MCPART', 'PHPSUM', 'PHCHRG', 'PHKLUS',
             'PHWIC', 'PHCRID', 'PHKTRK', 'PHKELID', 'PHPOINT', 'PHKCHRG',
-            'PHBM'.
+            'PHKMC1', 'PHBM'.
 
         Returns
         -------
@@ -4549,6 +4684,7 @@ cdef void _init_extractors():
     register_extractor(b"PHKELID",  PHKELID.extract_from_vector)
     register_extractor(b"PHPOINT",  PHPOINT.extract_from_vector)
     register_extractor(b"PHKCHRG",  PHKCHRG.extract_from_vector)
+    register_extractor(b"PHKMC1",  PHKMC1.extract_from_vector)
     register_extractor(b"PHBM",  PHBM.extract_from_vector)
 
 # Run initialization immediately

@@ -1,6 +1,6 @@
 ---
 title: PHKMC1
-summary: The relation table of simulated particles and calorimeter clusters, with energies and entry points; not read by the reader.
+summary: The relation table of simulated particles and calorimeter clusters, with energies and entry points.
 ---
 
 PHKMC1 relates simulated particles to calorimeter clusters: the energy each particle and its
@@ -20,22 +20,23 @@ below 0.02 GeV and about 70% of those above 0.2 GeV have a byte-identical copy i
 record with the same overlay label, against at most 1.5% of linked clusters
 ([MC records](../../format/mc-records.md#overlay)).
 
-The reader does not read PHKMC1, and because it comes before PHBM, the reader reads the MC
+The reader joins the two passes by the relation id, which it returns as `id`, into one
+entry per relation. jazelle 0.4.0 and earlier do not read PHKMC1 and therefore read the MC
 PHBM from the wrong bytes ([known issues](../../guide/known-issues.md#mc-phbm)).
 
 ![Byte map of PHKMC1: the 20-byte pass-1 row and the 4-byte pass-2 row.](../../figures/bank-phkmc1.svg)
 
 <!-- generated:bank PHKMC1 -->
-| # | Offset | Type | Field | Meaning | Basis |
-|---|---|---|---|---|---|
-| 1 | pass 1 +0 | uint16 | `mcpart_id` | MCPART bank id of the particle (low half of the packed word [own id &lt;&lt; 16 \| MCPART id]) | confirmed |
-| 2 | pass 1 +2 | uint16 | `own_id` | PHKMC1 bank id (relation id), the key that joins pass 1 to pass 2 | confirmed |
-| 3 | pass 1 +4 | VAX F float | `e` | MC-truth energy (GeV, raw PHKLUS scale) the particle and its shower left in the cluster | confirmed |
-| 4 | pass 1 +8 | VAX F float | `x` | x (cm) where the particle entered the LAC, or its termination point if it stopped before | confirmed |
-| 5 | pass 1 +12 | VAX F float | `y` | y (cm) of the LAC entry point (as x) | confirmed |
-| 6 | pass 1 +16 | VAX F float | `z` | z (cm) of the LAC entry point (as x) | confirmed |
-| 7 | pass 2 +0 | uint16 | `phklus_id` | PHKLUS bank id of the cluster (low half of the packed word) | confirmed |
-| 8 | pass 2 +2 | uint16 | `own_id` | PHKMC1 bank id (relation id), the key that joins pass 2 to pass 1 | confirmed |
+| # | Offset | Type | Field | Python | Meaning | Basis |
+|---|---|---|---|---|---|---|
+| 1 | pass 1 +0 | uint16 | `mcpart_id` | `mcpart_id` | MCPART bank id of the particle (low half of the packed word [own id &lt;&lt; 16 \| MCPART id]) | confirmed |
+| 2 | pass 1 +2 | uint16 | `own_id` | `id` | PHKMC1 bank id (relation id), the key that joins pass 1 to pass 2 | confirmed |
+| 3 | pass 1 +4 | VAX F float | `e` | `e` | MC-truth energy (GeV, raw PHKLUS scale) the particle and its shower left in the cluster | confirmed |
+| 4 | pass 1 +8 | VAX F float | `x` | `x` | x (cm) where the particle entered the LAC, or its termination point if it stopped before | confirmed |
+| 5 | pass 1 +12 | VAX F float | `y` | `y` | y (cm) of the LAC entry point (as x) | confirmed |
+| 6 | pass 1 +16 | VAX F float | `z` | `z` | z (cm) of the LAC entry point (as x) | confirmed |
+| 7 | pass 2 +0 | uint16 | `phklus_id` | `phklus_id` | PHKLUS bank id of the cluster (low half of the packed word) | confirmed |
+| 8 | pass 2 +2 | uint16 | `own_id` | `id` | PHKMC1 bank id (relation id), the key that joins pass 2 to pass 1 | confirmed |
 
 Table: Fields of PHKMC1.
 

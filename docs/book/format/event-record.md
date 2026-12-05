@@ -83,8 +83,9 @@ Caveats:
 
 <!-- /generated:bank GAP_WORD -->
 
-Because the reader skips PHKMC1 in MC records, it reads the MC PHBM from the bytes where
-PHKMC1 begins. The [known issues](../guide/known-issues.md) list the effects.
+Because jazelle 0.4.0 and earlier skip PHKMC1 in MC records, they read the MC PHBM from the
+bytes where PHKMC1 begins. The [known issues](../guide/known-issues.md#mc-phbm) list the
+effects.
 
 ## Compression {: #compression }
 

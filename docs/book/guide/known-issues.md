@@ -56,16 +56,17 @@ Two errors affect `evttime` of IEVENTH, and the first also the file dates:
 get UTC, add 7 h during daylight saving time (PDT) and 8 h otherwise (PST), by the
 America/Los_Angeles rules of the tz database ([The event header](reading.md#the-event-header)).
 
-## MC PHBM is read from the wrong bytes {: #mc-phbm }
+## MC PHBM read from the wrong bytes {: #mc-phbm }
 
 In MC records PHKMC1 is stored just before PHBM ([the data block](../format/event-record.md#tail)).
-The reader does not step over PHKMC1, so it decodes PHBM from the bytes where PHKMC1 begins.
+The reader did not step over PHKMC1, so it decoded PHBM from the bytes where PHKMC1 begins.
 Every MC PHBM field (centre-of-mass energy, interaction point, polarisation and their
-errors) is therefore meaningless. Data PHBM is read correctly: its energy, position and
+errors) was therefore meaningless. Data PHBM is read correctly: its energy, position and
 polarisation reproduce the published measurements.
 
-*Correction:* do not use MC PHBM. The generated beams, the interaction point and the beam
-helicity are stored in MCBEAM, which the reader does not decode yet.
+*Correction:* do not use MC PHBM from these files, or convert the Jazelle file with a newer
+version. The generated beams, the interaction point and the beam helicity are also stored
+in MCBEAM, which the reader does not decode yet.
 
 ## MCPART charge {: #mcpart-charge }
 
@@ -131,10 +132,10 @@ cluster widths, not energy-weighted directions as their descriptions in the read
 
 ## Banks after PHBM are not read {: #tail }
 
-The reader stops after PHBM. It does not decode PHKMC1, PHEVCL, MCBEAM or the VXD3 hit
-banks PHVXOV, although it counts them in the table of contents. Their layouts were
-decoded from the data; [the data block](../format/event-record.md#tail) gives their place in
-the record. `JazelleFile.getWalkReport()`, newer than jazelle 0.4.0, shows where the reader
+The reader stops after PHBM. It does not decode PHEVCL, MCBEAM or the VXD3 hit banks
+PHVXOV, although it counts them in the table of contents, and jazelle 0.4.0 and earlier did
+not decode PHKMC1 either. The layouts of these banks were decoded from the data;
+[the data block](../format/event-record.md#tail) gives their place in the record. `JazelleFile.getWalkReport()`, newer than jazelle 0.4.0, shows where the reader
 stops in each record.
 
 ## Version 3.0 table of contents {: #toc-v3 }

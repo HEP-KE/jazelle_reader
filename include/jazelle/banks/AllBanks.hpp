@@ -27,6 +27,7 @@
 #include "PHPOINT.hpp"
 #include "PHEVCL.hpp"
 #include "PHKCHRG.hpp"
+#include "PHKMC1.hpp"
 #include "PHWMC.hpp"
 
 // ... Add any other banks referenced in PHMTOC.hpp here ...

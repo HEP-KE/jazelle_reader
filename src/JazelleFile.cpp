@@ -255,6 +255,7 @@ namespace jazelle
         auto& phKelidFam = event.get<PHKELID>();
         auto& phPointFam = event.get<PHPOINT>();
         auto& phKChrgFam = event.get<PHKCHRG>();
+        auto& phKmc1Fam  = event.get<PHKMC1>();
         auto& phBmFam    = event.get<PHBM>();
         auto& phWMCFam   = event.get<PHWMC>();
 
@@ -270,6 +271,7 @@ namespace jazelle
         phKelidFam.reserve(toc.m_nPhKElId);
         phPointFam.reserve(toc.m_nPhPoint);
         phKChrgFam.reserve(toc.m_nPhKChrg);
+        phKmc1Fam.reserve(toc.m_nPhKMC1);
         phBmFam.reserve(toc.m_nPhBm);
         phWMCFam.reserve(toc.m_nPhWMC);
 
@@ -446,6 +448,28 @@ namespace jazelle
             }
         }
 
+        // Read PHKMC1 (two-pass relation table, MC only). It sits between
+        // PHKCHRG and PHBM, so PHBM must start after it.
+        RECORD_FAMILY_OFFSET("PHKMC1", toc.m_nPhKMC1);
+        // Pass 1: [bank id << 16 | MCPART id] and the energy and entry point
+        for (int32_t i = 0; i < toc.m_nPhKMC1; i++)
+        {
+            const uint32_t word = static_cast<uint32_t>(buffer.readInt(offset));
+            const int32_t id = static_cast<int32_t>((word >> 16) & 0xffffu);
+            PHKMC1* phkmc1 = phKmc1Fam.add(id);
+            offset += phkmc1->read(buffer, offset, event);   // returns 20
+        }
+        // Pass 2: [bank id << 16 | PHKLUS id]
+        for (int32_t i = 0; i < toc.m_nPhKMC1; i++)
+        {
+            const uint32_t word = static_cast<uint32_t>(buffer.readInt(offset));
+            offset += 4;
+            const int32_t id = static_cast<int32_t>((word >> 16) & 0xffffu);
+            if (PHKMC1* phkmc1 = phKmc1Fam.find(id)) {
+                phkmc1->phklus_id = static_cast<int32_t>(word & 0xffffu);
+            }
+        }
+
         // Read PHBM
         RECORD_FAMILY_OFFSET("PHBM", toc.m_nPhBm);
         for (int32_t i = 0; i < toc.m_nPhBm; i++)
@@ -613,7 +637,7 @@ namespace jazelle
         // Known set of families that parseMiniDst walks.
         static const std::set<std::string> kKnownFamilies = {
             "MCHEAD", "MCPART", "MCPNT", "PHPSUM", "PHCHRG", "PHKLUS", "PHWIC",
-            "PHCRID", "PHKTRK", "PHKELID", "PHPOINT", "PHKCHRG", "PHBM", "PHWMC"
+            "PHCRID", "PHKTRK", "PHKELID", "PHPOINT", "PHKCHRG", "PHKMC1", "PHBM", "PHWMC"
         };
 
         if (!kKnownFamilies.count(familyName)) {

@@ -32,6 +32,7 @@ namespace jazelle
         //int32_t              status; // Status word describing beam info origin/validity
         float                pol;    // Average polarization measured by the Compton (-1. to 1.)
         float                dpol;   // Error on polarization of e- beam
+        float                pol_dt; // Days between the event and the polarimeter measurement in pol (999: none, 0: fixed average or MC)
         //float                bpol;   // Polarization sign for this specific event (1, 0, -1)
 
         /**
@@ -42,7 +43,7 @@ namespace jazelle
 
         /**
          * @brief Reads the bank's data from the DataBuffer.
-         * @return The number of bytes read (60).
+         * @return The number of bytes read (60; the last word is always 0).
          * @see hep.sld.jazelle.family.PHBM#read(DataBuffer, int)
          */
         int32_t read(const DataBuffer& buffer, int32_t offset, JazelleEvent& event) override;

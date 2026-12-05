@@ -1,5 +1,5 @@
 # Layout, labels and meanings: tools/bank_lab/specs/PHBM.yaml. The reader reads the first
-# 52 bytes, as the arrays pos and dpos for the interaction point and its error matrix.
+# 56 bytes, as the arrays pos and dpos for the interaction point and its error matrix.
 reader: PHBM
 blocks:
   - name: entry
@@ -36,7 +36,6 @@ blocks:
         doubt: >-
           The C++ header calls it the average polarization measured by the Compton polarimeter;
           the data show the event's helicity sign times the measured magnitude.
-      pol_dt: {python: null}
       reserved_56:
         python: null
         doubt: >-
