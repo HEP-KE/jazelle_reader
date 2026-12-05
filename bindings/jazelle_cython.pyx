@@ -533,8 +533,8 @@ cdef class IEVENTH(Bank):
 
         References
         ----------
-        .. [1] README, Comprehensive Bank Dictionary, ``evttime`` row:
-           https://github.com/HEP-KE/jazelle_reader#comprehensive-bank-dictionary
+        .. [1] README, Bank families and fields, ``evttime`` row:
+           https://github.com/HEP-KE/jazelle_reader#bank-families-and-fields
         """
         return cpp_to_event_time(<pxd.CppIEVENTH*>self._ptr)
     @property
