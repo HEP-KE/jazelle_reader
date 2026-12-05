@@ -109,6 +109,16 @@ DATA_FILE_MARKER = "rec9"
 """Part of every data file name, e.g. ``qf1065.qf1065.5nrec97v18_mdst_1.7b1.jazelle``
 (Zenodo record 22732257, ``sld_minidsts_jazelle_1996_1998.zip``)."""
 
+# --- Spec vocabulary ----------------------------------------------------------
+
+FIELD_LABELS = ("confirmed", "plausible", "unknown")
+"""Labels a spec field may carry, strongest first. The Specs section of the lab
+README states what each one requires."""
+
+RECORD_KINDS = ("data", "mc")
+"""Record kinds a spec's ``kinds`` may name, as :func:`bank_lab.census.file_kind`
+classifies the raw files by :data:`DATA_FILE_MARKER` and :data:`MC_FILE_MARKER`."""
+
 # --- Sampling ---------------------------------------------------------------
 
 RECORDS_PER_DATA_FILE = 300

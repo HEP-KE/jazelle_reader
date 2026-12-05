@@ -129,3 +129,6 @@ From the repository root:
 ```bash
 python -m pytest tools/bank_lab/tests
 ```
+
+Besides the lab code, the tests check every spec in `specs/`: its fields fill the block
+exactly, without overlaps, and each field has a known label, a meaning and evidence.

@@ -21,7 +21,7 @@ import pandas as pd
 
 from . import vax
 from .blocks import BLOCK_SIZES, Entries, entries, load_sample, run_key, words
-from .config import MIN_FRACTION_FOR_LABEL, config_with
+from .config import MIN_FRACTION_FOR_LABEL, RECORD_KINDS, config_with
 
 PRINTABLE = (32, 126)
 
@@ -116,7 +116,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("block", choices=sorted(BLOCK_SIZES))
     parser.add_argument("--sample", default="working", choices=("working",),
                         help="profiles use the working sample only")
-    parser.add_argument("--kind", choices=("data", "mc"))
+    parser.add_argument("--kind", choices=RECORD_KINDS)
     parser.add_argument("--sample-dir", type=Path, help="default: LabConfig.sample_dir")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
