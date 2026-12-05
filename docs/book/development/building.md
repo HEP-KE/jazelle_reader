@@ -12,7 +12,7 @@ repository does not contain.
 | Requirement | Needed for |
 |---|---|
 | A C++20 compiler: GCC 10 or later, Clang 11 or later, or MSVC 19.29 or later | everything |
-| Python 3.8 or later with pip | everything |
+| Python 3.9 or later with pip | everything |
 | CMake 3.15 or later | the C++ tests (pip fetches CMake for the package build when none is installed) |
 | GoogleTest | the C++ tests |
 | `pytest`, `awkward`, `pyarrow`, `h5py` | the Python tests |

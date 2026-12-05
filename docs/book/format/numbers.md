@@ -40,7 +40,8 @@ bit is set [@vaxmacro]. The reader returns 0 for every word with an exponent fie
 
 A time is a VMS system time: a 64-bit count of 100 ns intervals since 17 November 1858
 [@vmsconcepts], stored as a little-endian 64-bit integer. The
-event time in [IEVENTH](records.md#ieventh) is one.
+event time in [IEVENTH](records.md#ieventh) is one. The reader counts the seconds from
+1970-01-01 00:00 on the same clock, 40,587 days or 3,506,716,800 s after the VMS epoch.
 
 ## Entries of variable size {: #variable-size }
 

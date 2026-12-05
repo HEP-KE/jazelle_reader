@@ -144,7 +144,7 @@ Caveats:
 - `header`: Holds 0 in event records, so it carries no event information on disk.
 - `run`: In MC it is the label of the overlaid random-trigger data event, shared by several MC records, so the MC (run, event) pair does not identify the event.
 - `event`: In MC it is the overlaid random-trigger event's number; see run.
-- `evttime`: The template gives no encoding. The reader decodes a VMS time and subtracts 0.73 s more than the exact epoch offset, and returns the result as a UTC timestamp, a time zone no archived source states.
+- `evttime`: The template gives no encoding. It is a VMS time read from the SLD online VAX clock, which kept US Pacific local time: within run 39803 the times go back from 03:01:34 to 02:05:07 on 26 October 1997, the night daylight saving time ended. The reader returns it in UTC ([The event header](../guide/reading.md#the-event-header)).
 - `trigger`: Bit assignments are not documented (the template says TBA). In data, PHEVCL bits 18 (random), 23 (energy), 17 (luminosity Bhabha), 21 (track) and 19 (laser) follow trigger bits 0, 2, 3, 4 and 25. MC trigger words use another layout, with MC bit 18 in the role of data bit 2.
 
 <!-- /generated:bank IEVENTH -->

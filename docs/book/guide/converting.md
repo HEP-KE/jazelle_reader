@@ -44,7 +44,7 @@ extension. All five take the same arguments:
 | `start` | 0 | Index of the first event. |
 | `count` | -1 | Number of events; -1 writes to the end of the file. |
 | `batch_size` | 1000 | Events read in parallel at a time. |
-| `num_threads` | `None` | Reader threads; `None` takes the file's setting ([Reading in parallel](reading.md#threads)). |
+| `num_threads` | `None` | Reader threads; `None` takes the setting that applies to the file ([Reading in parallel](reading.md#threads)). |
 | `metadata` | `None` | Dictionary stored in place of `f.metadata`. |
 
 Other keyword arguments go to the writer:
@@ -81,9 +81,7 @@ selected = events[ak.num(events.PHCHRG) >= 2]
 jazelle.to_parquet(selected, "selected.parquet")
 ```
 
-`jazelle.to_hdf5()` writes the dictionary from `to_dict()` or the array from
-`to_arrays()` as it comes, but writes a filtered array such as `selected` as an empty
-file. Write selections to Parquet or Feather.
+A filtered array such as `selected` can be written to any of the four formats.
 
 ## From the command line
 
@@ -141,17 +139,15 @@ file metadata as its parameters where the format kept them. Keyword arguments go
 reader, so Parquet can load only some families:
 
 ```python
-import pathlib
 import jazelle
 
 events = jazelle.from_parquet("events.parquet")
 tracks = jazelle.from_parquet("events.parquet", columns=["IEVENTH", "PHCHRG"])
-sample = jazelle.from_json(pathlib.Path("events.json"))
+sample = jazelle.from_json("events.json")
 ```
 
-`from_json()` reads a file only when given a `pathlib.Path`, because Awkward reads a
-string as JSON text. A file written with `line_delimited=True` is read with the same
-argument. `from_hdf5()` reads the groups under `jazelle_events`.
+A JSON file written with `line_delimited=True` is read with the same argument.
+`from_hdf5()` reads the groups under `jazelle_events`.
 
 The output files are ordinary Parquet, Arrow and HDF5 files, so other programs read them
 too. In `h5py`, for instance:

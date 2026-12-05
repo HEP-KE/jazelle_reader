@@ -47,26 +47,30 @@ them one at a time, the dates as `datetime` objects.
 
 ## Getting events
 
-### By index
+### By index or slice
 
 ```python
 first = f[0]
 last = f[-1]
+first_100 = f[:100]
+every_tenth = f[::10]
 ```
 
-An event is found by its position in the file, counted from 0. A negative index counts from
-the end, and an index out of range raises `IndexError`. Slices such as `f[10:20]` are not
-supported and raise `TypeError`: read a range with `read_batch()` instead.
+An index finds one event by its position in the file, counted from 0. A negative index
+counts from the end, and an index out of range raises `IndexError`. A slice returns a list
+of the events it selects, in slice order, read in parallel like `read_batch()`. The list
+holds all its events in memory, so a long range is better read in batches with
+[`iterate()`](#threads).
 
 ### A range of events
 
-`f.read_batch(start=0, count=-1, num_threads=None)` returns a list of events, read in
-parallel. `count=-1` reads to the end of the file. `start` must not be negative, so the last
-50 events are reached through `len(f)`:
+`f.read_batch(start=0, count=-1, num_threads=None)` returns a list of `count` events from
+`start`, read in parallel. `count=-1` reads to the end of the file, and a count that runs
+past the end stops at the last event. A negative `start` raises `IndexError`, so the last
+events are read with a slice such as `f[-50:]`.
 
 ```python
 events = f.read_batch(start=100, count=50)
-last_50 = f.read_batch(start=len(f) - 50)
 ```
 
 ### In order
@@ -79,7 +83,8 @@ for event in f:
 A `for` loop starts at the first event and reads one event at a time. `f.read()` returns
 the event after the last one read, the first event in a file just opened, or `None` at the
 end of the file, and `f.rewind()` goes back to the first event. Random access moves the
-position too: after `f[5]`, `f.read()` returns the event `f[6]`. `f.nextRecord(event)` and `f.readEvent(index, event)` fill an existing
+position too: after `f[5]`, `f.read()` returns the event `f[6]`. A slice, like
+`read_batch()`, leaves the position where it was. `f.nextRecord(event)` and `f.readEvent(index, event)` fill an existing
 `jazelle.JazelleEvent` instead of creating one, and return `False` at the end of the file
 or for an index out of range.
 
@@ -95,10 +100,15 @@ header = event.ieventh
 print(header.run, header.event, header.evttime)
 ```
 
-`evttime` is a `datetime` without a time zone, in the local time zone of the computer that
-runs the code. The [arrays](#numpy) below hold the same time as an integer number of
-seconds since 1970-01-01 00:00 UTC. [Numbers on disk](../format/numbers.md#vax-date)
-describes the stored form.
+`evttime` is a `datetime` in UTC. The SLD online VAX clock kept US Pacific local time, and
+the reader converts its reading with the America/Los_Angeles rules of the tz database, so
+the result does not depend on the time zone of the computer that runs the code. On
+26 October 1997 the clock was set back about an hour later than those rules say, and the
+100 events it read from 02:00 up to the set-back are converted from PDT.
+`header.evttime.astimezone(zoneinfo.ZoneInfo("America/Los_Angeles"))` gives the Pacific
+time. The [arrays](#numpy) below hold the clock reading itself, as an integer number of
+seconds since 1970-01-01 00:00 on that clock, which is 7 h (PDT) or 8 h (PST) behind Unix
+time. [Numbers on disk](../format/numbers.md#vax-date) describes the stored form.
 
 ### Families
 
@@ -176,11 +186,15 @@ with several threads. The number of threads comes from the first of these that i
 1. the `num_threads` argument of the call,
 2. the file's own setting, from `jazelle.open(path, num_threads=n)` or
    `f.set_num_threads(n)`,
-3. the default, one thread for each processor core the system reports.
+3. the setting for all files, from `jazelle.set_default_num_threads(n)`,
+4. one thread for each processor core the system reports.
 
-`num_threads=0` also selects one thread per core, and at most 32 threads are used. The value
-must not be negative. `f.num_threads` shows the file's setting, with 0 for one per core, and
-`f.set_num_threads(None)` clears it.
+`num_threads=0` also selects one thread per core. At most 32 threads are used, and never
+more than there are events to read. A negative value raises `ValueError`. `f.num_threads`
+shows the setting that applies to the file, with 0 for one per core.
+`f.set_num_threads(None)` clears the file's own setting, and
+`jazelle.get_default_num_threads()` returns the setting for all files, or `None` when it is
+not set.
 
 To process a file without holding all of it in memory, iterate over batches:
 
