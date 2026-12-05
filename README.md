@@ -3,7 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/jazelle.svg)](https://pypi.org/project/jazelle/)
 [![Python versions](https://img.shields.io/pypi/pyversions/jazelle.svg)](https://pypi.org/project/jazelle/)
 [![Build](https://github.com/HEP-KE/jazelle_reader/actions/workflows/build_and_publish.yml/badge.svg)](https://github.com/HEP-KE/jazelle_reader/actions/workflows/build_and_publish.yml)
-[![Documentation](https://img.shields.io/badge/docs-online-blue.svg)](https://hep-ke.github.io/jazelle_reader/)
+[![Documentation](https://img.shields.io/badge/docs-online-blue.svg)](https://alkaidcheng.github.io/jazelle_reader_docs/)
 [![License](https://img.shields.io/github/license/HEP-KE/jazelle_reader.svg)](https://github.com/HEP-KE/jazelle_reader/blob/main/LICENSE)
 
 jazelle is a Python package for reading the mini-DST files of the SLD experiment at the
@@ -24,8 +24,8 @@ with jazelle.open("events.jazelle") as f:
     f.save("events.parquet")
 ```
 
-The [documentation](https://hep-ke.github.io/jazelle_reader/) describes the reader and the
-file format in full.
+The [documentation](https://alkaidcheng.github.io/jazelle_reader_docs/) describes the
+reader and the file format in full.
 
 ## Installation
 
@@ -69,7 +69,7 @@ pip install git+https://github.com/HEP-KE/jazelle_reader.git
 ```
 
 For a development install and the tests, see
-[Building and testing](https://hep-ke.github.io/jazelle_reader/development/building/).
+[Building and testing](https://alkaidcheng.github.io/jazelle_reader_docs/development/building/).
 
 ## Usage
 
@@ -88,8 +88,8 @@ with jazelle.open("events.jazelle") as f:
 
 Each event has its header in `event.ieventh` and one family per bank type, such as
 `event.phchrg` for the charged tracks, which behaves like a list of banks.
-[Reading events](https://hep-ke.github.io/jazelle_reader/guide/reading/) covers the
-families and their fields, the event time and the number of threads.
+[Reading events](https://alkaidcheng.github.io/jazelle_reader_docs/guide/reading/) covers
+the families and their fields, the event time and the number of threads.
 
 ### Arrays
 
@@ -117,8 +117,8 @@ tracks_per_event = ak.num(arrays["PHCHRG"]["charge"])
 jazelle convert -i events.jazelle -o events.h5
 ```
 
-[Converting files](https://hep-ke.github.io/jazelle_reader/guide/converting/) describes
-the formats, the options of each writer and how to read the files back.
+[Converting files](https://alkaidcheng.github.io/jazelle_reader_docs/guide/converting/)
+describes the formats, the options of each writer and how to read the files back.
 
 ### Command line
 
@@ -130,7 +130,7 @@ jazelle inspect events.jazelle
 jazelle read events.jazelle -i 0
 ```
 
-[Command line](https://hep-ke.github.io/jazelle_reader/guide/cli/) lists every option.
+[Command line](https://alkaidcheng.github.io/jazelle_reader_docs/guide/cli/) lists every option.
 
 ### Notebooks
 
@@ -149,8 +149,8 @@ Zenodo ([doi:10.5281/zenodo.19925959](https://doi.org/10.5281/zenodo.19925959)) 
 mini-DSTs and as Parquet files. The dataset paper, Mach. Learn.: Sci. Technol. 7 (2026)
 050602 ([doi:10.1088/2632-2153/aea5d7](https://doi.org/10.1088/2632-2153/aea5d7)),
 describes the recorded events.
-[Known issues](https://hep-ke.github.io/jazelle_reader/guide/known-issues/) lists what
-jazelle 0.4.0 and earlier read wrongly.
+[Known issues](https://alkaidcheng.github.io/jazelle_reader_docs/guide/known-issues/)
+lists what jazelle 0.4.0 and earlier read wrongly.
 
 ## Bank families and fields
 
