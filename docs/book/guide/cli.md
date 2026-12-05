@@ -32,7 +32,8 @@ them after the input file.
 characters, `?` for one character and `[...]` for one of the characters inside. Patterns
 are matched without regard to case against the names the reader knows: MCHEAD, MCPART,
 MCPNT, PHPSUM, PHCHRG, PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID, PHBM, PHPOINT, PHKCHRG,
-PHEVCL and PHWMC. The banks are shown in that order, whatever the order of the patterns.
+PHKMC1, PHEVCL and PHWMC. The banks are shown in that order, whatever the order of the
+patterns.
 Quote a pattern so that the shell does not expand it. A pattern that matches no name is
 reported with a warning and skipped.
 
@@ -97,8 +98,7 @@ jazelle inspect events.jazelle -n 5 --tail -b "PH*"
 Prints one event. Without `--banks` it prints the run, event, type, time and weight, and the
 number of entries of each family. With `--banks` it prints the run, event and time, then a
 table of the entries of each selected bank. A table of more than `max_rows` entries shows
-the first and last ones. PHEVCL matches a pattern such as `"PH*"` but is not decoded, so
-`read` prints a warning for it.
+the first and last ones.
 
 | Option | Default | Meaning |
 |---|---|---|

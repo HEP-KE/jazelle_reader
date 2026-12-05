@@ -1,6 +1,6 @@
 ---
 title: PHEVCL
-summary: Event class and detector status, one 72-byte bank per record; not read by the reader.
+summary: Event class and detector status, one 72-byte bank per record.
 references:
   junk1995compress: "T. Junk, *The Compressed MiniDST*, SLD web documentation (December 1995), [web.archive.org copy](https://web.archive.org/web/20000417071834/http://www-sld.slac.stanford.edu:80/sldwww/compress.html)."
   duboisp1p2: "R. Dubois, *Pass1 & Pass2 Processing of Data*, SLD web documentation, [web.archive.org copy](https://web.archive.org/web/20000419221751/http://www-sld.slac.stanford.edu:80/sldwww/p1p2.html)."
@@ -13,36 +13,36 @@ calorimeter, the CRID and the muon system, and two condition words.
 
 The 40 bytes before that block lie outside the template. The words that are always zero
 are zero in all 919,189 readable records, and the thrust slot is among them, so PHEVCL
-carries no thrust axis. The reader does not decode the bank
-([known issues](../../guide/known-issues.md#tail)).
+carries no thrust axis. The reader skips the words that are always zero and returns the
+others.
 
 ![Byte map of PHEVCL, 72 bytes.](../../figures/bank-phevcl.svg)
 
 <!-- generated:bank PHEVCL -->
-| # | Offset | Type | Field | Meaning | Basis |
-|---|---|---|---|---|---|
-| 1 | +0 | uint32 | `zero_00` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 2 | +4 | uint32 | `zero_04` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 3 | +8 | uint32 | `zero_08` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 4 | +12 | uint32 | `zero_12` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 5 | +16 | uint32 | `zero_16` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 6 | +20 | uint32 | `zero_20` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 7 | +24 | uint32 | `zero_24` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 8 | +28 | uint32 | `zero_28` | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
-| 9 | +32 | int32 | `word_32` | 0 whenever the event has 1 to 63 charged tracks, and 0 with 64 or more; unset storage without tracks (not in the 1996 template) | plausible |
-| 10 | +36 | int32 | `word_36` | 12 with 1 to 63 charged tracks, 0 with 64 or more; leftover storage without tracks; purpose unknown | plausible |
-| 11 | +40 | 32 bits | `evtclass` | event-class bits in the 1996 template numbering: the results of the PASS1 and PASS2 filters, calibration streams included | confirmed |
-| 12 | +44 | uint32 | `zero_44` | always 0; template THRUST(3) x slot, never filled (no stored thrust axis) | unknown |
-| 13 | +48 | uint32 | `zero_48` | always 0; template THRUST(3) y slot, never filled | unknown |
-| 14 | +52 | uint32 | `zero_52` | always 0; template THRUST(3) z slot, never filled | unknown |
-| 15 | +56 | 16 bits | `vxdstat` | VXD status code, MC only (0 in data), that of the overlaid random-trigger event | plausible |
-| 16 | +58 | 16 bits | `cdcstat` | CDC status, MC only (0 in data): bits 0-9 one per superlayer that is off, bit 15 VETO | confirmed |
-| 17 | +60 | uint16 | `zero_60` | always 0; template KALSTAT slot, never filled | unknown |
-| 18 | +62 | 16 bits | `crdstat` | CRID status (template CRDSTAT): bit 0 BRLOFF, barrel high voltage low; the other bit names come from the template | confirmed |
-| 19 | +64 | uint16 | `zero_64` | always 0; template WICSTAT slot, never filled | unknown |
-| 20 | +66 | uint16 | `word_66` | template CONDITI1 slot (STRGCHK conditions); 0 in MC; in data the content does not behave as condition flags | unknown |
-| 21 | +68 | uint16 | `word_68` | template CONDITI2 slot (STRGCHK conditions); 0 in MC; in data the content does not behave as condition flags | unknown |
-| 22 | +70 | uint16 | `word_70` | alignment word after the template block (memo note 12), never written: leftover content | unknown |
+| # | Offset | Type | Field | Python | Meaning | Basis |
+|---|---|---|---|---|---|---|
+| 1 | +0 | uint32 | `zero_00` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 2 | +4 | uint32 | `zero_04` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 3 | +8 | uint32 | `zero_08` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 4 | +12 | uint32 | `zero_12` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 5 | +16 | uint32 | `zero_16` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 6 | +20 | uint32 | `zero_20` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 7 | +24 | uint32 | `zero_24` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 8 | +28 | uint32 | `zero_28` | not read | always 0 (unfilled slot or padding; not in the 1996 template) | unknown |
+| 9 | +32 | int32 | `word_32` | `word_32` | 0 whenever the event has 1 to 63 charged tracks, and 0 with 64 or more; unset storage without tracks (not in the 1996 template) | plausible |
+| 10 | +36 | int32 | `word_36` | `word_36` | 12 with 1 to 63 charged tracks, 0 with 64 or more; leftover storage without tracks; purpose unknown | plausible |
+| 11 | +40 | 32 bits | `evtclass` | `evtclass` | event-class bits in the 1996 template numbering: the results of the PASS1 and PASS2 filters, calibration streams included | confirmed |
+| 12 | +44 | uint32 | `zero_44` | not read | always 0; template THRUST(3) x slot, never filled (no stored thrust axis) | unknown |
+| 13 | +48 | uint32 | `zero_48` | not read | always 0; template THRUST(3) y slot, never filled | unknown |
+| 14 | +52 | uint32 | `zero_52` | not read | always 0; template THRUST(3) z slot, never filled | unknown |
+| 15 | +56 | 16 bits | `vxdstat` | `vxdstat` | VXD status code, MC only (0 in data), that of the overlaid random-trigger event | plausible |
+| 16 | +58 | 16 bits | `cdcstat` | `cdcstat` | CDC status, MC only (0 in data): bits 0-9 one per superlayer that is off, bit 15 VETO | confirmed |
+| 17 | +60 | uint16 | `zero_60` | not read | always 0; template KALSTAT slot, never filled | unknown |
+| 18 | +62 | 16 bits | `crdstat` | `crdstat` | CRID status (template CRDSTAT): bit 0 BRLOFF, barrel high voltage low; the other bit names come from the template | confirmed |
+| 19 | +64 | uint16 | `zero_64` | not read | always 0; template WICSTAT slot, never filled | unknown |
+| 20 | +66 | uint16 | `word_66` | `word_66` | template CONDITI1 slot (STRGCHK conditions); 0 in MC; in data the content does not behave as condition flags | unknown |
+| 21 | +68 | uint16 | `word_68` | `word_68` | template CONDITI2 slot (STRGCHK conditions); 0 in MC; in data the content does not behave as condition flags | unknown |
+| 22 | +70 | uint16 | `word_70` | `word_70` | alignment word after the template block (memo note 12), never written: leftover content | unknown |
 
 Table: Fields of PHEVCL.
 
