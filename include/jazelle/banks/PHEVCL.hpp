@@ -1,15 +1,12 @@
 /**
  * @file PHEVCL.hpp
- * @brief Definition of the PHEVCL (Event Classification Summary) bank.
- *
- * @see hep.sld.jazelle.family.PHEVCL
+ * @brief Definition of the PHEVCL (event class and detector status) bank.
  */
 
 #pragma once
 
 #include "../Bank.hpp"
 #include <cstdint>
-#include <array>
 
 namespace jazelle
 {
@@ -18,9 +15,17 @@ namespace jazelle
 
     /**
      * @struct PHEVCL
-     * @brief Event Classification Summary bank.
-     * Contains global physics triggers, the event thrust axis, and 
-     * hardware status flags for the various detector subsystems.
+     * @brief Event class and detector status, one 72-byte bank per record.
+     *
+     * evtclass holds the results of the PASS1 and PASS2 event filters
+     * (EvtClass). The QQ, MUMU and TAUTAU bits are never set.
+     *
+     * Each MC record carries the raw data of a 1996 random-trigger event. In
+     * MC, evtclass bit 18 (random trigger) and the status words describe that
+     * event, not the simulated decay, except cdcstat bit 15 (VETO), which is
+     * set per simulated record. In data, vxdstat and cdcstat are 0.
+     *
+     * word_32, word_36, word_66, word_68 and word_70 are returned as stored.
      */
     struct PHEVCL : public Bank
     {
@@ -86,52 +91,16 @@ namespace jazelle
             static constexpr uint16_t NOCINFO  = (1 << 15); // No information available
         };
 
-        struct Conditi1 {
-            static constexpr uint16_t BEVNECEV = (1 << 0);  // BELHDR.EVALUATR != CRIDWSM.EVALUATR
-            static constexpr uint16_t BSLNECSL = (1 << 1);  // BELHDR.SLOTS != CRIDWSM.SLOTS
-            static constexpr uint16_t BEVNEKEV = (1 << 2);  // BELHDR.EVALUATR != KTAG.EVALUATR
-            static constexpr uint16_t BSLNEKSL = (1 << 3);  // BELHDR.SLOTS != KTAG.SLOTS
-            static constexpr uint16_t VLENEGAT = (1 << 4);  // VXDRAW.LENGREQ != VXDRAW.LENGREAD
-            static constexpr uint16_t DLENEGAT = (1 << 5);  // DCWSMHIT.LENGTH != DCWSMHIT.GATHERED
-            static constexpr uint16_t CLENEGAT = (1 << 6);  // CRIDWSM.LENGTH != CRIDWSM.GATHERED
-            static constexpr uint16_t KLENEGAT = (1 << 7);  // KTAG.LENGTH != KTAG.GATHERED
-            static constexpr uint16_t BELNEVXD = (1 << 8);  // BELHDR.TAG != VXDRAW.CROSSING
-            static constexpr uint16_t BELNEDC  = (1 << 9);  // BELHDR.TAG != DCWSMHIT.TAG
-            static constexpr uint16_t BELNECRD = (1 << 10); // BELHDR.TAG != CRDWSM.FBHEAD.TAG
-            static constexpr uint16_t BELNEKTG = (1 << 11); // BELHDR.TAG != KTAG.HEADER.TAG
-            static constexpr uint16_t EVREPEAT = (1 << 12); // Event repeat - same event twice in a row
-            static constexpr uint16_t EVREPSEQ = (1 << 13); // Event repeat - separated by >=1 events
-            static constexpr uint16_t BCNOTINC = (1 << 14); // BCNUMS not monotonically increasing
-        };
-
-        struct Conditi2 {
-            static constexpr uint16_t NOBEL    = (1 << 0);  // No BELHDR
-            static constexpr uint16_t BINCONST = (1 << 1);  // BELHDR.CONTRACT != CONTRIBU
-            static constexpr uint16_t BELERROR = (1 << 2);  // BELHDR.ERR != 0
-            static constexpr uint16_t BMISSVXD = (1 << 4);  // BELHDR.CONTRACT=VXDRAW & no VXDRAW
-            static constexpr uint16_t BMISSDC  = (1 << 5);  // BELHDR.CONTRACT=DCWSMHIT & NO DCWSMHIT
-            static constexpr uint16_t BMISSCRD = (1 << 6);  // BELHDR.CONTRACT=CRIDWSM & NO CRIDWSM
-            static constexpr uint16_t BMISSKAL = (1 << 7);  // BELHDR.CONTRACT=KTAG & NO KTAG
-            static constexpr uint16_t BMISSWIC = (1 << 8);  // BELHDR.CONTRACT=WCHS & no WCHS
-            static constexpr uint16_t BELSLOT0 = (1 << 9);  // BELHDR.SLOTS = 0
-            static constexpr uint16_t BELEVAL0 = (1 << 10); // BELHDR.EVALUATR = 0
-            static constexpr uint16_t BSLINCEV = (1 << 11); // SLOTS inconsistent with EVALUATOR
-            static constexpr uint16_t BEVNEVEV = (1 << 12); // BELHDR.EVALUATR != VXDRAW.EVALUATR
-            static constexpr uint16_t BSLNEVSL = (1 << 13); // BELHDR.SLOTS != VXDRAW.SLOTS
-            static constexpr uint16_t BEVNEDEV = (1 << 14); // BELHDR.EVALUATR != DCWSMHIT.EVALUATR
-            static constexpr uint16_t BSLNEDSL = (1 << 15); // BELHDR.SLOTS != DCWSMHIT.SLOTS
-        };
-
         // --- Member Variables ---
-        uint32_t             evtclass; // Global event classification bitmask
-        std::array<float, 3> thrust;   // 3-Vector Thrust axis used by ZXFIND
-        uint16_t             vxdstat;  // Vertex Detector status
-        uint16_t             cdcstat;  // Central Drift Chamber status
-        uint16_t             kalstat;  // Liquid Argon Calorimeter status
-        uint16_t             crdstat;  // CRID status
-        uint16_t             wicstat;  // Warm Iron Calorimeter status
-        uint16_t             conditi1; // CONDITION output from STRGCHK (Part 1)
-        uint16_t             conditi2; // CONDITION output from STRGCHK (Part 2)
+        int32_t  word_32  = 0; ///< +32: raw word
+        int32_t  word_36  = 0; ///< +36: raw word
+        uint32_t evtclass = 0; ///< +40: event-class bits (EvtClass)
+        uint16_t vxdstat  = 0; ///< +56: vertex-detector status code, not a bit mask; 0 in data
+        uint16_t cdcstat  = 0; ///< +58: drift-chamber status bits (CdcStat); 0 in data
+        uint16_t crdstat  = 0; ///< +62: CRID status bits (CrdStat)
+        uint16_t word_66  = 0; ///< +66: raw word; 0 in MC
+        uint16_t word_68  = 0; ///< +68: raw word; 0 in MC
+        uint16_t word_70  = 0; ///< +70: raw word
 
         /**
          * @brief Constructor.
@@ -141,17 +110,9 @@ namespace jazelle
 
         /**
          * @brief Reads the bank's data from the DataBuffer.
-         * @return The number of bytes read (30).
+         * @return The number of bytes read (72).
          */
         int32_t read(const DataBuffer& buffer, int32_t offset, JazelleEvent& event) override;
-
-        /**
-         * @brief Helper method to check if this is a Hadronic (Z -> qq) event.
-         */
-        bool isHadronic() const
-        {
-            return (evtclass & EvtClass::QQ) != 0;
-        }
     };
 
 } // namespace jazelle
