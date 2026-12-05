@@ -43,9 +43,9 @@ totals:
   the [two-pass layout](../format/relations.md#relation-tables) of the other relation
   tables.
 
-The structure also explains a known fault of the reader. In MC records its PHBM energy
-error equals the energy of the first PHKMC1 relation, because it starts PHBM where PHKMC1
-starts ([known issues](../guide/known-issues.md#mc-phbm)).
+The structure also explains a fault of jazelle 0.4.0 and earlier. In MC records their PHBM
+energy error equals the energy of the first PHKMC1 relation, because they start PHBM where
+PHKMC1 starts ([known issues](../guide/known-issues.md#mc-phbm)).
 
 ## Word profiles {: #profiles }
 

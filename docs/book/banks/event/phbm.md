@@ -18,13 +18,13 @@ negative for a left-handed beam. The dataset paper derives the left-right asymme
 these fields [@cheng2026aiready]. In MC records `pol` is the generated helicity, +1 or -1,
 the same as in [MCBEAM](../truth/mcbeam.md).
 
-The reader reads the first 52 bytes and returns the interaction point and its error matrix
+The reader reads the first 56 bytes and returns the interaction point and its error matrix
 as the arrays `pos` and `dpos`.
 
-!!! warning "MC PHBM is read from the wrong bytes"
-    The reader does not read PHKMC1, which comes before PHBM in MC records, so it reads the
-    MC PHBM from the bytes where PHKMC1 begins and every MC value is wrong. Data PHBM is read
-    correctly ([known issues](../../guide/known-issues.md#mc-phbm)).
+!!! warning "MC PHBM in jazelle 0.4.0 and earlier"
+    jazelle 0.4.0 and earlier do not read PHKMC1, which comes before PHBM in MC records, so
+    they read the MC PHBM from the bytes where PHKMC1 begins and every MC value is wrong. Data
+    PHBM is read correctly ([known issues](../../guide/known-issues.md#mc-phbm)).
 
 ![Byte map of PHBM, 60 bytes.](../../figures/bank-phbm.svg)
 
@@ -44,7 +44,7 @@ as the arrays `pos` and `dpos`.
 | 11 | +40 | VAX F float | `dpos_zz` | `dpos[5]` | luminous-region length sigma_z of the IP block (cm), the error of the pos_z fallback | confirmed |
 | 12 | +44 | VAX F float | `pol` | `pol` | signed electron-beam polarization, helicity x \|P\| (negative = left-handed); 0 when missing; MC: helicity +-1 | confirmed |
 | 13 | +48 | VAX F float | `dpol` | `dpol` | uncertainty of the polarimeter measurement assigned to the event; 1 when pol is missing; MC: 0 | confirmed |
-| 14 | +52 | VAX F float | `pol_dt` | not read | days between the event and its polarimeter measurement; 999 when none; 0 for a fixed average polarization | confirmed |
+| 14 | +52 | VAX F float | `pol_dt` | `pol_dt` | days between the event and its polarimeter measurement; 999 when none; 0 for a fixed average polarization | confirmed |
 | 15 | +56 | 32 bits | `reserved_56` | not read | unused word, always 0; no status word or helicity sign (BPOL) is filled here | plausible |
 
 Table: Fields of PHBM.
