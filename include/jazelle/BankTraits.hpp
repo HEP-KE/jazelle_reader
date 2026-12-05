@@ -18,6 +18,7 @@ namespace jazelle
     template<> inline constexpr std::string_view bank_name<PHKELID> = "PHKELID";
     template<> inline constexpr std::string_view bank_name<PHPOINT> = "PHPOINT";
     template<> inline constexpr std::string_view bank_name<PHKCHRG> = "PHKCHRG";
+    template<> inline constexpr std::string_view bank_name<PHKMC1>  = "PHKMC1";
     template<> inline constexpr std::string_view bank_name<PHBM>    = "PHBM";
     template<> inline constexpr std::string_view bank_name<PHEVCL>  = "PHEVCL";
     template<> inline constexpr std::string_view bank_name<PHWMC>   = "PHWMC";

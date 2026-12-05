@@ -1,6 +1,6 @@
 """Walker for the undecoded tail of a mini-DST record.
 
-The reader decodes families up to PHKCHRG and then reads PHBM. This module
+The reader decodes families up to PHKCHRG, then PHKMC1 and PHBM. This module
 walks everything from the end of PHKCHRG to the end of the buffer under the
 current structural hypothesis, so the hypothesis can be checked on every record
 before any decoder is written::
@@ -98,7 +98,7 @@ def walk_tail(buffer: bytes, start: int, toc) -> TailWalk:
     buffer : bytes
         The record's full data buffer.
     start : int
-        Offset where PHKCHRG ends (the reader's PHBM start).
+        Offset where PHKCHRG ends.
     toc : jazelle PHMTOC
         Bank counts of the record.
     """
@@ -150,7 +150,7 @@ def run(config: LabConfig, max_records: int | None = None) -> dict[str, object]:
                     totals[f"{kind}:walk_failed"] += 1
                     continue
                 buffer = handle.dumpBinary()
-                walk = walk_tail(buffer, families["PHBM"]["start"], handle.toc)
+                walk = walk_tail(buffer, families["PHKCHRG"]["end"], handle.toc)
                 totals[f"{kind}:records"] += 1
                 totals[f"{kind}:closes"] += walk.closes
                 totals[f"{kind}:headers_ok"] += walk.vxov_headers_consistent

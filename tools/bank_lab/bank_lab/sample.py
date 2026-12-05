@@ -67,7 +67,7 @@ def record_row(handle, file_path: Path, index: int) -> dict[str, object] | None:
         return None
     buffer = handle.dumpBinary()
     toc = handle.toc
-    tail_start = extents["PHBM"]["start"]
+    tail_start = extents["PHKCHRG"]["end"]
     row: dict[str, object] = {
         "file": file_path.name, "kind": file_kind(file_path), "index": index,
         "run": event.ieventh.run, "event": event.ieventh.event,

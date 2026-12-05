@@ -191,13 +191,19 @@ cdef extern from "jazelle/banks/PHKCHRG.hpp" namespace "jazelle":
         int32_t phchrg_id, phklus_id
         float match_distance, delta_phi, delta_theta
 
+cdef extern from "jazelle/banks/PHKMC1.hpp" namespace "jazelle":
+    cdef cppclass CppPHKMC1 "jazelle::PHKMC1"(CppBank):
+        CppPHKMC1(int32_t)
+        int32_t mcpart_id, phklus_id
+        float e, x, y, z
+
 cdef extern from "jazelle/banks/PHBM.hpp" namespace "jazelle":
     cdef cppclass CppPHBM "jazelle::PHBM"(CppBank):
         CppPHBM(int32_t)
         float ecm, decm
         float pos[3]
         float dpos[6]
-        float pol, dpol
+        float pol, dpol, pol_dt
 
 cdef extern from "jazelle/banks/PHWMC.hpp" namespace "jazelle":
     cdef struct CppPHWMCPair "jazelle::PHWMCPair":

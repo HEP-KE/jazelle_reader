@@ -36,6 +36,7 @@ def test_walk_report_counts_follow_toc(jazelle_data_path):
         counts = {family["name"]: family["count"] for family in f.getWalkReport()["families"]}
         assert counts["MCPART"] == f.toc.n_mcpart
         assert counts["PHCHRG"] == f.toc.n_phchrg
+        assert counts["PHKMC1"] == f.toc.n_phkmc1
         assert counts["PHBM"] == f.toc.n_phbm
 
 

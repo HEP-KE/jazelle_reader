@@ -24,12 +24,12 @@ namespace jazelle
         buffer.readFloats(o, dpos.data(), 6);  // Error matrix of X, Y, Z (symmetric 3x3)
         o += 24;
 
-        /* Polarization (8 bytes) */
-        pol  = buffer.readFloat(o); o += 4; 
-        dpol = buffer.readFloat(o); o += 4;
-        
-        
-        return 60; // Fixed size
+        /* Polarization */
+        pol    = buffer.readFloat(o); o += 4;
+        dpol   = buffer.readFloat(o); o += 4;
+        pol_dt = buffer.readFloat(o); o += 4;
+
+        return 60; // Fixed size; the last word is always 0
     }
 
 } // namespace jazelle
