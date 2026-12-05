@@ -1,0 +1,69 @@
+# PHKMC1 pass 2: cluster side of the PHKLUS <-> MCPART relation (4 bytes per bank, MC only).
+# Evidence in notes/PHKMC1.md at tag bank-lab-notes-2026-11.
+# Pass-2 entry = packed word [own id << 16 | PHKLUS id]. The expectations join pass 1 by own id
+# straight from the record tail bytes (pass-1 entry i is 10 u2 words at tail offset 20*i:
+# [MCPART id, own id, E (VAX F), X (3 x VAX F)]).
+bank: PHKMC1
+block: PHKMC1_PASS2
+kinds: [mc]
+fields:
+  - {name: phklus_id, offset: 0, type: u2, label: confirmed,
+     meaning: "PHKLUS bank id of the cluster (low half of the packed word)",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). 1..885, and every value is a PHKLUS id of the same record (878008/878008) although only 51% are <= n_phklus (31.7% of high halves exist). Joined by own id, every pair matches a KAL-bit MCPNT whose PHPOINT points at this cluster (878008/878008). Cluster cth vs linked MCPART cth r=0.919 and cos phi r=0.909 (shuffled ~0), and X vs the cluster has a median angle of 2.64 deg (75.7 deg for a random linked cluster of the record). Entries per cluster grow with eraw (log-log r=0.611). The high half as key gives 37 deg and sum E vs eraw r=0.066, and 1-based position or PHPOINT-id readings find a bank in only 51% and 57%. A lone unlinked cluster between two linked ones sits on an own-id gap in 82% (29% for adjacent linked clusters), and the gap grows with its eraw (r=0.453, shuffled -0.016), so its banks were deleted. Holdout: r=0.916, twin 218172/218172, lone-cluster gap 82.8%."}
+  - {name: own_id, offset: 2, type: u2, label: confirmed,
+     meaning: "PHKMC1 bank id (relation id), the key that joins pass 2 to pass 1",
+     evidence: "Final (three independent checks upheld it, holdout reproduced). Unique, and the same set as pass 1 in all 11999 records. Sorted by own id the (phklus_id, joined MCPART id) pairs strictly increase in 866009/866009 steps. Within a PHKLUS group the order is head then descending (99.92%). Every exception starts at the group's maximum own id after an own-id gap, so its head was deleted (holdout 107/107, against 30.8% with such a gap for conforming groups). The low half as join key leaves 54.6% of keys duplicated, and the near-miss key own+1 degrades the join (6.4 deg, sum E vs eraw r=0.922). The exact join carries the MCPNT twin identity and all physics of the pass-1 spec (2.64 deg, r=0.981, against 75.7 deg and 0.436 for a random mapping)."}
+expectations:
+  # --- ids -----------------------------------------------------------------
+  - {id: phklus_id_exists, kind: relation,
+     expr: "np.isfinite(lookup('phklus_eraw', f.phklus_id))"}
+  - {id: own_id_positive, kind: range, field: own_id, min: 1, max: 65535}
+  - {id: own_id_unique_in_record, kind: relation,
+     expr: "f.groupby('row').own_id.transform('nunique') == f.groupby('row').own_id.transform('size')"}
+  - id: own_id_found_in_pass1
+    kind: relation
+    expr: "np.frompyfunc(lambda o, b, n, np=np: np.any(np.frombuffer(b, dtype='<u2', count=10 * n)[1::10] == o), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('bool')"
+  - id: own_ids_assigned_in_phklus_order
+    kind: relation
+    expr: "(lambda s: (s.groupby('row').phklus_id.cummax() == s.phklus_id).sort_index())(f.sort_values(['row', 'own_id']))"
+  # --- ordering: grouped by PHKLUS, keys and lists 'head then descending' ---
+  - id: phklus_groups_contiguous
+    kind: relation
+    expr: "~(f.phklus_id.ne(f.groupby('row').phklus_id.shift()) & f.duplicated(['row', 'phklus_id']))"
+  - id: phklus_group_keys_head_then_descending
+    kind: relation
+    expr: "(lambda s, f=f: ~s | ((s.groupby(f.row).cumsum() == 1) & (f.phklus_id == f.groupby('row').phklus_id.transform('min'))) | (s.groupby(f.row).cumsum() == 2) | (f.phklus_id < f.groupby('row').phklus_id.shift()))(f.phklus_id.ne(f.groupby('row').phklus_id.shift()))"
+  - id: own_id_head_then_descending_within_phklus
+    kind: relation
+    min_pass: 0.995
+    expr: "(lambda g, f=f: (g.cumcount() == 0) | ((g.cumcount() == 1) & (f.own_id > g.shift())) | ((g.cumcount() >= 2) & (f.own_id < g.shift()) & (f.own_id > g.transform('first'))))(f.groupby(['row', 'phklus_id']).own_id)"
+  - id: own_id_descending_within_phklus_after_head
+    kind: relation
+    expr: "(lambda g, f=f: (g.cumcount() <= 1) | (f.own_id < g.shift()))(f.groupby(['row', 'phklus_id']).own_id)"
+  # --- physics: cluster direction vs the MCPART linked through pass 1 -------
+  - id: cluster_cth_vs_linked_mcpart_cth
+    kind: correlation
+    min_abs_r: 0.9
+    x: "lookup('phklus_cth', f.phklus_id)"
+    y: "(lambda m, lookup=lookup, np=np: lookup('mcpart_pz', m) / np.sqrt(lookup('mcpart_px', m) ** 2 + lookup('mcpart_py', m) ** 2 + lookup('mcpart_pz', m) ** 2))(np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::10][v[1::10] == o], 0][0])(np.frombuffer(b, dtype='<u2', count=10 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64'))"
+  - id: cluster_cosphi_vs_linked_mcpart_phi
+    kind: correlation
+    min_abs_r: 0.9
+    x: "np.cos(lookup('phklus_phi', f.phklus_id))"
+    y: "(lambda m, lookup=lookup, np=np: lookup('mcpart_px', m) / np.hypot(lookup('mcpart_px', m), lookup('mcpart_py', m)))(np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::10][v[1::10] == o], 0][0])(np.frombuffer(b, dtype='<u2', count=10 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64'))"
+  - id: entries_per_cluster_grow_with_eraw
+    kind: correlation
+    min_abs_r: 0.3
+    x: "np.log(f.groupby(['row', 'phklus_id']).own_id.transform('size').where(~f.duplicated(['row', 'phklus_id'])))"
+    y: "np.log(lookup('phklus_eraw', f.phklus_id))"
+  # --- count relations -------------------------------------------------------
+  - {id: linked_clusters_at_most_n_phklus, kind: relation,
+     expr: "f.groupby('row').phklus_id.transform('nunique') <= ctx.n_phklus"}
+  # every PHKMC1 bank has a KAL-bit MCPNT twin whose PHPOINT points at this cluster
+  - {id: n_phkmc1_at_most_n_mcpnt, kind: relation, expr: "ctx.n_phkmc1 <= ctx.n_mcpnt"}
+  # --- own id = rank of the (PHKLUS id, MCPART id) pair ------------------------------------------
+  # m is the MCPART id of each entry, joined from pass 1 by own id. Sorted by own id, the pairs
+  # (phklus_id, m) strictly increase in lexicographic order.
+  - id: own_id_ranks_phklus_then_mcpart
+    kind: relation
+    expr: "(lambda s: ((s.groupby('row').phklus_id.shift().isna()) | (s.phklus_id > s.groupby('row').phklus_id.shift()) | ((s.phklus_id == s.groupby('row').phklus_id.shift()) & (s.m > s.groupby('row').m.shift()))).sort_index())(f.assign(m=np.frompyfunc(lambda o, b, n, np=np: (lambda v: np.r_[v[0::10][v[1::10] == o], 0][0])(np.frombuffer(b, dtype='<u2', count=10 * n)), 3, 1)(f.own_id.to_numpy(), record_list('tail'), ctx.n_phkmc1.to_numpy()).astype('float64')).sort_values(['row', 'own_id']))"

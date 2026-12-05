@@ -1,0 +1,270 @@
+# PHEVCL: event classification and detector status (72 bytes, one entry per record, data and MC).
+# The layout was first found from the profiles alone, then the 1996 template
+# (v0.07, 30 B) was tested against the data: the template block sits at +40..+69 (EVTCLASS +40, THRUST(3) +44,
+# VXDSTAT +56, CDCSTAT +58, KALSTAT +60, CRDSTAT +62, WICSTAT +64, CONDITI1 +66, CONDITI2 +68) and the
+# I*2 at +70 is the extra word of memo note 12. +0..+39 is not described by the template.
+# Every claim was re-tested on all 854,933 records of the working raw files, together with
+# tests against PHCRID, PHWIC and data events that the MC (run, event) labels point to.
+# The MC label is an overlaid random-trigger event (identical calorimeter clusters), and the
+# VXD dead regions are mapped per layer and per run (vxdstat is a status code, not a dead-sector list).
+# Evidence in notes/PHEVCL.md at tag bank-lab-notes-2026-11.
+bank: PHEVCL
+block: PHEVCL
+kinds: [data, mc]
+fields:
+  # --- +0..+31: always zero, outside the 1996 template ------------------------------------
+  - {name: zero_00, offset: 0, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  - {name: zero_04, offset: 4, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  - {name: zero_08, offset: 8, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  - {name: zero_12, offset: 12, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  - {name: zero_16, offset: 16, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  - {name: zero_20, offset: 20, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  - {name: zero_24, offset: 24, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  - {name: zero_28, offset: 28, type: u4, label: unknown,
+     meaning: "always 0 (unfilled slot or padding; not in the 1996 template)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); zero_00_31 passes at 1.0; the 1996 template does not describe +0..+31"}
+  # --- +32..+39: written only when the event has 1 to 63 charged tracks --------------------
+  - {name: word_32, offset: 32, type: i4, label: plausible,
+     meaning: "0 whenever the event has 1 to 63 charged tracks, and 0 with 64 or more; unset storage without tracks (not in the 1996 template)",
+     evidence: "count relation, exact on all 854,933 working-file records: 0 in all 748,429 records with n_phchrg >= 1 (including the 8 with 64-114 tracks), nonzero in 50.4% of the 106,504 no-track records and never with tracks. Holdout full files (64,256 records): 0 in all 57,646 records with 1-63 tracks; without tracks 0 in 0.50 (data) and 0.60 (MC), 0x80000000 in 0.05 and 0.09; no holdout record has 64+ tracks. The no-track content is not a copy of other bytes of the same or the previous record, not a TOC count of the previous record, and has |Spearman r| <= 0.06 with its own record's counts. Caveat (unknown is also defensible): the written value is always 0, so the type is untested and the relation is the writer condition that word_36 already carries; read the word only as 'zero when tracks exist'"}
+  - {name: word_36, offset: 36, type: i4, label: plausible,
+     meaning: "12 when the event has 1 to 63 charged tracks (purpose unknown), 0 with 64 or more; unset storage without tracks (not in the 1996 template). The writer runs only for 1 <= n_phchrg <= 63",
+     evidence: "12 in all 748,421 working-file records with 1-63 tracks and 0 in all 8 with 64-114 tracks (6 data, 2 MC); working sample r = 1.000 (null 0.001); holdout full files 12 in all 57,646 records with 1-63 tracks and in 2 of 6,610 without, r = 1.000 (shuffled -0.008). The cut is on n_phchrg: agreement 0.9999, against 0.959 with n_phkchrg and 0.50-0.91 with n_phpsum, n_phklus, n_phcrid, n_phvxov; all 9 records with 55-63 tracks give 12 and every record with 64+ gives 0. Without tracks it is 0 or 1 in 61% and the F-float 1.0 in 1.6%, and equals the previous record's n_phchrg no more often than a random record's (0.0145 vs 0.0146). Caveats: I*4 12 cannot be told apart from I*2 12 at +36 followed by I*2 0 at +38, so the type stays open; the 64-track boundary rests on 8 records and is absent from the holdout"}
+  # --- +40: EVTCLASS ------------------------------------------------------------------------
+  - {name: evtclass, offset: 40, type: bits32, label: confirmed,
+     meaning: "event-class bits, one VAX longword with the 1996 template numbering. Data: 6 ECTAUS (energy concentrated within 10 deg of the hardest-cluster axis); 8 EE (Bhabha: <=3 tracks, E_raw >= 35 GeV, EM-like); 14 TAKAL2 (A_LR filter: EIT plus tracks); 15 TRKHAD2 (tracking hadron filter); 17 LUMBHA (trigger bit 3, central detector mostly empty); 18 RNDMTRG (= trigger bit 0, quiet events); 19 LASER (= trigger bit 25); 21 TRK track trigger (only trigger bit 4, low-energy tracks); 23 EIT (Pass-1 LAC energy, E_raw >= 20 GeV); 24 MUPAIR (Pass-1 mu pair, WIC tracks; also fires on cosmic rays); 25 TAUPAIR (Pass-1, a track with p > 1 GeV); 27 EIT2 (Pass-2 of 23, hadronic); 28 MUPAIR2 (Pass-2 of 24: two tracks from the IP, mu+mu-); 29 TAUPAIR2 (Pass-2 of 25, sum p_trk + E_clus > 10 GeV). Never set: 0-5, 7, 9-13, 16, 20, 22, 26, 30, 31. MC: bit 18 in every record, because each MC record overlays a 1996 data random-trigger event whose (run, event) label it carries (the overlaid event's own RNDMTRG flag); bit 23 is the simulated EIT (98.8%); bits 6/17/19/24/25 appear in 0.25% of MC records, copied from the overlaid data event",
+     evidence: "physics checks beat the shuffled null on the working and holdout samples: bits 14/15/27 vs (n_phchrg >= 7 and PHPSUM sum|p| >= 30) r = 0.93/0.93/0.91 (holdout 0.94/0.93/0.91, null <= 0.024); an independent SLD-style hadronic selection (n_ch >= 7, charged E >= 20 GeV, |cos theta_T| < 0.71) has them set in 0.986/0.993/0.978, against 0.057 for any of them in 2-6-track events; bit 8 vs (EM fraction > 0.9, E_raw > 35) r = 0.82 (holdout 0.86), two back-to-back clusters above 10 GeV give 0.881 vs 0.0045; bit 28 vs two opposite p > 30 GeV tracks with E_raw < 15 GeV 0.873 vs 0.007, within bit 24 vs two tracks from the beam r = 0.79-0.81, P(n_phwic >= 2) 0.743-0.755 vs 0.04; bit 25 vs a charged track above 1 GeV r = 0.84-0.85; bit 6 energy cone r = 0.70-0.71; bit 18 vs trigger bit 0 r = 0.98-1.000. Pass-2 => Pass-1, bits 14/23/27 => trigger 2, 17 => trigger 3 and 19 == trigger 25 hold on the working and holdout full files. A 2-byte shift, a half-word swap and swaps of 14/15 or 24,28 with 25,29 fit worse. MC overlay: same-label records share a median of 13 identical PHKLUS clusters against 0.04 (r = 0.98 working, 0.992 holdout), and labels match across samples only data events with bit 18 and trigger 0. Corrections to the meaning: MC also sets bits 6/17/19/24/25 (0.25% of working MC records, 100 holdout MC records), copied from the overlaid data event (188 of 188 matched records), so only bit 23 is simulated; mc_physics_bits_empty masks only bits 0-15 and misses them. The names of bits 17 LUMBHA, 19 LASER, 25 TAUPAIR and 29 TAUPAIR2 rest on the template and trigger coincidences only, and bit 6 measures energy concentration, not endcap taus"}
+  # --- +44..+55: THRUST(3) slot, never filled ----------------------------------------------
+  - {name: zero_44, offset: 44, type: u4, label: unknown,
+     meaning: "always 0; template THRUST(3) x slot, never filled (no stored thrust axis)", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); thrust_slot_44_55_zero passes at 1.0; no unit-norm float triple exists anywhere in the bank, so the thrust test has no candidate and no thrust axis is stored"}
+  - {name: zero_48, offset: 48, type: u4, label: unknown,
+     meaning: "always 0; template THRUST(3) y slot, never filled", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); thrust_slot_44_55_zero passes at 1.0; no unit-norm float triple exists anywhere in the bank, so the thrust test has no candidate and no thrust axis is stored"}
+  - {name: zero_52, offset: 52, type: u4, label: unknown,
+     meaning: "always 0; template THRUST(3) z slot, never filled", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); thrust_slot_44_55_zero passes at 1.0; no unit-norm float triple exists anywhere in the bank, so the thrust test has no candidate and no thrust axis is stored"}
+  # --- +56..+69: detector status words ------------------------------------------------------
+  - {name: vxdstat, offset: 56, type: bits16, label: plausible,
+     meaning: "VXD status code, MC only (0 in data): the value of the 1996 random-trigger event that the MC record overlays. The main values go with VXD sectors that are dead in all three layers at that time: 0x2020/0x2021/0x2030/0x2070 with phi 270-315 deg in both halves, 0x0800/0x0a00 with south phi 0-45 and 90-135 deg, 0x8e08/0x9e08/0xff08 with north 0-45 and south 0-135 and 180-225 deg. Not a dead-sector bitmask and not a complete list: the dead sectors follow the run while the value can change within it, bit 5 alone (0x0020) kills nothing, 0xff08 holds bit 13 but leaves phi 270-315 deg live, and south 90-135 deg is dead with value 0 in runs 35102-35462. 0xffff (all bits) lowers the VXD-hit fraction everywhere",
+     evidence: "Plausible, not confirmed: none of the dead-sector checks passes on the holdout, whose overlay runs lack the main values; only the same-label identity (r = 1.000) holds there. working MC, PHCHRG vxdhit (one nibble per layer): in flagged sectors each layer has hits on 0.00-0.05 of tracks with p > 0.5 GeV and |cos theta| < 0.7, against a median of 0.78-0.84 with value 0, and each main value maps to one dead set in all its runs. A run-by-run test beats a run-order null: 0x8e08/0x9e08/0xff08 runs interleaved with value-0 runs are dead while the value-0 runs between them are live (0 of 7 dead), run-level r = -0.83 drops to -0.53/-0.31/-0.21 with the value sequence shifted by 1/2/3 runs, and 0x2020/0x2070 kill phi 270-315 deg only in their 18 runs (0 of 384 runs outside). +56 vs the fraction of tracks without VXD hits r = 0.19, against -0.004 for +58, so no swap with cdcstat. 0 in every data record; same-label agreement r = 1.000 (working and holdout). South 90-135 deg dead with value 0 in runs 35102-35462 holds in the working MC, in all 49 holdout MC runs and in 1996 data (VXD-hit fraction 0.055 vs 0.775). Caveats: the holdout has none of the main values (its MC covers runs 35118-35356), so the dead-sector mapping is not replicated outside the working files and the in-spec physics expectations fail or are undefined there; the bit-to-sector rule is unknown; 3 low-statistics two-value runs (33447, 35462, 35476) do not show both values with the run's dead sectors; the word behaves as an enumerated code (u2) more than as bits16; no data record has a nonzero value, so the value is produced in the MC and keyed to the overlay label"}
+  - {name: cdcstat, offset: 58, type: bits16, label: confirmed,
+     meaning: "CDC status, MC only (0 in data). Bits 0-9: one per drift-chamber superlayer marked off (template 'HV off'), taken from the 1996 random-trigger event that the MC record overlays. Bit 15 VETO: drawn per MC event. Bits 10-14 (not in the template) set in 39 of 231,030 MC records",
+     evidence: "same-label leave-one-out r = 1.000 (null -0.008), working and holdout; number of bits 0-9 set vs no tracks r = 0.94 (holdout 0.92 in-spec, 0.91 on the full file, null 0.026); 9 or more bits => no tracks in every MC record. In all 228,415 MC records with tracks every track has nhit <= 80 - 8n (n = bits 0-9 set), and the median per-event maximum nhite is exactly 80 - 8n for n = 1-7, so each bit removes one 8-layer superlayer. Inner patterns 0x1/0x3/0x7/0xf lower the endcap/barrel track ratio from 0.264 to 0.203/0.131/0.016/0.005 while outer patterns keep 0.31, so bit 0 is the innermost superlayer. Data events with E_raw > 20 GeV within 100 events of an all-off label have no tracks in 0.786 of cases vs 0.067 with no bits (r = 0.575, null -0.002), and 0.979 vs 0.081 on holdout data (labels shifted by 3,000 events: 0.106). Phi-sector and +56-swap readings fail. Caveats: 0x3fc and 0xff (24 records) keep tracks and do not fit 8 superlayers off; bit 15 is not independent per event (r = -0.48 with MC trigger bit 18, -0.16 with E_raw) and its per-event reading rests only on the negative same-label test; bits 10-14 (39 records) leave the nhit cap at 80 and are not superlayer bits"}
+  - {name: zero_60, offset: 60, type: u2, label: unknown,
+     meaning: "always 0; template KALSTAT slot, never filled", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); kalstat_wicstat_slots_zero passes at 1.0"}
+  - {name: crdstat, offset: 62, type: bits16, label: confirmed,
+     meaning: "CRID status (template CRDSTAT): bit 0 BRLOFF (barrel HV low), bit 1 with 5, 6, 9, 10 the missing velocity calibrations (always set together), bit 2 XVCALB (poor barrel velocity calibration), bit 4 ECSOFF and bit 8 ECNOFF (endcap HV low; bit 8 always set), bit 12 MANGLED (per event, busy events), bit 13 LOCRvsDC (CRID data size low). Bits 3, 7, 11, 14, 15 never set. MC carries the value of the data event whose (run, event) label it reuses",
+     evidence: "PHCRID banks matched to PHCHRG tracks (tested outside the spec, since the sample lacks n_phcrid): barrel tracks have a PHCRID bank in 0.000 of cases with bit 0 vs 0.746 without (r = -0.77, null 0.00; holdout -0.761); within the 562 runs where bit 0 toggles 0.001 vs 0.741, demeaned r = -0.769 against 0.003 for a within-run permutation; bit 13 0.025 vs 0.727 over 719 runs; bit 12 0.000 vs 0.680 over 142 runs; MC bit 0 r = -0.83 (holdout -0.674). Bit 8 in every record, bits 3/7/11/14/15 never, and the 1/5/6/9/10 group exact, on working and holdout files. MC carries the overlaid data event's value: 100% of 47 holdout MC records on 10 labels and of 40 working MC records on 8 labels (random same-run data event 0.68-0.79). Caveats: only bits 0, 12 and 13 are physics-confirmed. The bit 2 deficit comes from co-occurrence with bit 0 (0.776 vs 0.771 with bits 0/1/12/13 clear), the 1/5/6/9/10 group never occurs without bit 0 or 13, bit 4 leaves the endcap PHCRID rate unchanged in both z halves, and bit 8 cannot be tested, so XVCALB, the calibration group, ECSOFF and ECNOFF are template names only (ECSOFF and ECNOFF could be swapped). crdstat_bit12_many_clusters fails on the holdout (r = 0.264), so 'busy events' is qualitative"}
+  - {name: zero_64, offset: 64, type: u2, label: unknown,
+     meaning: "always 0; template WICSTAT slot, never filled", evidence: "zero in all 854,933 records of the working raw files (623,903 data, 231,030 MC); kalstat_wicstat_slots_zero passes at 1.0"}
+  - {name: word_66, offset: 66, type: u2, label: unknown,
+     meaning: "template CONDITI1 slot (STRGCHK conditions); 0 in MC; in data the content does not behave as condition flags (median 5-6 bits set, no relation to the event)",
+     evidence: "0 in every MC record. Data: the frequent nonzero (+66, +68) pairs form integer sequences, (0x11..0x15, 6) and (0x41/0x42/0x121/0x191, 0xa), spread over all 65 files with no run constancy (leave-one-out r <= 0.04); adjacent same-run records increase in 0.50 of pairs; the bytes +66..+69 occur elsewhere in the same or the previous record only at chance rate; median 5-6 bits set, and template EVREPEAT/BCNOTINC set in 13%/11% of records although no event repeats. The only dependence is weak and on the CRID path (+68 = 0 with +66 nonzero in 0.143 of records with BRLOFF vs 0.095, |r| <= 0.07, shuffled max 0.004); no class, trigger or multiplicity feature reaches |r| = 0.05"}
+  - {name: word_68, offset: 68, type: u2, label: unknown,
+     meaning: "template CONDITI2 slot (STRGCHK conditions); 0 in MC; in data the content does not behave as condition flags",
+     evidence: "0 in every MC record; zero together with word_66 (P(word_66 = 0 | word_68 = 0) = 0.78 vs 0.03); forms the data integer pairs described under word_66; equal to the previous record's value no more often than to a random record's; largest bit-level |r| = 0.07 (bit 8 with crdstat bits 0/13, shuffled 0.004), nothing else reaches 0.05"}
+  # --- +70: the extra I*2 of memo note 12 --------------------------------------------------
+  - {name: word_70, offset: 70, type: u2, label: unknown,
+     meaning: "alignment word after the template block (memo note 12), never written: data holds a file-level leftover (0 in the first output file .7b1 of each production job, one constant 0xF0-0xF8 in the job's later files, arbitrary in ~7%); MC arbitrary per event",
+     evidence: "data: vs leave-one-out file mean r = 0.92 (0 in the .7b1 file of each production job, one 0xF0-0xF8 constant in its later files, arbitrary in about 7%), equal to the previous record in 0.91 of adjacent pairs (random 0.18); MC: 51,584 distinct values, same-label records agree no more often than random pairs (0.13); the 30 B template block +40..+69 leaves exactly this I*2 before the 4-byte boundary at +72"}
+expectations:
+  # Always-zero regions
+  - {id: zero_00_31, kind: relation,
+     expr: "(f.zero_00 == 0) & (f.zero_04 == 0) & (f.zero_08 == 0) & (f.zero_12 == 0) & (f.zero_16 == 0) & (f.zero_20 == 0) & (f.zero_24 == 0) & (f.zero_28 == 0)", min_pass: 1.0}
+  - {id: thrust_slot_44_55_zero, kind: relation, expr: "(f.zero_44 == 0) & (f.zero_48 == 0) & (f.zero_52 == 0)", min_pass: 1.0}
+  - {id: kalstat_wicstat_slots_zero, kind: relation, expr: "(f.zero_60 == 0) & (f.zero_64 == 0)", min_pass: 1.0}
+  # +32/+36: fixed values whenever there are 1 to 63 charged tracks (full working files: 64+ tracks give 0, 0)
+  - {id: track_words_fixed, kind: relation, min_pass: 1.0,
+     expr: "(ctx.n_phchrg == 0) | (ctx.n_phchrg > 63) | ((f.word_32 == 0) & (f.word_36 == 12))"}
+  - {id: track_words_zero_above_63_tracks, kind: relation, min_pass: 1.0,
+     expr: "(ctx.n_phchrg <= 63) | ((f.word_32 == 0) & (f.word_36 == 0))"}
+  - {id: word_36_12_iff_1_to_63_tracks, kind: equals, left: "f.word_36 == 12",
+     right: "(ctx.n_phchrg >= 1) & (ctx.n_phchrg <= 63)", tol: 0, min_pass: 0.999}
+  - {id: word_36_vs_tracks, kind: correlation, x: "f.word_36 == 12",
+     y: "(ctx.n_phchrg >= 1) & (ctx.n_phchrg <= 63)", min_abs_r: 0.99}
+  # EVTCLASS: unused bits, MC content
+  - {id: evtclass_unused_bits_zero, kind: relation, expr: "(f.evtclass.to_numpy() & 0xc4513ebf) == 0", min_pass: 1.0}
+  - {id: mc_physics_bits_empty, kind: relation, expr: "(f.kind != 'mc').to_numpy() | ((f.evtclass.to_numpy() & 0xffbf) == 0)", min_pass: 1.0}
+  - {id: mc_bit18_always, kind: relation, expr: "(f.kind != 'mc').to_numpy() | (((f.evtclass.to_numpy() >> 18) & 1) == 1)", min_pass: 1.0}
+  # EVTCLASS: Pass-2 classes require their Pass-1 class (template rule), and the partners are not trivially set
+  - {id: evtclass_pass2_implies_pass1, kind: relation, min_pass: 1.0,
+     expr: "(e := f.evtclass.to_numpy(), (((e >> 27) & 1) <= ((e >> 23) & 1)) & (((e >> 29) & 1) <= ((e >> 25) & 1)) & (((e >> 28) & 1) <= ((e >> 24) & 1)) & (((e >> 14) & 1) <= ((e >> 23) & 1)))[-1]"}
+  - {id: evtclass_pass1_partners_not_trivial, kind: relation,
+     expr: "(e := f.evtclass.to_numpy(), d := (f.kind == 'data').to_numpy(), np.full(f.row.size, (np.mean(((e >> 23) & 1)[d & (((e >> 27) & 1) == 0)]) < 0.6) & (np.mean(((e >> 25) & 1)[d & (((e >> 29) & 1) == 0)]) < 0.6) & (np.mean(((e >> 24) & 1)[d & (((e >> 28) & 1) == 0)]) < 0.2)))[-1]"}
+  # EVTCLASS vs physics (data): hadronic selection n_phchrg >= 7 and PHPSUM sum|p| >= 30 GeV
+  - {id: bit15_hadronic, kind: correlation, min_abs_r: 0.85,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 15) & 1, np.nan)",
+     y: "(ctx.n_phchrg.to_numpy() >= 7) & (np.array([np.sqrt(np.square(np.asarray(x, np.float64)) + np.square(np.asarray(y, np.float64)) + np.square(np.asarray(z, np.float64))).sum() for x, y, z in np.stack([record_list('phpsum_px'), record_list('phpsum_py'), record_list('phpsum_pz')], axis=1)]) >= 30)"}
+  - {id: bit14_hadronic, kind: correlation, min_abs_r: 0.85,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 14) & 1, np.nan)",
+     y: "(ctx.n_phchrg.to_numpy() >= 7) & (np.array([np.sqrt(np.square(np.asarray(x, np.float64)) + np.square(np.asarray(y, np.float64)) + np.square(np.asarray(z, np.float64))).sum() for x, y, z in np.stack([record_list('phpsum_px'), record_list('phpsum_py'), record_list('phpsum_pz')], axis=1)]) >= 30)"}
+  - {id: bit27_hadronic, kind: correlation, min_abs_r: 0.85,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 27) & 1, np.nan)",
+     y: "(ctx.n_phchrg.to_numpy() >= 7) & (np.array([np.sqrt(np.square(np.asarray(x, np.float64)) + np.square(np.asarray(y, np.float64)) + np.square(np.asarray(z, np.float64))).sum() for x, y, z in np.stack([record_list('phpsum_px'), record_list('phpsum_py'), record_list('phpsum_pz')], axis=1)]) >= 30)"}
+  - {id: bit14_calorimetric_hadronic, kind: correlation, min_abs_r: 0.9,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 14) & 1, np.nan)",
+     y: "(ctx.n_phchrg.to_numpy() >= 7) & (np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]) >= 20)"}
+  - {id: hadronic_bits_rare_in_low_multiplicity, kind: relation,
+     expr: "np.full(f.row.size, np.mean((((f.evtclass.to_numpy() >> 14) | (f.evtclass.to_numpy() >> 15) | (f.evtclass.to_numpy() >> 27)) & 1)[(f.kind == 'data').to_numpy() & (ctx.n_phchrg.to_numpy() >= 2) & (ctx.n_phchrg.to_numpy() <= 6)]) < 0.15)"}
+  - {id: bit8_ee, kind: correlation, min_abs_r: 0.75,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 8) & 1, np.nan)",
+     y: "(ctx.n_phchrg.to_numpy() <= 3) & (np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]) >= 35)"}
+  - {id: bit8_em_deposits, kind: correlation, min_abs_r: 0.7,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 8) & 1, np.nan)",
+     y: "(np.array([np.sum(np.stack(el)[:, 2:4]) / np.sum(np.stack(el)) if np.size(el) and np.sum(np.stack(el)) > 0 else 0.0 for el in record_list('phklus_elayer')]) > 0.9) & (np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]) > 35)"}
+  - {id: bit28_two_tracks_from_the_beam, kind: relation, min_pass: 0.999,
+     expr: "(ip := np.array([np.sum((np.where(a[:, 1] != 0, 1 / np.where(a[:, 1] != 0, np.abs(a[:, 1]), 1), 0) * np.sqrt(1 + a[:, 2] ** 2) > 1) & (np.hypot(a[:, 3] - x0, a[:, 4] - y0) < 0.2)) for h, x0, y0 in np.stack([record_list('phchrg_hlxpar'), ctx.phbm_pos_x.to_numpy(), ctx.phbm_pos_y.to_numpy()], axis=1) for a in [np.array([np.asarray(v, np.float64) for v in h]).reshape(-1, 6)]]), (f.kind != 'data').to_numpy() | (((f.evtclass.to_numpy() >> 28) & 1) == 0) | (ip >= 2))[-1]"}
+  - {id: bit28_within_bit24_vs_tracks_from_the_beam, kind: correlation, min_abs_r: 0.7,
+     x: "np.where((f.kind == 'data').to_numpy() & (((f.evtclass.to_numpy() >> 24) & 1) == 1), (f.evtclass.to_numpy() >> 28) & 1, np.nan)",
+     y: "np.array([np.sum((np.where(a[:, 1] != 0, 1 / np.where(a[:, 1] != 0, np.abs(a[:, 1]), 1), 0) * np.sqrt(1 + a[:, 2] ** 2) > 1) & (np.hypot(a[:, 3] - x0, a[:, 4] - y0) < 0.2)) for h, x0, y0 in np.stack([record_list('phchrg_hlxpar'), ctx.phbm_pos_x.to_numpy(), ctx.phbm_pos_y.to_numpy()], axis=1) for a in [np.array([np.asarray(v, np.float64) for v in h]).reshape(-1, 6)]]) >= 2"}
+  - {id: bit28_mumu, kind: correlation, min_abs_r: 0.6,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 28) & 1, np.nan)",
+     y: "(ctx.n_phchrg.to_numpy() >= 2) & (ctx.n_phchrg.to_numpy() <= 3) & (np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]) <= 15) & (np.array([np.sqrt(np.square(np.asarray(x, np.float64)) + np.square(np.asarray(y, np.float64)) + np.square(np.asarray(z, np.float64))).sum() for x, y, z in np.stack([record_list('phpsum_px'), record_list('phpsum_py'), record_list('phpsum_pz')], axis=1)]) >= 50)"}
+  - {id: bit23_calorimeter_energy, kind: correlation, min_abs_r: 0.7,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 23) & 1, np.nan)",
+     y: "np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]) >= 20"}
+  - {id: mc_bit23_calorimeter_energy, kind: correlation, min_abs_r: 0.6,
+     x: "np.where((f.kind == 'mc').to_numpy(), (f.evtclass.to_numpy() >> 23) & 1, np.nan)",
+     y: "np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]) > 15"}
+  - {id: bit25_track_above_1gev, kind: correlation, min_abs_r: 0.75,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 25) & 1, np.nan)",
+     y: "np.array([np.max(np.sqrt(np.square(np.asarray(px, np.float64)) + np.square(np.asarray(py, np.float64)) + np.square(np.asarray(pz, np.float64)))[np.asarray(q, np.float64) != 0], initial=0.0) for px, py, pz, q in np.stack([record_list('phpsum_px'), record_list('phpsum_py'), record_list('phpsum_pz'), record_list('phpsum_charge')], axis=1)]) > 1.0"}
+  - {id: bit29_track_plus_cluster_energy, kind: relation, min_pass: 0.999,
+     expr: "(c := np.array([np.sum(np.sqrt(np.square(np.asarray(px, np.float64)) + np.square(np.asarray(py, np.float64)) + np.square(np.asarray(pz, np.float64)))[np.asarray(q, np.float64) != 0]) for px, py, pz, q in np.stack([record_list('phpsum_px'), record_list('phpsum_py'), record_list('phpsum_pz'), record_list('phpsum_charge')], axis=1)]) + np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]), (f.kind != 'data').to_numpy() | (((f.evtclass.to_numpy() >> 29) & 1) == 0) | (c > 10))[-1]"}
+  - {id: bit21_two_tracks_one_above_075, kind: relation,
+     expr: "(d := (f.kind == 'data').to_numpy(), s := ((f.evtclass.to_numpy() >> 21) & 1) == 1, pm := np.array([np.max(np.sqrt(np.square(np.asarray(px, np.float64)) + np.square(np.asarray(py, np.float64)) + np.square(np.asarray(pz, np.float64)))[np.asarray(q, np.float64) != 0], initial=0.0) for px, py, pz, q in np.stack([record_list('phpsum_px'), record_list('phpsum_py'), record_list('phpsum_pz'), record_list('phpsum_charge')], axis=1)]), c := (ctx.n_phchrg.to_numpy() >= 2) & (pm > 0.75), np.full(f.row.size, (np.mean(c[d & s]) > 0.95) & (np.mean(c[d & ~s]) < 0.85)))[-1]"}
+  - {id: bit25_two_tracks, kind: correlation, min_abs_r: 0.7,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 25) & 1, np.nan)",
+     y: "ctx.n_phchrg.to_numpy() >= 2"}
+  - {id: bit6_energy_cone, kind: correlation, min_abs_r: 0.6,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 6) & 1, np.nan)",
+     y: "np.array([np.sum(e[np.abs(v @ v[np.argmax(e)]) > np.cos(np.radians(10))]) / np.sum(e) if np.size(e) and np.sum(e) > 0 else np.nan for e0, c0, p0 in np.stack([record_list('phklus_eraw'), record_list('phklus_cth'), record_list('phklus_phi')], axis=1) for e, c, p in [(np.asarray(e0, np.float64), np.asarray(c0, np.float64), np.asarray(p0, np.float64))] for v in [np.stack([np.sqrt(np.clip(1 - c * c, 0, 1)) * np.cos(p), np.sqrt(np.clip(1 - c * c, 0, 1)) * np.sin(p), c], 1)]])"}
+  - {id: bit6_thrust, kind: correlation, min_abs_r: 0.4,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 6) & 1, np.nan)",
+     y: "ctx.thrust.to_numpy()"}
+  - {id: calibration_bits_quiet_events, kind: relation,
+     expr: "(d := (f.kind == 'data').to_numpy(), e := f.evtclass.to_numpy(), n0 := ctx.n_phchrg.to_numpy() == 0, q := np.array([np.sum(np.asarray(v, np.float64)) for v in record_list('phklus_eraw')]) < 10, np.full(f.row.size, (np.mean(n0[d & (((e >> 17) & 1) == 1)]) > 2.5 * np.mean(n0[d])) & (np.mean(q[d & (((e >> 18) & 1) == 1)]) > 2.5 * np.mean(q[d]))))[-1]"}
+  # EVTCLASS vs the independent IEVENTH trigger word (data). Full working files: bit 8 has 27 and bit 19 has 3
+  # exceptions in 623,903 data records, MC bit 23 has 21 in 231,030 MC records; the others are exact.
+  - {id: bit8_needs_trigger_2_and_6, kind: relation, min_pass: 0.999,
+     expr: "(f.kind != 'data').to_numpy() | (((f.evtclass.to_numpy() >> 8) & 1) == 0) | ((((ctx.trigger.to_numpy() >> 2) & 1) == 1) & (((ctx.trigger.to_numpy() >> 6) & 1) == 1))"}
+  - {id: bits14_23_27_need_trigger_2, kind: relation, min_pass: 1.0,
+     expr: "(f.kind != 'data').to_numpy() | ((f.evtclass.to_numpy() & ((1 << 14) | (1 << 23) | (1 << 27))) == 0) | (((ctx.trigger.to_numpy() >> 2) & 1) == 1)"}
+  - {id: bit17_needs_trigger_3, kind: relation, min_pass: 1.0,
+     expr: "(f.kind != 'data').to_numpy() | (((f.evtclass.to_numpy() >> 17) & 1) == 0) | (((ctx.trigger.to_numpy() >> 3) & 1) == 1)"}
+  - {id: bit18_vs_trigger_0, kind: correlation, min_abs_r: 0.9,
+     x: "np.where((f.kind == 'data').to_numpy(), (f.evtclass.to_numpy() >> 18) & 1, np.nan)",
+     y: "ctx.trigger.to_numpy() & 1"}
+  - {id: mc_random_trigger_bit, kind: relation,
+     expr: "(m := (f.kind == 'mc').to_numpy(), t0 := (ctx.trigger.to_numpy() & 1) == 1, np.full(f.row.size, (np.mean(t0[m]) > 0.98) & (np.mean(t0[~m]) < 0.01)))[-1]"}
+  - {id: bit19_equals_trigger_25, kind: relation, min_pass: 0.999,
+     expr: "(f.kind != 'data').to_numpy() | (((f.evtclass.to_numpy() >> 19) & 1) == ((ctx.trigger.to_numpy() >> 25) & 1))"}
+  - {id: bit21_only_trigger_4, kind: relation, min_pass: 1.0,
+     expr: "(f.kind != 'data').to_numpy() | (((f.evtclass.to_numpy() >> 21) & 1) == 0) | ((ctx.trigger.to_numpy() & 0xff) == 0x10)"}
+  - {id: mc_bit23_needs_mc_trigger_18, kind: relation, min_pass: 0.999,
+     expr: "(f.kind != 'mc').to_numpy() | (((f.evtclass.to_numpy() >> 23) & 1) == 0) | (((ctx.trigger.to_numpy() >> 18) & 1) == 1)"}
+  # VXDSTAT (+56) and CDCSTAT (+58): MC only
+  - {id: vxdstat_cdcstat_zero_in_data, kind: relation, min_pass: 1.0,
+     expr: "(f.kind != 'data').to_numpy() | ((f.vxdstat == 0) & (f.cdcstat == 0)).to_numpy()"}
+  - {id: vxdstat_run_level, kind: correlation, min_abs_r: 0.8,
+     x: "np.where((f.kind == 'mc').to_numpy(), f.vxdstat.to_numpy() != 0, np.nan)",
+     y: "(g := np.unique((f.file + ':' + f.run.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := (f.vxdstat.to_numpy() != 0).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan))[-1]"}
+  - {id: vxdstat_vs_tracks_without_vxd_hits, kind: correlation, min_abs_r: 0.15,
+     x: "np.where((f.kind == 'mc').to_numpy(), f.vxdstat.to_numpy() != 0, np.nan)",
+     y: "np.array([np.mean(np.asarray(v) == 0) if np.size(v) else np.nan for v in record_list('phchrg_nhitv')])"}
+  - {id: vxdstat_vs_run_tracks_without_vxd_hits, kind: correlation, min_abs_r: 0.45,
+     x: "np.where((f.kind == 'mc').to_numpy(), f.vxdstat.to_numpy() != 0, np.nan)",
+     y: "(g := np.unique((f.file + ':' + f.run.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), q := np.array([np.mean(np.asarray(v) == 0) if np.size(v) else np.nan for v in record_list('phchrg_nhitv')]), ok := np.isfinite(q), qz := np.where(ok, q, 0.0), s := np.bincount(g, weights=qz), n := np.bincount(g, weights=ok.astype(np.float64)), np.where(n[g] - ok > 0, (s[g] - qz) / np.maximum(n[g] - ok, 1), np.nan))[-1]"}
+  - {id: vxdstat_bit11_south_phi_0_45_without_vxd_hits, kind: correlation, min_abs_r: 0.3,
+     x: "np.where((f.kind == 'mc').to_numpy(), (f.vxdstat.to_numpy() >> 11) & 1, np.nan)",
+     y: "np.array([np.mean(nv[sel] == 0) if np.any(sel) else np.nan for h0, nv0 in np.stack([record_list('phchrg_hlxpar'), record_list('phchrg_nhitv')], axis=1) for nv in [np.asarray(nv0)] for hp in [np.array([np.asarray(t, np.float64)[[0, 2]] for t in h0]).reshape(-1, 2)] for sel in [(np.mod(hp[:, 0], 2 * np.pi) < np.pi / 4) & (hp[:, 1] < 0)]])"}
+  - {id: vxdstat_2020_phi_270_315_without_vxd_hits, kind: correlation, min_abs_r: 0.3,
+     x: "np.where((f.kind == 'mc').to_numpy(), np.isin(f.vxdstat.to_numpy(), [0x2020, 0x2070]), np.nan)",
+     y: "np.array([np.mean(nv[sel] == 0) if np.any(sel) else np.nan for h0, nv0 in np.stack([record_list('phchrg_hlxpar'), record_list('phchrg_nhitv')], axis=1) for nv in [np.asarray(nv0)] for hp in [np.array([np.asarray(t, np.float64)[[0, 2]] for t in h0]).reshape(-1, 2)] for sel in [(np.mod(hp[:, 0], 2 * np.pi) >= 1.5 * np.pi) & (np.mod(hp[:, 0], 2 * np.pi) < 1.75 * np.pi)]])"}
+  # A flagged sector loses its hits in all three VXD layers (PHCHRG vxdhit, one nibble per layer), and the
+  # south phi 90-135 deg sector is dead in runs 35102-35462 although vxdstat is 0 there (vxdstat is not a dead-sector list)
+  - {id: vxdstat_2020_sector_dead_in_all_layers, kind: relation,
+     expr: "(m := (f.kind == 'mc').to_numpy() & np.isin(f.vxdstat.to_numpy(), [0x2020, 0x2021, 0x2030, 0x2070]), H := np.concatenate([np.array([np.asarray(t, np.float64) for t in h]).reshape(-1, 6) for h in record_list('phchrg_hlxpar')[m]] + [np.zeros((0, 6))]), V := np.concatenate([np.asarray(v, np.int64).ravel() for v in record_list('phchrg_vxdhit')[m]] + [np.zeros(0, np.int64)]), ph := np.degrees(np.mod(H[:, 0], 2 * np.pi)), sth := H[:, 2] < 0, cth := H[:, 2] / np.sqrt(1 + H[:, 2] ** 2), pt := np.where(H[:, 1] != 0, 1 / np.where(H[:, 1] != 0, np.abs(H[:, 1]), 1), 0), ok := (pt * np.sqrt(1 + H[:, 2] ** 2) > 0.5) & (np.abs(cth) < 0.7), cell := ok & (ph >= 270) & (ph < 315), out := ok & ~((ph >= -10 + 270) & (ph < 10 + 315)), L := ((V[:, None] >> (4 * np.arange(3))) & 0xf) != 0, np.full(f.row.size, (cell.sum() > 100) & np.all(L[cell].mean(0) < 0.1) & np.all(L[out].mean(0) > 0.6)))[-1]"}
+  - {id: vxdstat_0800_sector_dead_in_all_layers, kind: relation,
+     expr: "(m := (f.kind == 'mc').to_numpy() & np.isin(f.vxdstat.to_numpy(), [0x0800, 0x0a00, 0x0c00]), H := np.concatenate([np.array([np.asarray(t, np.float64) for t in h]).reshape(-1, 6) for h in record_list('phchrg_hlxpar')[m]] + [np.zeros((0, 6))]), V := np.concatenate([np.asarray(v, np.int64).ravel() for v in record_list('phchrg_vxdhit')[m]] + [np.zeros(0, np.int64)]), ph := np.degrees(np.mod(H[:, 0], 2 * np.pi)), sth := H[:, 2] < 0, cth := H[:, 2] / np.sqrt(1 + H[:, 2] ** 2), pt := np.where(H[:, 1] != 0, 1 / np.where(H[:, 1] != 0, np.abs(H[:, 1]), 1), 0), ok := (pt * np.sqrt(1 + H[:, 2] ** 2) > 0.5) & (np.abs(cth) < 0.7), cell := ok & sth & (ph >= 0) & (ph < 45), out := ok & ~(sth & (ph >= -10 + 0) & (ph < 10 + 45)), L := ((V[:, None] >> (4 * np.arange(3))) & 0xf) != 0, np.full(f.row.size, (cell.sum() > 100) & np.all(L[cell].mean(0) < 0.1) & np.all(L[out].mean(0) > 0.6)))[-1]"}
+  - {id: vxd_south_90_135_dead_while_vxdstat_0, kind: relation,
+     expr: "(m0 := (f.kind == 'mc').to_numpy() & (f.vxdstat.to_numpy() == 0), late := m0 & (f.run.to_numpy() >= 35102) & (f.run.to_numpy() <= 35462), early := m0 & (f.run.to_numpy() < 35000), Hl := np.concatenate([np.array([np.asarray(t, np.float64) for t in h]).reshape(-1, 6) for h in record_list('phchrg_hlxpar')[late]] + [np.zeros((0, 6))]), Vl := np.concatenate([np.asarray(v, np.int64).ravel() for v in record_list('phchrg_nhitv')[late]] + [np.zeros(0, np.int64)]), He := np.concatenate([np.array([np.asarray(t, np.float64) for t in h]).reshape(-1, 6) for h in record_list('phchrg_hlxpar')[early]] + [np.zeros((0, 6))]), Ve := np.concatenate([np.asarray(v, np.int64).ravel() for v in record_list('phchrg_nhitv')[early]] + [np.zeros(0, np.int64)]), cl := (Hl[:, 2] < 0) & (np.degrees(np.mod(Hl[:, 0], 2 * np.pi)) >= 90) & (np.degrees(np.mod(Hl[:, 0], 2 * np.pi)) < 135) & (np.abs(Hl[:, 2]) < 1), ce := (He[:, 2] < 0) & (np.degrees(np.mod(He[:, 0], 2 * np.pi)) >= 90) & (np.degrees(np.mod(He[:, 0], 2 * np.pi)) < 135) & (np.abs(He[:, 2]) < 1), np.full(f.row.size, (cl.sum() > 100) & (np.mean(Vl[cl] > 0) < 0.15) & (np.mean(Ve[ce] > 0) > 0.6)))[-1]"}
+  - {id: cdcstat_superlayers_off_vs_no_tracks, kind: correlation, min_abs_r: 0.9,
+     x: "np.where((f.kind == 'mc').to_numpy(), np.sum((f.cdcstat.to_numpy()[:, None] >> np.arange(10)) & 1, axis=1), np.nan)",
+     y: "ctx.n_phchrg.to_numpy() == 0"}
+  # Full working files: 9+ superlayer bits never come with tracks; 8 bits (0x3fc, 0xff) do in 24 MC records
+  - {id: cdcstat_nine_off_means_no_tracks, kind: relation, min_pass: 1.0,
+     expr: "(f.kind != 'mc').to_numpy() | (np.sum((f.cdcstat.to_numpy()[:, None] >> np.arange(10)) & 1, axis=1) < 9) | (ctx.n_phchrg.to_numpy() == 0)"}
+  - {id: cdcstat_no_tracks_means_seven_off, kind: relation, min_pass: 0.999,
+     expr: "(f.kind != 'mc').to_numpy() | (ctx.n_phchrg.to_numpy() > 0) | (np.sum((f.cdcstat.to_numpy()[:, None] >> np.arange(10)) & 1, axis=1) >= 7)"}
+  - {id: cdcstat_bits_10_14_rare, kind: relation, min_pass: 0.999, expr: "(f.cdcstat.to_numpy() & 0x7c00) == 0"}
+  # MC records reuse the (run, event) label of a 1996 data random-trigger event. The detector status words follow the label;
+  # the simulated physics does not.
+  - {id: mc_status_follows_label, kind: relation, min_pass: 1.0,
+     expr: "(f.kind != 'mc').to_numpy() | (f.assign(lab=f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str'), sl=f.cdcstat.to_numpy() & 0x3ff).groupby('lab')[['sl', 'vxdstat', 'crdstat']].transform('nunique').max(axis=1).to_numpy() == 1)"}
+  - {id: cdcstat_vs_same_label_records, kind: correlation, min_abs_r: 0.9,
+     x: "np.where((f.kind == 'mc').to_numpy(), np.sum((f.cdcstat.to_numpy()[:, None] >> np.arange(10)) & 1, axis=1), np.nan)",
+     y: "(g := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := np.sum((f.cdcstat.to_numpy()[:, None] >> np.arange(10)) & 1, axis=1).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan))[-1]"}
+  - {id: vxdstat_vs_same_label_records, kind: correlation, min_abs_r: 0.9,
+     x: "np.where((f.kind == 'mc').to_numpy(), f.vxdstat.to_numpy() != 0, np.nan)",
+     y: "(g := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := (f.vxdstat.to_numpy() != 0).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan))[-1]"}
+  - {id: mc_same_label_records_are_different_events, kind: relation,
+     expr: "(m := (f.kind == 'mc').to_numpy(), g := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := ctx.n_phchrg.to_numpy().astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), loo := np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan), k := m & np.isfinite(loo), np.full(f.row.size, (k.sum() > 1000) & (np.abs(np.corrcoef(b[k], loo[k])[0, 1]) < 0.2)))[-1]"}
+  - {id: mc_cdc_veto_does_not_follow_label, kind: relation,
+     expr: "(m := (f.kind == 'mc').to_numpy(), g := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := ((f.cdcstat.to_numpy() >> 15) & 1).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), loo := np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan), k := m & np.isfinite(loo) & (b == 1), np.full(f.row.size, (k.sum() >= 5) & (np.sum(loo[k]) / np.maximum(k.sum(), 1) < 0.2)))[-1]"}
+  # The label is an overlaid random-trigger event. Same-label MC records share its calorimeter clusters exactly,
+  # and their tracks without an MC-truth link (imc == 0) follow the label
+  - {id: mc_same_label_records_share_clusters, kind: correlation, min_abs_r: 0.9,
+     x: "(N := f.row.size, m := (f.kind == 'mc').to_numpy(), lab := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), fil := np.unique(f.file.to_numpy(), return_inverse=True)[1].ravel(), o := np.lexsort((np.arange(N), lab)), ls := lab[o], pn := np.where(np.r_[ls[1:] == ls[:-1], False], np.r_[o[1:], -1], np.where(np.r_[False, ls[1:] == ls[:-1]], np.r_[-1, o[:-1]], -1)), pl := pn[np.argsort(o)], a1 := np.r_[np.arange(1, N), 0], q := np.where((fil[a1] == fil) & (lab[a1] != lab) & m[a1], a1, -1), p := np.where(pl >= 0, pl, q), np.where(m & (p >= 0), (pl >= 0).astype(np.float64), np.nan))[-1]",
+     y: "(N := f.row.size, m := (f.kind == 'mc').to_numpy(), lab := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), fil := np.unique(f.file.to_numpy(), return_inverse=True)[1].ravel(), o := np.lexsort((np.arange(N), lab)), ls := lab[o], pn := np.where(np.r_[ls[1:] == ls[:-1], False], np.r_[o[1:], -1], np.where(np.r_[False, ls[1:] == ls[:-1]], np.r_[-1, o[:-1]], -1)), pl := pn[np.argsort(o)], a1 := np.r_[np.arange(1, N), 0], q := np.where((fil[a1] == fil) & (lab[a1] != lab) & m[a1], a1, -1), p := np.where(pl >= 0, pl, q), er := record_list('phklus_eraw'), sz := np.array([np.size(v) for v in er]), ent := np.repeat(np.arange(N), sz), E := np.concatenate([np.asarray(v, np.float64).ravel() for v in er] + [np.zeros(0)]), C := np.concatenate([np.asarray(v, np.float64).ravel() for v in record_list('phklus_cth')] + [np.zeros(0)]), P := np.concatenate([np.asarray(v, np.float64).ravel() for v in record_list('phklus_phi')] + [np.zeros(0)]), cid := np.unique(np.stack([E, C, P], 1), axis=0, return_inverse=True)[1].ravel().astype(np.int64), pe := p[ent], hit := (pe >= 0) & np.isin(cid * N + np.maximum(pe, 0), cid * N + ent), np.where(m & (p >= 0), (np.bincount(ent[hit], minlength=N) >= 1).astype(np.float64), np.nan))[-1]"}
+  - {id: mc_same_label_records_share_many_clusters, kind: relation,
+     expr: "(N := f.row.size, m := (f.kind == 'mc').to_numpy(), lab := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), fil := np.unique(f.file.to_numpy(), return_inverse=True)[1].ravel(), o := np.lexsort((np.arange(N), lab)), ls := lab[o], pn := np.where(np.r_[ls[1:] == ls[:-1], False], np.r_[o[1:], -1], np.where(np.r_[False, ls[1:] == ls[:-1]], np.r_[-1, o[:-1]], -1)), pl := pn[np.argsort(o)], a1 := np.r_[np.arange(1, N), 0], q := np.where((fil[a1] == fil) & (lab[a1] != lab) & m[a1], a1, -1), p := np.where(pl >= 0, pl, q), er := record_list('phklus_eraw'), sz := np.array([np.size(v) for v in er]), ent := np.repeat(np.arange(N), sz), E := np.concatenate([np.asarray(v, np.float64).ravel() for v in er] + [np.zeros(0)]), C := np.concatenate([np.asarray(v, np.float64).ravel() for v in record_list('phklus_cth')] + [np.zeros(0)]), P := np.concatenate([np.asarray(v, np.float64).ravel() for v in record_list('phklus_phi')] + [np.zeros(0)]), cid := np.unique(np.stack([E, C, P], 1), axis=0, return_inverse=True)[1].ravel().astype(np.int64), pe := p[ent], hit := (pe >= 0) & np.isin(cid * N + np.maximum(pe, 0), cid * N + ent), c := np.bincount(ent[hit], minlength=N), np.full(N, (np.median(c[m & (pl >= 0)]) >= 5) & (np.mean(c[m & (pl < 0) & (q >= 0)] >= 1) < 0.05)))[-1]"}
+  - {id: mc_unmatched_tracks_follow_label, kind: correlation, min_abs_r: 0.5,
+     x: "np.where((f.kind == 'mc').to_numpy(), np.array([np.sum((np.asarray(i0) == 0) & (np.where(a[:, 1] != 0, 1 / np.where(a[:, 1] != 0, np.abs(a[:, 1]), 1), 0) * np.sqrt(1 + a[:, 2] ** 2) > 1)) for h, i0 in np.stack([record_list('phchrg_hlxpar'), record_list('phchrg_imc')], axis=1) for a in [np.array([np.asarray(t, np.float64) for t in h]).reshape(-1, 6)]]), np.nan)",
+     y: "(g := np.unique((f.file + ':' + f.run.astype('str') + ':' + f.event.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := np.array([np.sum((np.asarray(i0) == 0) & (np.where(a[:, 1] != 0, 1 / np.where(a[:, 1] != 0, np.abs(a[:, 1]), 1), 0) * np.sqrt(1 + a[:, 2] ** 2) > 1)) for h, i0 in np.stack([record_list('phchrg_hlxpar'), record_list('phchrg_imc')], axis=1) for a in [np.array([np.asarray(t, np.float64) for t in h]).reshape(-1, 6)]]).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan))[-1]"}
+  - {id: cdcstat_vs_missing_track_trigger, kind: correlation, min_abs_r: 0.25,
+     x: "np.where((f.kind == 'mc').to_numpy() & (ctx.n_phchrg.to_numpy() > 0), f.cdcstat.to_numpy() != 0, np.nan)",
+     y: "((ctx.trigger.to_numpy() >> 21) & 1) == 0"}
+  # CRDSTAT (+62)
+  - {id: crdstat_bit8_always, kind: relation, min_pass: 1.0, expr: "((f.crdstat.to_numpy() >> 8) & 1) == 1"}
+  - {id: crdstat_unused_bits_zero, kind: relation, min_pass: 1.0, expr: "(f.crdstat.to_numpy() & 0xc888) == 0"}
+  - {id: crdstat_group_1_5_6_9_10, kind: relation, min_pass: 1.0,
+     expr: "(s := f.crdstat.to_numpy(), (((s >> 1) & 1) == ((s >> 5) & 1)) & (((s >> 1) & 1) == ((s >> 6) & 1)) & (((s >> 1) & 1) == ((s >> 9) & 1)) & (((s >> 1) & 1) == ((s >> 10) & 1)))[-1]"}
+  - {id: crdstat_bit0_with_bit13, kind: correlation, min_abs_r: 0.8,
+     x: "f.crdstat.to_numpy() & 1", y: "(f.crdstat.to_numpy() >> 13) & 1"}
+  - {id: crdstat_bit2_run_level, kind: correlation, min_abs_r: 0.9,
+     x: "(f.crdstat.to_numpy() >> 2) & 1",
+     y: "(g := np.unique((f.file + ':' + f.run.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := ((f.crdstat.to_numpy() >> 2) & 1).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan))[-1]"}
+  - {id: crdstat_bit4_run_level, kind: correlation, min_abs_r: 0.8,
+     x: "(f.crdstat.to_numpy() >> 4) & 1",
+     y: "(g := np.unique((f.file + ':' + f.run.astype('str')).to_numpy(), return_inverse=True)[1].ravel(), b := ((f.crdstat.to_numpy() >> 4) & 1).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan))[-1]"}
+  - {id: crdstat_bit2_mc_copies_data_run, kind: correlation, min_abs_r: 0.95,
+     x: "np.where((f.kind == 'mc').to_numpy(), (f.crdstat.to_numpy() >> 2) & 1, np.nan)",
+     y: "(r := np.unique(f.run.to_numpy(), return_inverse=True)[1].ravel(), d := (f.kind == 'data').to_numpy().astype(np.float64), b := ((f.crdstat.to_numpy() >> 2) & 1).astype(np.float64), s := np.bincount(r, weights=b * d), n := np.bincount(r, weights=d), np.where(n[r] > 0, s[r] / np.maximum(n[r], 1), np.nan))[-1]"}
+  - {id: crdstat_bit4_mc_copies_data_run, kind: correlation, min_abs_r: 0.8,
+     x: "np.where((f.kind == 'mc').to_numpy(), (f.crdstat.to_numpy() >> 4) & 1, np.nan)",
+     y: "(r := np.unique(f.run.to_numpy(), return_inverse=True)[1].ravel(), d := (f.kind == 'data').to_numpy().astype(np.float64), b := ((f.crdstat.to_numpy() >> 4) & 1).astype(np.float64), s := np.bincount(r, weights=b * d), n := np.bincount(r, weights=d), np.where(n[r] > 0, s[r] / np.maximum(n[r], 1), np.nan))[-1]"}
+  - {id: crdstat_bit13_mc_copies_data_run, kind: correlation, min_abs_r: 0.6,
+     x: "np.where((f.kind == 'mc').to_numpy(), (f.crdstat.to_numpy() >> 13) & 1, np.nan)",
+     y: "(r := np.unique(f.run.to_numpy(), return_inverse=True)[1].ravel(), d := (f.kind == 'data').to_numpy().astype(np.float64), b := ((f.crdstat.to_numpy() >> 13) & 1).astype(np.float64), s := np.bincount(r, weights=b * d), n := np.bincount(r, weights=d), np.where(n[r] > 0, s[r] / np.maximum(n[r], 1), np.nan))[-1]"}
+  - {id: crdstat_bit12_many_clusters, kind: correlation, min_abs_r: 0.35,
+     x: "(f.crdstat.to_numpy() >> 12) & 1",
+     y: "np.minimum(ctx.n_phklus.to_numpy(), 300)"}
+  # Template CONDITI1/CONDITI2 slots (+66/+68) and the extra word (+70)
+  - {id: words_66_68_zero_in_mc, kind: relation, min_pass: 1.0,
+     expr: "(f.kind != 'mc').to_numpy() | ((f.word_66 == 0) & (f.word_68 == 0)).to_numpy()"}
+  - {id: words_66_68_zero_together, kind: relation,
+     expr: "(d := (f.kind == 'data').to_numpy(), a := f.word_66.to_numpy() == 0, b := f.word_68.to_numpy() == 0, np.full(f.row.size, (np.mean(a[d & b]) > 0.7) & (np.mean(a[d & ~b]) < 0.1)))[-1]"}
+  - {id: words_66_68_not_sparse_flags, kind: relation,
+     expr: "(d := (f.kind == 'data').to_numpy(), w := f.word_66.to_numpy(), v := f.word_68.to_numpy(), pw := np.sum((w[:, None] >> np.arange(16)) & 1, axis=1), pv := np.sum((v[:, None] >> np.arange(16)) & 1, axis=1), np.full(f.row.size, (np.median(pw[d & (w != 0) & (w != 0xffff)]) >= 4) & (np.median(pv[d & (v != 0) & (v != 0xffff)]) >= 4)))[-1]"}
+  - {id: word_66_unrelated_to_multiplicity, kind: relation,
+     expr: "(d := (f.kind == 'data').to_numpy(), np.full(f.row.size, np.abs(np.corrcoef(f.word_66.to_numpy()[d].astype(np.float64), ctx.n_phchrg.to_numpy()[d].astype(np.float64))[0, 1]) < 0.1))[-1]"}
+  - {id: word_70_file_level_in_data, kind: correlation, min_abs_r: 0.7,
+     x: "np.where((f.kind == 'data').to_numpy(), f.word_70.to_numpy() & 0xff, np.nan)",
+     y: "(g := np.unique(f.file.to_numpy(), return_inverse=True)[1].ravel(), b := (f.word_70.to_numpy() & 0xff).astype(np.float64), s := np.bincount(g, weights=b), n := np.bincount(g), np.where(n[g] > 1, (s[g] - b) / np.maximum(n[g] - 1, 1), np.nan))[-1]"}
+  - {id: word_70_zero_in_first_job_file, kind: relation,
+     expr: "(d := (f.kind == 'data').to_numpy(), first := f.file.str.contains('.7b1.', regex=False).to_numpy(), np.full(f.row.size, (np.mean(f.word_70.to_numpy()[d & first] == 0) > 0.85) & (np.mean((f.word_70.to_numpy()[d & ~first] & 0xfff0) == 0xf0) > 0.75)))[-1]"}

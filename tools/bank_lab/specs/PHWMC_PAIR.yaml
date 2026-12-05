@@ -1,0 +1,133 @@
+# PHWMC pair (MC only): 8 bytes per contribution to one muon-system cluster, after its 20-byte header.
+# Working sample: 4,425 pairs under 3,217 headers in 12,000 MC records; evidence in notes/PHKCHRG_PHWMC.md at tag bank-lab-notes-2026-11.
+# PHWMC scan: 86,043 pairs under 63,052 headers in all non-holdout MC records with PHWMC; every header
+# sums to total_hits with the bytes-2-3 half.
+# Half order: the hit count is the little-endian u16 at bytes 2-3 (the high half of the first word),
+# because the counts of each header sum to the header's total_hits in 100% of the headers; the u16 at
+# bytes 0-1 holds a code in {0, 1, 11} and sums to total_hits in 0.5%.
+# MCPART codes below follow the scheme of the MCPART context, in which the quark codes 501-505 carry
+# the u, d, s, c, b charges and masses; +-9 then is mu-/mu+ (charge -1 for code 9, +1 for code -9).
+# Scan of the reader's MCPART termination point XT for every scanned pair (86,043 pairs): code-0 muons
+# end at the outer WIC (barrel r 450-500 cm in 93%), unlinked hadrons in the LAC (r 178-250 cm), and for
+# hadrons the code-0 hit count rises with the depth at which the particle ends while the code-1 count falls. The MCPART
+# codes follow the JETSET 6.3 numbering: the stored energies give the tau (11, 1.777 GeV) and Lambda (57,
+# 1.1156 GeV) masses, while the reader rebuilds omitted energies from a table in another numbering.
+# Code-11 hits sit in the forward WIC. With the PHPOINT track of the PHWIC bank (PHWMC scan) they are
+# 18-28% of the hits for track |cos theta| 0.6-0.9 and below 2% for |cos theta| < 0.6; the 8,953 banks
+# (14%) with code-11 hits only belong to soft hadron tracks (pi 77%, K 15%, p 8%, mu 0.1%) whose
+# particles end in the LAC.
+bank: PHWMC
+block: PHWMC_PAIR
+kinds: [mc]
+fields:
+  - {name: contribution_code, offset: 0, type: u2, label: confirmed,
+     meaning: "how the hits relate to the MC particle: 0 = hits the particle made itself before its termination point (73% muons in the scan; the rest pi, K, p, e), 1 = hits made after that point by the products of its interaction (never a muon), 11 = hits with no MC particle (mcpart_id = 0), concentrated in the forward WIC (|cos theta| 0.6-0.9) and most likely background hits. It is a property of the hits, not of the particle: one particle can have a code-0 and a code-1 pair in the same bank",
+     evidence: "Values {0, 1, 11} only. Code 11 occurs exactly when mcpart_id = 0, at most once per bank, and (code, mcpart_id) is unique per bank while one particle can carry codes 0 and 1. (code == 0) against a linked muon gives r = 0.72 (holdout 0.716). Muons never have code 1 (0 of 34,053 scanned muon contributions), and the 79 pairs of neutral particles all have code 1. For barrel hadrons with both codes the code-0 hits rise with the termination radius (r = 0.836, null 0.006, holdout 0.838) while the code-1 hits fall (r = -0.35). The code-11 share rises with the polar angle of the bank (r = 0.327, null -0.018, holdout 0.370), from below 2% of the hits at |cos theta| < 0.6 to 18-28% at 0.6-0.9, and the forward excess of data over MC PHWIC rates fits the background reading."}
+  - {name: n_hits, offset: 2, type: u2, label: confirmed,
+     meaning: "number of the cluster's hits attributed to this contribution",
+     evidence: "The high half sums to total_hits in 100% of the headers (3,217 working, 63,052 scanned, 7,952 holdout file, low half 0.5%), which fixes the half order as the code reads it and against the f77d82b message. Muon contributions have more hits (r = 0.578, null 0.015, holdout 0.551), and code-0 muons go from a median of 3 hits below 1.5 GeV to 11-12 above 2 GeV. Code-1 hadron counts rise with momentum (r = 0.337, holdout file 0.364 with a 2000-shuffle null sd of 0.021), and code-0 hadron counts follow the termination depth (r = 0.836)."}
+  - {name: mcpart_id, offset: 4, type: i4, label: confirmed,
+     meaning: "MCPART id of the particle that produced the hits; 0 for code 11",
+     evidence: "Non-zero ids never exceed the record's largest MCPART id, and 86% are in the mini-DST MCPART list (holdout 90%), the rest pointing at particles the mini-DST did not keep. The largest contribution's momentum matches the PHWIC direction (median cos 0.993, null 0.000, holdout 0.993). Linked muons from a pi or K have the opposite code sign to the parent in 701 of 701 (charge conservation). 65% are PHCHRG imc ids against 8.7% at random, 17% are PHKLUS ids and 0.3% lie in 1..n_phchrg, so the values are MCPART ids. A 1-based list-position reading makes 59% of the code-0 links muons, against 80% for the id reading."}
+expectations:
+  - {id: code_values, kind: allowed, field: contribution_code, values: [0, 1, 11]}
+  - {id: code_11_iff_no_particle, kind: relation, expr: "(f.contribution_code == 11) == (f.mcpart_id == 0)"}
+  - id: one_code_11_per_header
+    kind: relation
+    expr: "f.assign(c11=(f.contribution_code == 11)).groupby(['row', 'parent']).c11.transform('sum').to_numpy() <= 1"
+  - {id: n_hits_range, kind: range, field: n_hits, min: 1, max: 64}
+  - id: muons_never_code_1
+    kind: relation
+    expr: "((t := lookup('mcpart_ptype', f.mcpart_id)), (np.abs(t) != 9) | (f.contribution_code.to_numpy() != 1))[-1]"
+  - id: code_1_particles_interacted
+    kind: relation
+    expr: >-
+      ((o := lookup('mcpart_origin', f.mcpart_id)),
+      (f.contribution_code.to_numpy() != 1) | ~np.isfinite(o) | ((np.nan_to_num(o).astype(np.int64) & 96) == 96))[-1]
+  - id: same_particle_with_codes_0_and_1
+    kind: relation
+    expr: >-
+      ((g := f[f.mcpart_id > 0].groupby(['row', 'parent', 'mcpart_id']).contribution_code.nunique()),
+      np.full(f.row.size, np.mean(g.to_numpy() > 1) > 0.05))[-1]
+  - id: linked_muons_from_pi_k_conserve_charge
+    kind: relation
+    expr: >-
+      ((t := lookup('mcpart_ptype', f.mcpart_id)), (pp := lookup('mcpart_ptype', np.nan_to_num(lookup('mcpart_parent_id', f.mcpart_id), nan=-1).astype(np.int64))),
+      (m := (np.abs(t) == 9) & np.isin(np.abs(pp), [17, 18])), np.full(t.size, np.sum(m) > 50) & (~m | (np.sign(t) == -np.sign(pp))))[-1]
+  - id: one_pair_per_particle_and_code
+    kind: relation
+    expr: "f.groupby(['row', 'parent', 'contribution_code', 'mcpart_id']).n_hits.transform('size').to_numpy() == 1"
+  - {id: hits_sum_to_header_total, kind: equals, left: "f.groupby(['row', 'parent']).n_hits.transform('sum')", right: "parent_raw(12, 'i4')"}
+  - id: codes_do_not_sum_to_header_total
+    kind: relation
+    expr: "np.full(f.row.size, np.mean(f.groupby(['row', 'parent']).contribution_code.transform('sum').to_numpy() == parent_raw(12, 'i4')) < 0.05)"
+  - {id: pairs_per_header_is_n_pairs, kind: equals, left: "f.groupby(['row', 'parent']).n_hits.transform('size')", right: "parent_raw(16, 'i4')"}
+  - {id: pairs_per_header_is_word1, kind: equals, left: "f.groupby(['row', 'parent']).n_hits.transform('size')", right: "parent_raw(4, 'i4')"}
+  - id: id_within_mcpart_range
+    kind: relation
+    expr: "(f.mcpart_id >= 0) & (f.mcpart_id <= np.array([np.max(np.asarray(v)) for v in record_list('mcpart_id')]))"
+  - id: nonzero_id_in_mcpart_list
+    kind: relation
+    min_pass: 0.8
+    expr: "(f.mcpart_id == 0) | np.isfinite(lookup('mcpart_charge', f.mcpart_id))"
+  - id: code_0_links_muons
+    kind: correlation
+    min_abs_r: 0.5
+    x: "np.where(f.contribution_code == 11, np.nan, (f.contribution_code == 0).astype(np.float64))"
+    y: "((t := lookup('mcpart_ptype', f.mcpart_id)), np.where(np.isfinite(t), (np.abs(t) == 9).astype(np.float64), np.nan))[-1]"
+  - id: muon_enrichment_over_all_mcpart
+    kind: relation
+    expr: >-
+      ((t := lookup('mcpart_ptype', f.mcpart_id)), (m := (f.contribution_code.to_numpy() == 0) & np.isfinite(t)),
+      (base := np.mean(np.abs(np.concatenate([np.asarray(v) for v in record_list('mcpart_ptype')])) == 9)),
+      np.full(f.row.size, np.mean(np.abs(t[m]) == 9) > 10 * base))[-1]
+  - id: muon_hits_exceed_others
+    kind: correlation
+    min_abs_r: 0.5
+    x: "np.where(f.contribution_code == 11, np.nan, f.n_hits.astype(np.float64))"
+    y: "((t := lookup('mcpart_ptype', f.mcpart_id)), np.where(np.isfinite(t), (np.abs(t) == 9).astype(np.float64), np.nan))[-1]"
+  - id: hadron_hits_rise_with_momentum
+    kind: correlation
+    min_abs_r: 0.3
+    x: "np.where(f.contribution_code == 1, f.n_hits.astype(np.float64), np.nan)"
+    y: "np.sqrt(lookup('mcpart_px', f.mcpart_id) ** 2 + lookup('mcpart_py', f.mcpart_id) ** 2 + lookup('mcpart_pz', f.mcpart_id) ** 2)"
+  - id: ids_are_mcpart_not_phchrg_or_phklus
+    kind: relation
+    expr: >-
+      ((I := f.mcpart_id.to_numpy()), (nz := I > 0), (Nc := ctx.n_phchrg.to_numpy()),
+      (Kl := record_list('phklus_id')), (Mi := record_list('mcpart_id')),
+      (inK := np.array([np.isin(I[i], np.asarray(Kl[i])) for i in np.arange(I.size)])),
+      (inM := np.array([np.isin(I[i], np.asarray(Mi[i])) for i in np.arange(I.size)])),
+      np.full(I.size, (np.mean(inM[nz]) > 0.8) & (np.mean(inK[nz]) < 0.3) & (np.mean((I[nz] >= 1) & (I[nz] <= Nc[nz])) < 0.05)))[-1]
+  - id: linked_ids_are_track_truth
+    kind: relation
+    expr: >-
+      ((I := f.mcpart_id.to_numpy()), (C := record_list('phchrg_imc')), (A := record_list('mcpart_id')),
+      (hit := np.array([np.isin(I[i], np.asarray(C[i])) for i in np.arange(I.size)])),
+      (rnd := np.array([np.isin(np.asarray(A[i])[i % np.asarray(A[i]).size], np.asarray(C[i])) for i in np.arange(I.size)])),
+      np.full(I.size, np.mean(hit[I > 0]) > 4 * np.mean(rnd)))[-1]
+  # --- code-11 hits against the polar angle of the bank (its largest contribution found in MCPART) ---
+  - id: code_11_hits_in_forward_wic
+    kind: correlation
+    min_abs_r: 0.25
+    x: >-
+      ((d := f.assign(h11=np.where(f.contribution_code == 11, f.n_hits, 0))),
+      d.groupby(['row', 'parent']).h11.transform('sum').to_numpy() / d.groupby(['row', 'parent']).n_hits.transform('sum').to_numpy())[-1]
+    y: >-
+      ((px := lookup('mcpart_px', f.mcpart_id)), (py := lookup('mcpart_py', f.mcpart_id)), (pz := lookup('mcpart_pz', f.mcpart_id)),
+      (c := np.abs(pz) / np.sqrt(px ** 2 + py ** 2 + pz ** 2)), (m := np.where(np.isfinite(c), f.n_hits.to_numpy().astype(np.int64), -1)),
+      (d := f.assign(m=m, c=c)), (mx := d.groupby(['row', 'parent']).m.transform('max').to_numpy()),
+      (cb := d.assign(cb=np.where(m == mx, c, np.nan)).groupby(['row', 'parent']).cb.transform('max').to_numpy()),
+      np.where(mx >= 0, cb, np.nan))[-1]
+  - id: forward_code_11_share_exceeds_barrel
+    kind: relation
+    expr: >-
+      ((d := f.assign(h11=np.where(f.contribution_code == 11, f.n_hits, 0))),
+      (s11 := d.groupby(['row', 'parent']).h11.transform('sum').to_numpy() / d.groupby(['row', 'parent']).n_hits.transform('sum').to_numpy()),
+      (px := lookup('mcpart_px', f.mcpart_id)), (py := lookup('mcpart_py', f.mcpart_id)), (pz := lookup('mcpart_pz', f.mcpart_id)),
+      (c := np.abs(pz) / np.sqrt(px ** 2 + py ** 2 + pz ** 2)), (m := np.where(np.isfinite(c), f.n_hits.to_numpy().astype(np.int64), -1)),
+      (e := f.assign(m=m, c=c)), (mx := e.groupby(['row', 'parent']).m.transform('max').to_numpy()),
+      (cb := e.assign(cb=np.where(m == mx, c, np.nan)).groupby(['row', 'parent']).cb.transform('max').to_numpy()),
+      (first := ~f.duplicated(['row', 'parent']).to_numpy()),
+      (fw := first & (mx >= 0) & (cb >= 0.6) & (cb < 0.9)), (br := first & (mx >= 0) & (cb < 0.6)),
+      np.full(f.row.size, (fw.sum() > 100) & (br.sum() > 100) & (np.mean(s11[fw]) > 5 * np.mean(s11[br]))))[-1]

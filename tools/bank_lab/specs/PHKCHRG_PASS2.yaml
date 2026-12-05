@@ -1,0 +1,79 @@
+# PHKCHRG pass-2 entries: one 4-byte word per PHKCHRG relation, after all pass-1 entries.
+# Working sample: 162,605 data + 148,894 MC entries in 31,500 records; evidence in notes/PHKCHRG_PHWMC.md at tag bank-lab-notes-2026-11.
+# The word is (PHKCHRG id << 16) | PHKLUS id. Pass-2 entries are matched to pass-1 entries by the
+# PHKCHRG id; the physics expectations rebuild the joined PHCHRG id from the raw PHKCHRG bytes.
+# Storage order follows the second key (PHKLUS), as the 1995 compressed mini-DST memo describes for
+# two-key tables: entries of one cluster are contiguous, the first group is the first one created
+# and the others follow newest first, and the same holds inside each group (first created, then newest
+# first). Pass-1 shows the same pattern with one entry per track (1, n, n-1, ..., 2).
+# Cross-bank checks outside the sample context (reader PHPOINT, 228,286 relations in 19,304 records):
+# every relation's track has a PHPOINT whose cluster is either this relation's cluster or none, and the
+# relation is the PHPOINT pair exactly when its match_probability is the largest among the relations
+# of its cluster (100%, no ties).
+bank: PHKCHRG
+block: PHKCHRG_PASS2
+kinds: [data, mc]
+fields:
+  - {name: phklus_id, offset: 0, type: u2, label: confirmed,
+     meaning: "id of the LAC cluster (PHKLUS) matched to the track of this relation; one cluster can carry several tracks",
+     evidence: "Always one of the record's non-contiguous PHKLUS ids (100%, values up to 854). It is at most n_phklus in only 48% and equals the 1-based list position in 1.5%, so it is an id, not a position. Joined by the PHKCHRG id, cluster and track cos theta give r = 0.996 (random other cluster 0.003, holdout 0.996) and cos phi r = 0.964 (holdout 0.965). The relation is a reader PHPOINT pair in 78-79% against 1.5% for a random cluster (holdout 77.5-79.6% against 1.5%), and in MC the track's imc is a PHKMC1 contributor of this cluster in 85.5% against 3.2% (holdout 85.9% against 3.3%). The EM1 sub-cluster of this cluster reproduces the pass-1 pulls to 0.9 mrad. Swapped halves give r = -0.02."}
+  - {name: phkchrg_id, offset: 2, type: u2, label: confirmed,
+     meaning: "PHKCHRG id of the relation (1..n_phkchrg), the key shared with pass-1",
+     evidence: "A permutation of 1..n_phkchrg in every record, and each pass-1 id matches exactly one pass-2 word. All 311,499 entries are grouped by cluster, follow the natural order of the PHKLUS key and carry ids that ascend with the PHKLUS id (holdout 61,531 of 61,531). The id join gives r = 0.996 for track against cluster cos theta, while the low half lies in 1..n_phkchrg in only 7.6%."}
+expectations:
+  - {id: cluster_id_exists, kind: relation, expr: "np.isfinite(lookup('phklus_cth', f.phklus_id))"}
+  - {id: own_id_in_range, kind: relation, expr: "(f.phkchrg_id >= 1) & (f.phkchrg_id <= ctx.n_phkchrg)"}
+  - id: own_id_unique_in_record
+    kind: relation
+    expr: "((u := np.unique(f.row.to_numpy() * 65536 + f.phkchrg_id.to_numpy(), return_inverse=True, return_counts=True)), u[2][u[1]] == 1)[-1]"
+  - {id: first_entry_has_id_1, kind: relation, expr: "(f.entry != 0) | (f.phkchrg_id == 1)"}
+  - id: grouped_by_cluster
+    kind: relation
+    expr: >-
+      ((r := f.row.to_numpy()), (k := f.phklus_id.to_numpy().astype(np.int64)),
+      (start := np.r_[True, (np.diff(k) != 0) | (np.diff(r) != 0)]),
+      f.assign(s=start.astype(np.int64)).groupby(['row', 'phklus_id']).s.transform('sum').to_numpy() == 1)[-1]
+  - id: natural_order_of_cluster_key
+    kind: relation
+    expr: >-
+      ((g := f.groupby(['row', 'phklus_id']).phkchrg_id.transform('min').to_numpy().astype(np.int64)),
+      (o := f.phkchrg_id.to_numpy().astype(np.int64)),
+      (key := np.where(g == 1, 0, 100000 - g) * 200000 + np.where(o == g, 0, 100000 - o)),
+      (f.assign(key=key).groupby('row').key.rank(method='first').to_numpy() - 1) == f.entry.to_numpy())[-1]
+  - id: ids_follow_ascending_cluster_id
+    kind: relation
+    expr: >-
+      ((o := np.lexsort((f.phkchrg_id.to_numpy(), f.row.to_numpy()))), (r := f.row.to_numpy()[o]),
+      (k := f.phklus_id.to_numpy()[o].astype(np.int64)), np.r_[True, (np.diff(k) >= 0) | (np.diff(r) != 0)])[-1]
+  - id: clusters_shared_by_tracks
+    kind: relation
+    expr: >-
+      ((u := np.unique(f.row.to_numpy() * 65536 + f.phklus_id.to_numpy(), return_counts=True)),
+      np.full(f.row.size, np.mean(u[1] > 1) > 0.1))[-1]
+  - id: cluster_track_cos_theta
+    kind: correlation
+    min_abs_r: 0.9
+    x: "lookup('phklus_cth', f.phklus_id)"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (T := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 5, 0)[::4]))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.int64)),
+      (H := record_list('phchrg_hlxpar')),
+      (t := np.array([H[i][T[i] - 1][2] for i in np.arange(T.size)], dtype=np.float64)), t / np.sqrt(1 + t * t))[-1]
+  - id: cluster_track_cos_phi
+    kind: correlation
+    min_abs_r: 0.9
+    x: "np.cos(lookup('phklus_phi', f.phklus_id))"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (T := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 5, 0)[::4]))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.int64)),
+      (H := record_list('phchrg_hlxpar')),
+      np.cos(np.array([H[i][T[i] - 1][0] for i in np.arange(T.size)], dtype=np.float64)))[-1]
+  - id: cluster_track_cos_theta_data_only
+    kind: correlation
+    min_abs_r: 0.9
+    x: "np.where(f.kind == 'data', lookup('phklus_cth', f.phklus_id), np.nan)"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (T := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 5, 0)[::4]))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.int64)),
+      (H := record_list('phchrg_hlxpar')),
+      (t := np.array([H[i][T[i] - 1][2] for i in np.arange(T.size)], dtype=np.float64)), t / np.sqrt(1 + t * t))[-1]
