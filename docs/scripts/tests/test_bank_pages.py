@@ -147,6 +147,16 @@ def test_every_bank_has_one_table():
     assert max(evidence.values(), default=1) == 1
 
 
+def test_label_summary_lists_the_lab_banks():
+    lists = [
+        m[2].split()
+        for page in bank_pages.BOOK_DIR.rglob("*.md")
+        for m in bank_pages.LABELS_MARKER.finditer(page.read_text(encoding="utf-8"))
+    ]
+    lab = sorted(name for name, bank in BANKS.items() if bank.from_lab)
+    assert [sorted(names) for names in lists] == [lab]
+
+
 def test_pages_are_up_to_date():
     stale = [
         str(path.relative_to(bank_pages.REPO_DIR))

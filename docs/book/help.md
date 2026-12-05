@@ -40,8 +40,8 @@ its count after the type, as in `int16, one per set mask bit`.
 
 ### Basis {: #basis }
 
-Fields whose layout and meaning were decoded from the data carry a label for the strength
-of the evidence:
+Fields whose layout and meaning were [decoded from the data](decoding/method.md) carry a
+label for the strength of the evidence:
 
 | Label | The data show |
 |---|---|

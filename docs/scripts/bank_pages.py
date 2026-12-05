@@ -12,7 +12,9 @@ In every page under ``docs/book/`` the script fills these markers:
 - ``<!-- generated:bank NAME -->`` ... ``<!-- /generated:bank NAME -->`` with the field
   table of bank NAME, its caption and its caveats;
 - ``<!-- generated:evidence NAME -->`` ... ``<!-- /generated:evidence NAME -->`` with a
-  collapsible box that gives the evidence for each field of a bank decoded in the lab.
+  collapsible box that gives the evidence for each field of a bank decoded in the lab;
+- ``<!-- generated:labels NAME ... -->`` ... ``<!-- /generated:labels -->`` with a table of
+  the fields and bytes of each block of the named lab banks, by label.
 
 It also draws the byte map of every bank with fields into ``docs/book/figures/``.
 
@@ -23,6 +25,7 @@ written, and the exit status is 1 if a page or a figure is out of date.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -74,12 +77,21 @@ BASES: dict[str, tuple[str, str, str]] = {
 LAB_LABELS = ("confirmed", "plausible", "unknown")
 NOT_READ = "not read"
 
+# ---- Record kinds --------------------------------------------------------------------
+# Record kind of a spec's ``kinds`` -> words in the Records column. The kinds are those of
+# tools/bank_lab/bank_lab/config.py (RECORD_KINDS).
+KIND_NAMES = {"data": "data", "mc": "MC"}
+
 # ---- Markers -------------------------------------------------------------------------
 TABLE_MARKER = re.compile(
     r"(<!-- generated:bank (\w+) -->\n)(.*?)(<!-- /generated:bank \2 -->)", re.DOTALL
 )
 EVIDENCE_MARKER = re.compile(
     r"(<!-- generated:evidence (\w+) -->\n)(.*?)(<!-- /generated:evidence \2 -->)",
+    re.DOTALL,
+)
+LABELS_MARKER = re.compile(
+    r"(<!-- generated:labels ([\w ]+?) -->\n)(.*?)(<!-- /generated:labels -->)",
     re.DOTALL,
 )
 # Characters that Markdown would read as markup inside a table cell or a list item.
@@ -155,6 +167,7 @@ class Block:
     repeat: str = ""
     id_word: bool = False
     unread_tail: int = 0  # bytes at the end of the entry that no field holds
+    kinds: tuple[str, ...] = ()  # record kinds of a block decoded in the lab
 
     @property
     def extent(self) -> int:
@@ -175,6 +188,7 @@ class Bank:
         default_factory=dict
     )  # its keys that no field holds
     caption: str = ""
+    title: str = ""  # the name in the label summary, when it differs from the bank name
 
     @property
     def fields(self) -> list[Field]:
@@ -213,13 +227,20 @@ def reader_field(entry: dict[str, Any]) -> Field:
     )
 
 
-def spec_fields(spec_name: str, extras: dict[str, Any], bank_name: str) -> list[Field]:
+def read_spec(spec_name: str) -> dict[str, Any]:
+    return yaml.safe_load((SPEC_DIR / f"{spec_name}.yaml").read_text(encoding="utf-8"))
+
+
+def spec_fields(
+    spec: dict[str, Any], extras: dict[str, Any], bank_name: str
+) -> list[Field]:
     """Fields of a bank-lab spec, with the site's additions from ``extras``."""
-    spec = yaml.safe_load((SPEC_DIR / f"{spec_name}.yaml").read_text(encoding="utf-8"))
     names = {f["name"] for f in spec["fields"]}
     unknown = sorted(set(extras) - names)
     if unknown:
-        raise SystemExit(f"{bank_name}: {spec_name} has no field {', '.join(unknown)}")
+        raise SystemExit(
+            f"{bank_name}: {spec['block']} has no field {', '.join(unknown)}"
+        )
     fields = []
     for entry in spec["fields"]:
         extra = extras.get(entry["name"], {})
@@ -244,9 +265,12 @@ def load_bank(path: Path) -> Bank:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     blocks = []
     for entry in data["blocks"]:
+        kinds: tuple[str, ...] = ()
         if "spec" in entry:
-            fields = spec_fields(entry["spec"], entry.get("fields") or {}, path.stem)
+            spec = read_spec(entry["spec"])
+            fields = spec_fields(spec, entry.get("fields") or {}, path.stem)
             size: int | str = max(f.offset + f.size for f in fields)
+            kinds = tuple(spec["kinds"])
         else:
             fields = [reader_field(f) for f in entry["fields"]]
             size = entry["size"]
@@ -258,6 +282,7 @@ def load_bank(path: Path) -> Bank:
                 repeat=entry.get("repeat", ""),
                 id_word=entry.get("id_word", False),
                 unread_tail=entry.get("unread_tail", 0),
+                kinds=kinds,
             )
         )
     return Bank(
@@ -266,6 +291,7 @@ def load_bank(path: Path) -> Bank:
         reader=data.get("reader"),
         derived=data.get("derived") or {},
         caption=data.get("caption", ""),
+        title=data.get("title", ""),
     )
 
 
@@ -376,14 +402,76 @@ def evidence_box(bank: Bank) -> str:
     return "\n".join(lines) + "\n"
 
 
-def fill_page(text: str, banks: dict[str, Bank], page: Path) -> str:
+def label_counts(block: Block) -> dict[str, tuple[int, int]]:
+    """Number of fields and their bytes in a block, for each lab label."""
+    counts = dict.fromkeys(LAB_LABELS, (0, 0))
+    for item in block.fields:
+        fields, size = counts[item.basis]
+        counts[item.basis] = (fields + 1, size + item.size)
+    return counts
+
+
+def count_text(fields: int, size: int) -> str:
+    return f"{fields} ({size} B)" if fields else "0"
+
+
+def label_table(banks: list[Bank], links: dict[str, str]) -> str:
+    """Fields and bytes of each block of the lab banks, by label, with a total."""
+    columns = ["Block", "Records", "Bytes", *LAB_LABELS]
+    lines = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
+    totals = dict.fromkeys(LAB_LABELS, (0, 0))
+    total_size = 0
+    for bank in banks:
+        for block in bank.blocks:
+            name = f"[{bank.title or bank.name}]({links[bank.name]})"
+            if len(bank.blocks) > 1:
+                name += f" {block.name}"
+            records = " and ".join(KIND_NAMES[kind] for kind in block.kinds)
+            counts = label_counts(block)
+            cells = [name, records, str(block.extent)]
+            cells += [count_text(*counts[label]) for label in LAB_LABELS]
+            lines.append("| " + " | ".join(cells) + " |")
+            total_size += block.extent
+            for label in LAB_LABELS:
+                fields, size = counts[label]
+                totals[label] = (totals[label][0] + fields, totals[label][1] + size)
+    cells = ["All blocks", "", str(total_size)]
+    cells += [count_text(*totals[label]) for label in LAB_LABELS]
+    lines.append("| " + " | ".join(cells) + " |")
+    caption = (
+        "Fields of the blocks decoded from the data, by label. A label column gives the "
+        "number of fields and, in parentheses, their bytes."
+    )
+    return "\n".join(lines) + f"\n\nTable: {caption}\n\n"
+
+
+def fill_page(
+    text: str, banks: dict[str, Bank], page: Path, table_pages: dict[str, Path]
+) -> str:
+    """Fill the markers of one page; `table_pages` gives the page of each field table."""
+
     def lookup(name: str) -> Bank:
         if name not in banks:
             raise SystemExit(f"{page}: no bank {name} in {BANKS_DIR}")
         return banks[name]
 
+    def summary(names: list[str]) -> str:
+        listed = [lookup(name) for name in names]
+        if not all(bank.from_lab and bank.name in table_pages for bank in listed):
+            raise SystemExit(
+                f"{page}: the label summary lists a bank not decoded in the lab"
+            )
+        links = {
+            bank.name: Path(
+                os.path.relpath(table_pages[bank.name], page.parent)
+            ).as_posix()
+            for bank in listed
+        }
+        return label_table(listed, links)
+
     text = TABLE_MARKER.sub(lambda m: m[1] + field_table(lookup(m[2])) + m[4], text)
-    return EVIDENCE_MARKER.sub(lambda m: m[1] + evidence_box(lookup(m[2])) + m[4], text)
+    text = EVIDENCE_MARKER.sub(lambda m: m[1] + evidence_box(lookup(m[2])) + m[4], text)
+    return LABELS_MARKER.sub(lambda m: m[1] + summary(m[2].split()) + m[4], text)
 
 
 # ---- Byte maps -----------------------------------------------------------------------
@@ -522,9 +610,16 @@ def figure_path(name: str) -> Path:
 def outputs(banks: dict[str, Bank]) -> dict[Path, str]:
     """Every file the script writes, with its expected content."""
     expected: dict[Path, str] = {}
-    for page in sorted(BOOK_DIR.rglob("*.md")):
-        text = page.read_text(encoding="utf-8")
-        expected[page] = fill_page(text, banks, page)
+    texts = {
+        page: page.read_text(encoding="utf-8")
+        for page in sorted(BOOK_DIR.rglob("*.md"))
+    }
+    table_pages: dict[str, Path] = {}
+    for page, text in texts.items():
+        for match in TABLE_MARKER.finditer(text):
+            table_pages.setdefault(match[2], page)
+    for page, text in texts.items():
+        expected[page] = fill_page(text, banks, page, table_pages)
     for bank in banks.values():
         if any(block.fields for block in bank.blocks):
             expected[figure_path(bank.name)] = byte_map(bank)
