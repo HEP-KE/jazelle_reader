@@ -70,14 +70,14 @@ helicity are stored in MCBEAM, which the reader does not decode yet.
 ## MCPART charge {: #mcpart-charge }
 
 The charge is stored as a 4-bit code: bits 0 to 2 index the magnitudes 0, 1/3, 2/3, 1, 2,
-3, 4 and 5, and bit 3 set means negative. The reader reads the set bit as positive and
-uses the magnitudes 0, 2/3, 1/3, 1 and 2, followed by three zeros. So every charge has the
-wrong sign, 1/3 and 2/3 are swapped, and charges of 3 and more read as 0. A u quark comes
+3, 4 and 5, and bit 3 set means negative. The reader read the set bit as positive and
+used the magnitudes 0, 2/3, 1/3, 1 and 2, followed by three zeros. So every charge had the
+wrong sign, 1/3 and 2/3 were swapped, and charges of 3 and more read as 0. A u quark came
 out as -1/3 and a pi+ as -1.
 
-*Correction:* negate the charge, and replace a magnitude of 1/3 by 2/3 and of 2/3 by 1/3.
-With the corrected charges, the generated particle matched to a reconstructed track has the
-track's charge in about 98.6% of tracks.
+*Correction:* negate the charge, and replace a magnitude of 1/3 by 2/3 and of 2/3 by 1/3,
+or convert the Jazelle file with a newer version. With the corrected charges, the generated
+particle matched to a reconstructed track has the track's charge in about 98.6% of tracks.
 
 ## MCPART energy of long-lived particles {: #mcpart-energy }
 

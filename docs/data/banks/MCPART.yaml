@@ -35,8 +35,8 @@ blocks:
     source: compress.html (compressed mini-DST memo, 2 Dec 1995)
     doubt: >-
       The memo fixes the content (13-bit ids, 4-bit charge, one E flag) but not the bit positions,
-      which come from the reader. The reader swaps the charges 1/3 and 2/3 and inverts the sign
-      ([known issues](../../guide/known-issues.md#mcpart-charge)).
+      which come from the reader. jazelle 0.4.0 and earlier swap the charges 1/3 and 2/3 and
+      invert the sign ([known issues](../../guide/known-issues.md#mcpart-charge)).
     bits:
     - bits: 0-12
       name: id
