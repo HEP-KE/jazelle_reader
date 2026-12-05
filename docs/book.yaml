@@ -58,6 +58,11 @@ parts:
           - mcpnt.md
           - phkmc1.md
           - phwmc.md
+  - dir: decoding
+    chapters:
+      - method.md
+      - results.md
+      - open-questions.md
   - dir: development
     chapters:
       - building.md

@@ -27,6 +27,10 @@ the dataset paper, Mach. Learn.: Sci. Technol. 7 (2026) 050602
   and the known issues of each version.
 - **The mini-DST format**: the records, the order of the bank families, the encoding of
   numbers, the links between banks, and the MC records with their background overlay.
+- **Banks**: one page per bank family, with a byte map, the table of its fields and, for
+  the banks decoded from the data, the evidence for each field.
+- **Decoding**: how those banks were decoded from the data, the checks behind their
+  labels, and the questions the files leave open.
 - **Development**: building from source, running the tests and adding a bank family.
 
 The help page, linked at the foot of the sidebar, explains the conventions of the field

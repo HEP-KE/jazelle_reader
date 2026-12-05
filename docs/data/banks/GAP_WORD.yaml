@@ -1,5 +1,6 @@
 # Layout, label and meaning: tools/bank_lab/specs/GAP_WORD.yaml. The reader does not read
 # the word.
+title: Gap word
 caption: The word after PHEVCL in data and after MCBEAM in MC.
 blocks:
   - name: word
