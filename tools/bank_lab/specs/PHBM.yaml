@@ -1,0 +1,130 @@
+# PHBM: beam and interaction-point conditions per event (60 bytes, data and MC).
+# The anchors ecm, decm, pos_x/y/z, pol and dpol are kept as validated
+# (bank_lab.config.PHBM_ANCHOR_OFFSETS). Other readings: the six words +20..+40 (IP error matrix,
+# lower-triangle packed, sigmas on the diagonal: the x, y errors of the IP-block fit and the
+# luminous-region length in z), +52 (time between the event and its polarimeter measurement,
+# tested against the event clock on consecutive events) and +56 (always 0). An IP block is a run
+# of consecutive records sharing pos_x and pos_y (median 57 records). Evidence in notes/BEAM.md at tag bank-lab-notes-2026-11.
+bank: PHBM
+block: PHBM
+kinds: [data, mc]
+fields:
+  - {name: ecm, offset: 0, type: f4, label: confirmed,
+     meaning: "centre-of-mass energy (GeV); -999 when not measured",
+     evidence: "validated anchor; VAX F (IEEE and i4 readings give garbage); data 90.2-92.1 GeV, -999 in 4.1% of the data sample entries and 3.9% of the full scan and of the holdout data, with decm; MC = MCBEAM ecm smeared by 0.05 GeV (r=0.906, holdout sample 0.903, full holdout file 0.907); in MC it cannot separate MCBEAM ecm from e_total, which differ by at most 0.9 MeV"}
+  - {name: decm, offset: 4, type: f4, label: confirmed,
+     meaning: "uncertainty or spread of ecm (GeV); -999 together with ecm",
+     evidence: "validated anchor; -999 exactly with ecm in the working and full holdout data; MC constant 0.05 = rms(PHBM ecm - MCBEAM ecm) of 0.048 (holdout 0.0475), mean offset -0.013"}
+  - {name: pos_x, offset: 8, type: f4, label: confirmed,
+     meaning: "interaction point x (cm); MC: 0",
+     evidence: "validated anchor; PHCHRG helix points are the closest approach to (pos_x, pos_y) in 97% of entries (holdout 97.6%); a weighted refit of the IP block's VXD tracks reproduces it with MAD 1.4 um against 4.2 um with the next block's IP and 11.6 um with a random block (full holdout data, 595 blocks: 1.56/4.07/14.37 um); 0 in all MC entries"}
+  - {name: pos_y, offset: 12, type: f4, label: confirmed,
+     meaning: "interaction point y (cm); MC: 0",
+     evidence: "validated anchor; block refit MAD 1.4 um against 3.9 um next block and 14.5 um random block (holdout 1.67/4.40/19.20 um); an x/y swap would move the reference by about 0.16 cm; 0 in all MC entries"}
+  - {name: pos_z, offset: 16, type: f4, label: confirmed,
+     meaning: "event vertex z (cm); without an event vertex (25% of data events) the z centre of the IP block; MC fallback -0.53 (the generated mean) in 1.2% of entries",
+     evidence: "validated anchor; per event in data (lag-1 r 0.00, holdout 0.013), following the median track z of the event (rank corr 0.911, null -0.009, median |res| 5 um); the value repeated in 25% of data events (26.5% holdout), events with fewer than 2 good VXD tracks, equals the median z of the block's other events (corr 0.969, holdout 0.986); MC follows MCHEAD/MCBEAM ip_z (r=0.663 vs null -0.015, full holdout file 0.685) with the fallback -0.53 in 1.2% of entries (holdout 0.72%)"}
+  - {name: dpos_xx, offset: 20, type: f4, label: confirmed,
+     meaning: "statistical error (1 sigma, cm) of the IP-block fit in x, the xx entry of a lower-triangle packed 3x3 matrix of sigmas; MC: a fixed assigned value",
+     evidence: "IP-block refit: corr(log dpos_xx/dpos_yy, log sX/sY) = +0.763 vs null +0.009+-0.011 (10828 blocks; full holdout data +0.752 vs +0.009+-0.044), corr(log sX, log dpos_xx) 0.37 (holdout 0.333), median dpos_xx/sX 1.15; independently, corr(cos 2phi_T, log dpos_xx) = +0.042 (5.3 sigma) and the ratio +0.106 (12.4 sigma) with the PHPSUM thrust azimuth; per-entry track geometry r=0.137 vs null -0.009 on working, 0.096 on the holdout sample (below the 0.1 threshold for lack of statistics); variance (110 um), beam-size and xx/yy-swap readings refuted; MC 3.5e-4 (7.0e-4 in TOC v3.0)"}
+  - {name: dpos_xy, offset: 24, type: f4, label: plausible,
+     meaning: "xy entry of the packed IP matrix, always 0 (no x-y correlation stored)",
+     evidence: "0 in all 854933 + 44891 records and all 64256 holdout records (raw scan and bank_lab parser agree); xy slot of the lower-triangle packing fixed by the nonzero diagonal at +20, +28, +40; the block refit has median |rho| 0.09 (holdout 0.091), so only the diagonal is stored; a reserved word fits equally"}
+  - {name: dpos_yy, offset: 28, type: f4, label: confirmed,
+     meaning: "statistical error (1 sigma, cm) of the IP-block fit in y; MC: a fixed assigned value",
+     evidence: "IP-block refit: corr(log sY, log dpos_yy) 0.36 against 0.12 for the crossed pair and a null of 0.04 (holdout 0.296 against 0.107, null -0.003+-0.034); the x/y ratio test (+0.763, holdout +0.752) fixes the assignment; independently, corr(cos 2phi_T, log dpos_yy) = -0.076 (9.0 sigma), the sign of a y error; same holdout per-entry threshold miss as dpos_xx; MC 3.5e-4 (7.0e-4 in TOC v3.0)"}
+  - {name: dpos_xz, offset: 32, type: f4, label: plausible,
+     meaning: "xz entry of the packed IP matrix, always 0",
+     evidence: "0 in all 854933 + 44891 records and all 64256 holdout records; xz slot of the packing fixed by the diagonal; a reserved word fits equally"}
+  - {name: dpos_yz, offset: 36, type: f4, label: plausible,
+     meaning: "yz entry of the packed IP matrix, always 0",
+     evidence: "0 in all 854933 + 44891 records and all 64256 holdout records; yz slot of the packing fixed by the diagonal; a reserved word fits equally"}
+  - {name: dpos_zz, offset: 40, type: f4, label: confirmed,
+     meaning: "luminous-region length sigma_z of the IP block (cm): the spread of the event vertex z about the block centre, and so the error of pos_z when it falls back to that centre",
+     evidence: "per IP block, the MAD-sigma of the event pos_z over dpos_zz has median 1.006 and corr(log MAD, log dpos_zz) 0.449 vs null 0.075 (10393 blocks; full holdout data 0.443 vs -0.023+-0.048, median 1.015), regression coefficient 0.53 for the own block and 0.06 for the previous one; per event median |pos_z - centre|/dpos_zz 0.6726 (Gaussian 0.674, holdout 0.6767); MC 0.07 = generated sigma_z 0.0701; variance and sigma/sqrt(N) readings do not fit; dpos_zz_pair_scale checks only the scale"}
+  - {name: pol, offset: 44, type: f4, label: confirmed,
+     meaning: "signed electron-beam polarization = helicity x |P| of the assigned polarimeter measurement (negative = left-handed); 0 when the measurement is missing or the helicity is unknown; MC: helicity +-1",
+     evidence: "validated anchor; MC = MCBEAM helicity bit for bit (all working and all 29918 holdout MC records); data A_LR = <-sign(pol)>/<|pol|> = +0.1398+-0.0022 on the 394627 working data records with >= 7 charged tracks (+0.141+-0.012 on the sample, +0.153+-0.009 on the full holdout data files, +0.129+-0.031 on the 1878-event holdout sample, below the 5 sigma requirement); data jet-charge sign (+0.145+-0.030) equals the MC helicity sign (+0.301+-0.026), also on the holdout; pol = 0 in 778 records without a measurement (dpol 1, pol_dt 999) and 81 with a neighbour's measurement but no helicity"}
+  - {name: dpol, offset: 48, type: f4, label: confirmed,
+     meaning: "uncertainty of the polarimeter measurement assigned to the event; 1 when pol is missing; MC: 0",
+     evidence: "validated anchor; constant over the events that share one polarimeter measurement (same |pol| and pol_dt time line); 1 exactly where pol = 0 and pol_dt = 999 (778 data records); 0 in MC; dpol_range, missing_pol_sentinels and mc_pol_is_helicity pass on the working and holdout samples"}
+  - {name: pol_dt, offset: 52, type: f4, label: confirmed,
+     meaning: "time between the event and the polarimeter measurement whose |pol| and dpol it carries (days, unsigned); 999 when no measurement; 0 when a fixed average polarization (0.73 +- 0.00594) is assigned; MC: 0",
+     evidence: "consecutive data events sharing one measurement (555421 pairs): the event-clock difference equals the difference or sum of pol_dt times 86400 s within 2 s in 100.00% of pairs (shuffled 1.7%), same-side slope 1/86400 per s (corr 0.99999); |pol| switches to the next measurement where pol_dt is smallest, implied spacing 170-350 s; 999 exactly where pol = 0 and dpol = 1; 0 exactly where |pol| = 0.73 and dpol = 0.00594 (32329 records, 4 files of 1998); 0 in MC; all four pol_dt expectations pass on the holdout sample"}
+  - {name: reserved_56, offset: 56, type: bits32, label: plausible,
+     meaning: "unused word, always 0; no status word or helicity sign (BPOL) is filled here",
+     evidence: "0 in all 854933 working records, all 44891 TOC v3.0 records and the holdout sample, while the helicity sign of pol changes event to event and the run conditions change, so no status word or helicity sign (BPOL) is stored here; constancy only"}
+expectations:
+  # Sentinels and ranges
+  - {id: ecm_range_or_sentinel, kind: relation, expr: "(f.ecm == -999) | ((f.ecm > 89.5) & (f.ecm < 93.0))"}
+  - {id: ecm_decm_sentinel_together, kind: equals, left: "f.ecm == -999", right: "f.decm == -999", tol: 0}
+  - {id: decm_positive, kind: relation, expr: "(f.decm == -999) | ((f.decm > 0) & (f.decm < 0.5))"}
+  - {id: pol_range, kind: range, field: pol, min: -1.0, max: 1.0}
+  - {id: dpol_range, kind: range, field: dpol, min: 0.0, max: 1.0}
+  - {id: missing_pol_sentinels, kind: equals, left: "f.pol_dt == 999", right: "(f.pol == 0) & (f.dpol == 1)", tol: 0}
+  - {id: pol_dt_range_days, kind: relation, expr: "(f.pol_dt == 999) | ((f.pol_dt >= 0) & (f.pol_dt < 30))"}
+  - {id: pol_dt_zero_is_fixed_polarization, kind: equals, left: "(f.kind == 'data') & (f.pol_dt == 0)",
+     right: "(f.kind == 'data') & (np.abs(np.abs(f.pol) - 0.73) < 1e-6) & (np.abs(f.dpol - 0.00594) < 1e-7)", tol: 0}
+  - {id: data_pol_dt_median_minutes, kind: relation,
+     expr: "np.full(f.row.size, 1 < np.median(f.pol_dt[(f.kind == 'data') & (f.pol_dt > 0) & (f.pol_dt < 999)]) * 1440 < 5)"}
+  - {id: reserved_56_zero, kind: allowed, field: reserved_56, values: [0]}
+  # IP matrix structure
+  - {id: offdiagonal_zero, kind: relation, expr: "(f.dpos_xy == 0) & (f.dpos_xz == 0) & (f.dpos_yz == 0)"}
+  - {id: diagonal_positive, kind: relation, expr: "(f.dpos_xx > 0) & (f.dpos_yy > 0) & (f.dpos_zz > 0)"}
+  - {id: xy_sizes_quantized_1e-5, kind: relation,
+     expr: "(np.abs(f.dpos_xx * 1e5 - np.round(f.dpos_xx * 1e5)) < 1e-3) & (np.abs(f.dpos_yy * 1e5 - np.round(f.dpos_yy * 1e5)) < 1e-3)"}
+  - {id: dpos_xx_constant_in_ip_block, kind: relation,
+     expr: "f.dpos_xx.to_numpy()[np.unique(np.c_[np.unique(f.file.to_numpy(), return_inverse=True)[1], f.pos_x.to_numpy(), f.pos_y.to_numpy()], axis=0, return_index=True, return_inverse=True)[1]][np.unique(np.c_[np.unique(f.file.to_numpy(), return_inverse=True)[1], f.pos_x.to_numpy(), f.pos_y.to_numpy()], axis=0, return_index=True, return_inverse=True)[2].ravel()] == f.dpos_xx.to_numpy()"}
+  - {id: dpos_yy_constant_in_ip_block, kind: relation,
+     expr: "f.dpos_yy.to_numpy()[np.unique(np.c_[np.unique(f.file.to_numpy(), return_inverse=True)[1], f.pos_x.to_numpy(), f.pos_y.to_numpy()], axis=0, return_index=True, return_inverse=True)[1]][np.unique(np.c_[np.unique(f.file.to_numpy(), return_inverse=True)[1], f.pos_x.to_numpy(), f.pos_y.to_numpy()], axis=0, return_index=True, return_inverse=True)[2].ravel()] == f.dpos_yy.to_numpy()"}
+  - {id: dpos_zz_constant_in_ip_block, kind: relation,
+     expr: "f.dpos_zz.to_numpy()[np.unique(np.c_[np.unique(f.file.to_numpy(), return_inverse=True)[1], f.pos_x.to_numpy(), f.pos_y.to_numpy()], axis=0, return_index=True, return_inverse=True)[1]][np.unique(np.c_[np.unique(f.file.to_numpy(), return_inverse=True)[1], f.pos_x.to_numpy(), f.pos_y.to_numpy()], axis=0, return_index=True, return_inverse=True)[2].ravel()] == f.dpos_zz.to_numpy()"}
+  - {id: dpos_zz_range, kind: range, field: dpos_zz, min: 0.005, max: 1.0}
+  # MC: fixed conditions, and the generated IP z spread equals dpos_zz
+  - {id: mc_decm, kind: relation, expr: "(f.kind != 'mc') | (np.abs(f.decm - 0.05) < 1e-6)"}
+  - {id: mc_ip_xy_zero, kind: relation, expr: "(f.kind != 'mc') | ((f.pos_x == 0) & (f.pos_y == 0))"}
+  - {id: mc_dpos, kind: relation,
+     expr: "(f.kind != 'mc') | ((np.abs(f.dpos_xx - 3.5e-4) < 1e-9) & (np.abs(f.dpos_yy - 3.5e-4) < 1e-9) & (np.abs(f.dpos_zz - 0.07) < 1e-7))"}
+  - {id: mc_dpos_zz_is_generated_ip_z_spread, kind: relation,
+     expr: "(f.kind != 'mc') | (np.abs(f.dpos_zz - np.std(ctx.mchead_ipz.to_numpy()[(f.kind == 'mc').to_numpy()])) < 0.002)"}
+  - {id: mc_pol_is_helicity, kind: relation, expr: "(f.kind != 'mc') | ((np.abs(f.pol) == 1) & (f.dpol == 0))"}
+  - {id: mc_pol_dt_zero, kind: relation, expr: "(f.kind != 'mc') | (f.pol_dt == 0)"}
+  # MCHEAD is present but zero in data records, so the data entries are masked out
+  - {id: mc_pos_z_vs_generated_ip, kind: correlation, x: "np.where(f.kind == 'mc', f.pos_z, np.nan)", y: "ctx.mchead_ipz", min_abs_r: 0.5}
+  # Data: |pol| near the SLC polarization when measured
+  - {id: data_pol_magnitude, kind: relation,
+     expr: "(f.kind != 'data') | (f.pol == 0) | ((np.abs(f.pol) > 0.5) & (np.abs(f.pol) < 0.9))"}
+  # IP x, y: PHCHRG helix points (x, y) are the points of closest approach to (pos_x, pos_y).
+  # Per entry with >= 6 tracks: more than half of the tracks within 1 um of that point (events
+  # with few tracks are mostly not from the IP, hence min_pass 0.9). In data the origin fails.
+  - {id: tracks_at_closest_approach_to_ip, kind: relation, min_pass: 0.9,
+     expr: "(H := np.stack(np.concatenate(record_list('phchrg_hlxpar'))), n := np.array([a.size for a in record_list('phchrg_nhitv')]), k := np.repeat(np.arange(f.row.size), n), rad := (H[:, 3] - f.pos_x.to_numpy()[k]) * np.cos(H[:, 0]) + (H[:, 4] - f.pos_y.to_numpy()[k]) * np.sin(H[:, 0]), (n < 6) | (np.bincount(k, np.abs(rad) < 1e-4, f.row.size) / np.maximum(n, 1) > 0.5))[-1]"}
+  - {id: data_tracks_not_at_closest_approach_to_origin, kind: relation,
+     expr: "(H := np.stack(np.concatenate(record_list('phchrg_hlxpar'))), n := np.array([a.size for a in record_list('phchrg_nhitv')]), k := np.repeat(np.arange(f.row.size), n), rad := H[:, 3] * np.cos(H[:, 0]) + H[:, 4] * np.sin(H[:, 0]), (f.kind != 'data') | (np.bincount(k, np.abs(rad) < 1e-4, f.row.size) / np.maximum(n, 1) <= 0.5))[-1]"}
+  # IP errors: the IP of a block is fitted from its tracks, d0 = -X sin(phi) + Y cos(phi). Tracks with
+  # phi near 0 constrain Y, so an event whose good tracks (>= 3 VXD hits, pt > 0.5 GeV, |d0| < 500 um
+  # about pos) carry a large share a22/(a11 + a22) of information along y sits in blocks with a
+  # smaller dpos_yy, i.e. a larger log(dpos_xx/dpos_yy). Data entries with pos_x != 0 only.
+  - {id: dpos_ratio_vs_event_track_geometry, kind: correlation, y: "np.log(f.dpos_xx / f.dpos_yy)", min_abs_r: 0.1,
+     x: "(H := np.stack(np.concatenate(record_list('phchrg_hlxpar'))), k := np.repeat(np.arange(f.row.size), [a.size for a in record_list('phchrg_nhitv')]), s := np.sin(H[:, 0]), c := np.cos(H[:, 0]), d0 := -(H[:, 3] - f.pos_x.to_numpy()[k]) * s + (H[:, 4] - f.pos_y.to_numpy()[k]) * c, w := 1.0 * ((np.concatenate(record_list('phchrg_nhitv')) >= 3) & (np.abs(H[:, 1]) < 2) & (np.abs(d0) < 0.05)), a11 := np.bincount(k, w * s * s, f.row.size), a22 := np.bincount(k, w * c * c, f.row.size), np.where((f.kind == 'data') & (f.pos_x != 0) & (a11 + a22 >= 3), a22 / np.maximum(a11 + a22, 1e-9), np.nan))[-1]"}
+  - {id: dpos_ratio_sign, kind: relation,
+     expr: "(H := np.stack(np.concatenate(record_list('phchrg_hlxpar'))), k := np.repeat(np.arange(f.row.size), [a.size for a in record_list('phchrg_nhitv')]), s := np.sin(H[:, 0]), c := np.cos(H[:, 0]), d0 := -(H[:, 3] - f.pos_x.to_numpy()[k]) * s + (H[:, 4] - f.pos_y.to_numpy()[k]) * c, w := 1.0 * ((np.concatenate(record_list('phchrg_nhitv')) >= 3) & (np.abs(H[:, 1]) < 2) & (np.abs(d0) < 0.05)), a11 := np.bincount(k, w * s * s, f.row.size), a22 := np.bincount(k, w * c * c, f.row.size), m := ((f.kind == 'data') & (f.pos_x != 0) & (a11 + a22 >= 3)).to_numpy(), np.full(f.row.size, np.corrcoef((a22 / np.maximum(a11 + a22, 1e-9))[m], np.log(f.dpos_xx / f.dpos_yy).to_numpy()[m])[0, 1] > 0.05))[-1]"}
+  # Luminous length: two data entries of one IP block (same file, pos_x, pos_y; pos_x != 0) with
+  # different pos_z. Vertices Gaussian about the block centre with sigma = dpos_zz, and 25% of the
+  # events at the centre (fallback), give a median |z1 - z2| / dpos_zz of 0.82.
+  - {id: dpos_zz_pair_scale, kind: relation,
+     expr: "(key := np.unique(np.c_[np.unique(f.file.to_numpy(), return_inverse=True)[1], f.pos_x.to_numpy(), f.pos_y.to_numpy()], axis=0, return_inverse=True)[1].ravel(), o := np.lexsort((f.row.to_numpy(), key)), z := f.pos_z.to_numpy()[o], sz := f.dpos_zz.to_numpy()[o], dat := ((f.kind == 'data') & (f.pos_x != 0)).to_numpy()[o], p := (key[o][1:] == key[o][:-1]) & dat[1:] & (z[1:] != z[:-1]), np.full(f.row.size, (p.sum() > 1000) & (0.7 < np.median(np.abs(z[1:] - z[:-1])[p] / sz[1:][p]) < 1.0)))[-1]"}
+  # Data polarization sign against the MC helicity convention: hemisphere jet charge Q_F - Q_B
+  # (kappa 0.5) about the PHPSUM thrust axis oriented to t_z > 0, events with >= 7 PHPSUM entries,
+  # T > 0.8, |cos theta_T| < 0.8 and pol != 0. <-sign(pol) (Q_F - Q_B) t_z> must exceed 3 standard
+  # errors in data and in MC (where pol = MCBEAM helicity), so both share one sign convention.
+  - {id: data_pol_sign_matches_mc_helicity_in_jet_charge, kind: relation,
+     expr: "(t := np.c_[ctx.thrust_x.to_numpy(), ctx.thrust_y.to_numpy(), ctx.thrust_z.to_numpy()] * np.sign(ctx.thrust_z.to_numpy())[:, None], n := np.array([a.size for a in record_list('phpsum_px')]), k := np.repeat(np.arange(f.row.size), n), proj := np.concatenate(record_list('phpsum_px')) * t[k, 0] + np.concatenate(record_list('phpsum_py')) * t[k, 1] + np.concatenate(record_list('phpsum_pz')) * t[k, 2], y := np.bincount(k, np.concatenate(record_list('phpsum_charge')) * np.sign(proj) * np.abs(proj) ** 0.5, f.row.size) * t[:, 2], m := (n >= 7) & (ctx.thrust.to_numpy() > 0.8) & (t[:, 2] < 0.8) & (f.pol.to_numpy() != 0), sd := -np.sign(f.pol.to_numpy()[m & (f.kind == 'data').to_numpy()]) * y[m & (f.kind == 'data').to_numpy()], sm := -np.sign(f.pol.to_numpy()[m & (f.kind == 'mc').to_numpy()]) * y[m & (f.kind == 'mc').to_numpy()], np.full(f.row.size, (np.mean(sd) > 3 * np.std(sd) / np.sqrt(sd.size)) & (np.mean(sm) > 3 * np.std(sm) / np.sqrt(sm.size))))[-1]"}
+  # Data A_LR: left-handed electrons (pol < 0) have the larger Z cross section. Hadronic events
+  # (TOC n_phchrg >= 7): A_LR = <-sign(pol)> / <|pol|> inside [0.10, 0.20] and above 5 standard errors.
+  - {id: data_left_right_asymmetry, kind: relation,
+     expr: "(m := ((f.kind == 'data') & (f.pol != 0) & (ctx.n_phchrg >= 7)).to_numpy(), a := -np.mean(np.sign(f.pol.to_numpy()[m])), p := np.mean(np.abs(f.pol.to_numpy()[m])), np.full(f.row.size, (0.10 < a / p < 0.20) & (a / p > 5 * np.sqrt((1 - a**2) / m.sum()) / p)))[-1]"}
+  # MC helicity physics: primary quark polar angle flips with pol (MC entries only; NaN in data)
+  - {id: mc_pol_vs_quark_direction, kind: correlation, x: "f.pol",
+     y: "np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_pz')]), weights=np.concatenate(record_list('mcpart_pz')) * ((np.concatenate(record_list('mcpart_ptype')) >= 501) & (np.concatenate(record_list('mcpart_ptype')) <= 505) & (np.concatenate(record_list('mcpart_parent_id')) == 0)), minlength=f.row.size) / np.bincount(np.repeat(np.arange(f.row.size), [a.size for a in record_list('mcpart_pz')]), weights=np.sqrt(np.concatenate(record_list('mcpart_px'))**2 + np.concatenate(record_list('mcpart_py'))**2 + np.concatenate(record_list('mcpart_pz'))**2) * ((np.concatenate(record_list('mcpart_ptype')) >= 501) & (np.concatenate(record_list('mcpart_ptype')) <= 505) & (np.concatenate(record_list('mcpart_parent_id')) == 0)), minlength=f.row.size)",
+     min_abs_r: 0.3}

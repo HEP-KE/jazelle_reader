@@ -115,6 +115,13 @@ An expectation passes when at least `min_pass` of the entries satisfy it (defaul
 
 The verifier runs these expressions as code, so verify only specs you trust.
 
+The specs in `specs/` cover the blocks of the record tail (PHKMC1, PHBM, PHEVCL, MCBEAM,
+the gap word and PHVXOV) and the relation tables PHKCHRG and PHWMC. The notes behind their
+evidence, with the measurements and the sources for each bank, and a review of the results
+are kept at the tag
+[`bank-lab-notes-2026-11`](https://github.com/HEP-KE/jazelle_reader/tree/bank-lab-notes-2026-11/tools/bank_lab/notes).
+The header of each spec names its note.
+
 ## Tests
 
 From the repository root:
@@ -122,3 +129,6 @@ From the repository root:
 ```bash
 python -m pytest tools/bank_lab/tests
 ```
+
+Besides the lab code, the tests check every spec in `specs/`: its fields fill the block
+exactly, without overlaps, and each field has a known label, a meaning and evidence.

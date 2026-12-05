@@ -1,0 +1,77 @@
+# PHVXOV_HEADER: the 16-byte header of one PHVXOV bank, the list of vertex-detector (VXD3)
+# hits assigned to one track candidate. One bank per PHCHRG track with VXD hits, plus
+# VXD-only candidates (link = 0) that are not attached to a stored PHCHRG track.
+# PHCHRG vxdhit: bits 0-11 mark the hit sub-layers, bit = 4 (layer - 1) + 2 s + face, where
+# face = 1 for an even CCD and s = 1 for a hit on the high-radius (low-u) half of the CCD;
+# MC bits 16-27 repeat the sub-layers whose hit comes from the track's own MC particle.
+# The sub-layer split is made in the design geometry (u of the global hit on the MC CCD plane).
+# Acceptance tests use the linked straight line at the layer radii 2.82/3.83/4.83 cm (data) and
+# 2.78/3.84/4.85 cm (MC) and the ladder z range |z - z_c| < 7.95 cm, z_c = 0.56 (data) / 0 (MC).
+# Evidence in notes/PHVXOV.md at tag bank-lab-notes-2026-11.
+bank: PHVXOV
+block: PHVXOV_HEADER
+kinds: [data, mc]
+fields:
+  - {name: id, offset: 0, type: i4, label: plausible,
+     meaning: "bank id: position of the bank in the record, 1..n_phvxov",
+     evidence: "exact data identity, no physics test: id = entry + 1 and the per-record maximum id = n_phvxov in all 459,359 working and all 87,350 holdout banks; hi16 is 0 everywhere (upheld by all three final checks)"}
+  - {name: n_hits, offset: 4, type: i4, label: confirmed,
+     meaning: "number of VXD hits in the bank (2..9 in the working sample, 1..11 in the full files); the tail parser steps over n_hits 80-byte hit entries",
+     evidence: "the tail parser steps over n_hits x 80 B in every bank; = PHCHRG nhitv of the linked track in 100% of linked banks (r=1.000, shuffled -0.002; holdout the same); popcount(vxdhit & 0xFFF) = n_hits in 99.92% data / 99.97% MC (holdout 99.91/99.97%); physics: n_hits <= number of CCDs the linked helix crosses in 99.8%/99.9% (holdout 99.7%/99.9%), r=0.73/0.63 against 0.001 shuffled, and follows the layers in z acceptance (r=0.33, holdout 0.34, shuffled 0.002) (upheld by all three final checks)"}
+  - {name: link, offset: 8, type: i4, label: confirmed,
+     meaning: "PHCHRG id of the track the hits belong to; 0 for a VXD-only candidate not attached to any stored track (in MC 45% hold only hits no generated particle made, and about 30% share a hit with another bank)",
+     evidence: "nonzero links are unique PHCHRG ids and every nhitv > 0 track has exactly one bank; the hits lie on the helix hlxpar[link - 1] (|dz| median 3.2 um data / 2.1 um MC against 2.8 cm shuffled and 1.9 cm for another VXD-linked track of the event; shifting the index by +-1 leaves 2.5% of hits within 0.5 mm in z, against 99.8%) and on CCDs it crosses (99.9% against 3.5% for shuffled banks); the linked track is the nearest VXD-linked track for 99.98% of hits; all reproduced on the holdout. link = 0 banks are VXD-only candidates, not distinct particles: 97% are straight lines to the IP, but 29% (data) / 32% (MC) share a hit with another bank and 45% of MC link = 0 banks hold only hits without an MC particle (upheld by all three final checks)"}
+  - {name: n_hits_list, offset: 12, type: i4, label: confirmed,
+     meaning: "repeat of n_hits; one copy is the bank attribute and the other the converter's block-length word, and the data cannot tell which",
+     evidence: "identical to n_hits in every working and holdout bank, so the hit-count evidence carries over: = PHCHRG nhitv of the linked track (100%) and follows the layers in z acceptance (r=0.33, holdout 0.34, shuffled 0.002); the label covers the value only, nothing in the data tells which of +4 and +12 is the converter's length word (upheld by all three final checks)"}
+expectations:
+  # Bank numbering and hit counts
+  - {id: id_is_position, kind: relation, expr: "f.id == f.entry + 1"}
+  - {id: last_id_is_count, kind: relation,
+     expr: "f.groupby('row').id.transform('max').to_numpy() == ctx.n_phvxov.to_numpy()"}
+  - {id: n_hits_twice, kind: equals, left: "f.n_hits", right: "f.n_hits_list", tol: 0}
+  # The full-file census has banks with 1 to 11 hits (2..9 in the working sample).
+  - {id: n_hits_range, kind: range, field: n_hits, min: 1, max: 12}
+  - {id: vxd_only_has_three_hits_or_more, kind: relation, expr: "(f.link != 0) | (f.n_hits >= 3)"}
+  # Link to PHCHRG
+  - {id: link_range, kind: relation, expr: "(f.link >= 0) & (f.link <= ctx.n_phchrg)"}
+  - {id: link_unique_in_record, kind: relation, expr: "~(f.duplicated(['row', 'link']).to_numpy() & (f.link != 0).to_numpy())"}
+  - {id: n_hits_is_nhitv, kind: relation, expr: "(f.link == 0) | (f.n_hits == lookup('phchrg_nhitv', f.link))"}
+  - {id: n_hits_vs_nhitv, kind: correlation, x: "np.where(f.link > 0, f.n_hits, np.nan)",
+     y: "lookup('phchrg_nhitv', f.link)", min_abs_r: 0.99}
+  - {id: n_hits_list_is_nhitv, kind: relation, expr: "(f.link == 0) | (f.n_hits_list == lookup('phchrg_nhitv', f.link))"}
+  # Acceptance: layers whose ladder z range the linked straight line crosses at the layer radius
+  - id: n_hits_vs_layers_in_acceptance
+    kind: correlation
+    min_abs_r: 0.25
+    x: "np.where(f.link > 0, f.n_hits, np.nan)"
+    y: &layers_in_acceptance >-
+      (lambda P, K, np: np.sum([np.abs(P[:, 5] + P[:, 2] * (np.sqrt(R ** 2 - (P[:, 3] * np.sin(P[:, 0]) - P[:, 4] * np.cos(P[:, 0])) ** 2)
+      - P[:, 3] * np.cos(P[:, 0]) - P[:, 4] * np.sin(P[:, 0])) - np.where(K == 'data', 0.56, 0.0)) < 7.95
+      for R in [np.where(K == 'data', 2.82, 2.78), np.where(K == 'data', 3.83, 3.84), np.where(K == 'data', 4.83, 4.85)]], axis=0).astype(np.float64))(
+      (lambda H, L, np: np.array([np.asarray(H[k][L[k] - 1], dtype=np.float64) if L[k] > 0 else np.full(6, np.nan)
+      for k in np.arange(L.size)]))(record_list('phchrg_hlxpar'), f.link.to_numpy(), np), f.kind.to_numpy(), np)
+  - id: n_hits_list_vs_layers_in_acceptance
+    kind: correlation
+    min_abs_r: 0.25
+    x: "np.where(f.link > 0, f.n_hits_list, np.nan)"
+    y: *layers_in_acceptance
+  - id: vxdhit_popcount_is_n_hits
+    kind: relation
+    min_pass: 0.998
+    expr: >-
+      (f.link == 0) |
+      (np.unpackbits((np.nan_to_num(lookup('phchrg_vxdhit', f.link)).astype(np.int64) & 0xFFF).astype('<u4').view(np.uint8)).reshape(-1, 32).sum(axis=1) == f.n_hits)
+  - id: vxdhit_popcount_vs_n_hits
+    kind: correlation
+    min_abs_r: 0.95
+    x: "np.where(f.link > 0, f.n_hits, np.nan)"
+    y: >-
+      np.unpackbits((np.nan_to_num(lookup('phchrg_vxdhit', f.link)).astype(np.int64) & 0xFFF).astype('<u4').view(np.uint8)).reshape(-1, 32).sum(axis=1).astype('float64')
+  - {id: data_vxdhit_only_low_12_bits, kind: relation,
+     expr: "(f.kind != 'data') | (f.link == 0) | ((np.nan_to_num(lookup('phchrg_vxdhit', f.link)).astype(np.int64) >> 12) == 0)"}
+  - id: one_bank_per_vxd_track
+    kind: relation
+    expr: >-
+      f.assign(l=f.link != 0).groupby('row').l.transform('sum').to_numpy() ==
+      (lambda R, np: np.array([np.sum(np.asarray(v) > 0) for v in R]))(record_list('phchrg_nhitv'), np)

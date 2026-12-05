@@ -1,0 +1,270 @@
+# PHKCHRG pass-1 entries: one 16-byte entry per charged track that is matched to a LAC cluster.
+# Working sample: 162,605 data + 148,894 MC entries in 31,500 records; evidence in notes/PHKCHRG_PHWMC.md at tag bank-lab-notes-2026-11.
+# Pass-1 and pass-2 entries are joined by the PHKCHRG id (high half of the first word), not by
+# storage position: the ids agree position by position in only 52% of the entries.
+# The physics expectations rebuild the joined PHKLUS id from the raw PHKCHRG bytes, extrapolate the
+# PHCHRG helix (hlxpar = [phi0, 1/pt, tan(lambda), x0, y0, z0], kappa = -q * 0.0029979 * 0.6 T / pt)
+# from the origin to a cylinder r = 200 cm (|z| <= 250 cm) or to the planes |z| = 250 cm, and compare
+# with the linked cluster's (cos theta, phi). r = 200 cm minimises the spread of the residual the
+# stored pulls imply; B * r enters as a product. The PHKMC1 entry points put the LAC front at
+# r = 177.7..179.5 cm and |z| = 219 cm, with a second surface at r = 192.7..193 cm and |z| = 228 cm.
+# Cross-bank checks outside the sample context (reader PHPOINT and MCPNT, 228,286 relations): a
+# relation is the (PHCHRG, PHKLUS) pair of a PHPOINT exactly when its match_probability is the largest
+# among the relations of its cluster (100%, no ties); the track's MCPART carries the MCPNT KAL bit
+# (bit 8) for the cluster's PHPOINT in 86% of the MC relations against 3% for a random cluster, the
+# same set as the PHKMC1 contributors.
+# -2 ln(match_probability) is close to the pull sum with each squared pull scaled by w^2 / (w^2 + s^2),
+# w the joined cluster's width and s a constant error added in quadrature (fit: s = 0.0099 polar,
+# 0.0101 azimuthal, in the units of wcth and wphi). The constants below come from that two-parameter
+# fit to the working sample.
+# Reader scan (305,014 relations joined to the reader's full PHCHRG and PHKLUS banks): the pulls and the
+# probability use the PHKLUS sub-cluster of the first LAC layer (reader names cth2, phi2, wcth2, whphi2; its
+# energy is elayer[2], the first populated layer, so EM1), which the sample context does not carry. In the
+# barrel the residual implied by pull * EM1 width matches the helix swum to r = 198 cm (|z| = 232 cm in the
+# endcaps, B = 0.6 T) with a MAD of 0.9 mrad (polar, in theta) and 1.6 mrad (azimuthal), against 14 and
+# 19 mrad for the whole-cluster centroid and width. P = exp(-chi2/2), the chi2 probability for 2 degrees of
+# freedom, with chi2 = sum residual^2 / (w_EM1^2 + (10 mrad)^2) in theta and phi; this reproduces P to 0.001
+# in 61% (data) and 63% (MC) of the relations. The in-context tests use clusters one LAC tower wide in phi,
+# whose whole-cluster wphi equals the EM1 width W0 = 2 pi / 192 / sqrt(12).
+bank: PHKCHRG
+block: PHKCHRG_PASS1
+kinds: [data, mc]
+fields:
+  - {name: phchrg_id, offset: 0, type: u2, label: confirmed,
+     meaning: "id of the matched PHCHRG track (PHCHRG ids are 1..n_phchrg); each track appears at most once per record",
+     evidence: "Always in 1..n_phchrg and unique within the record (working and holdout 100%). Joined through the PHKCHRG id, track and cluster cos theta give r = 0.996 (null -0.003, holdout 0.996), against 0.003 for a random other cluster and 0.005 for a random other track, and shifting the id by -1 or +1 drops r to 0.48 and 0.47. In MC the track's imc is a PHKMC1 contributor of the joined cluster in 85.5% of the relations against 3.2% for another cluster (holdout 85.9% against 3.3%). Every relation's track has a reader PHPOINT whose cluster is this cluster or none (holdout raw files 122,079 of 122,079)."}
+  - {name: phkchrg_id, offset: 2, type: u2, label: confirmed,
+     meaning: "PHKCHRG id of this track-cluster relation (1..n_phkchrg); the key that joins pass-1 to pass-2",
+     evidence: "A permutation of 1..n_phkchrg in every record, stored as 1, n, n-1, ..., 2 (311,499 of 311,499 entries, holdout 100%), the natural order of a two-key table for the PHCHRG key. Each id matches exactly one pass-2 word, and joining by it gives a track-cluster cos theta r of 0.996. The storage position lands on another cluster in 25.7% of the entries (r = 0.26 on those), and reading the low half as the id gives r = 0.40 (it is a permutation in only 9.5% of the records)."}
+  - {name: match_probability, offset: 4, type: f4, label: confirmed,
+     meaning: "chi2 probability for 2 degrees of freedom, P = exp(-chi2/2), of the track-cluster match: chi2 sums the two residuals squared over w^2 + (10 mrad)^2, w the theta or phi width of the cluster's first-layer (EM1) sub-cluster, with the track's sin theta in w_theta; this reproduces P to 0.001 for about 62% of relations (24% when |polar_pull| > 1, 30% outside the barrel), so the error model of the rest is open; 1 = perfect; relations below 0.01 are not stored, and each cluster goes to the relation with the largest value",
+     evidence: "VAX F (raw IEEE gives values up to 1e37, a 2-byte shift |v| > 1e3 in 46%). Range 0.0100016..0.999996 with a hard floor at 0.01 and close to uniform deciles, as a p-value. Correlates with exp(-chi2/2) of the recomputed helix residuals over the cluster widths at r = 0.60 (independent helix: Spearman 0.56, null ~0), and its median falls from 0.74 to 0.07 as the recomputed sqrt(chi2) rises from 0-1 to 3-5. The relation is the reader PHPOINT pair exactly when its value is the largest of its cluster (228,286 of 228,286 relations, holdout raw files 122,079 of 122,079, no ties). Reader scan with the PHKLUS EM1 sub-cluster (305,014 relations, replicated on 122,079 holdout relations): with w_theta = wcth2 / sin theta, w_phi = whphi2 and s = 10.0 mrad, exp(-chi2/2) reproduces P to 0.001 in 61% (data) and 63% (MC), median |dP| 0.0004, against 13% with whole-cluster widths; the implied azimuthal s has quartiles 0.00999-0.0100. ndf 1 or 3, a product of 1-dof probabilities, s = 9.5 or 10.5 mrad and a momentum-dependent s all fit far worse. The track's sin theta fits better than the EM1 one (62.5% against 54.6%). In context, the floor model gives r = 0.959 (null -0.004, holdout the same) and one-tower clusters sit at W0^2 / (W0^2 + s^2) = 0.47158 in 84% (holdout 91%). The formula reproduces only 24% of the relations with |polar_pull| > 1 and 30% outside the barrel."}
+  - {name: polar_pull, offset: 8, type: f4, label: confirmed,
+     meaning: "polar pull (cos theta_EM1 - cos theta_track) / wcth2 of the matched cluster's first-layer (EM1) sub-cluster against the track swum to the calorimeter (the cos theta form fits better than the theta form, MAD 0.50 against 0.81 mrad); positive when the cluster has larger cos theta (smaller theta) than the track",
+     evidence: "VAX F, |value| <= 5.4, IQR-based sigma 1.20. r = 0.58 with the recomputed cos theta residual (0.645 over wcth, holdout 0.580 and 0.758) and |r| < 0.05 with the phi residual. An independent helix gives Spearman 0.80 with the residual over wcth (null -0.001, data 0.800, MC 0.805), and the sign matches in 97.2% of the entries with |residual / width| > 2. Reader scan, barrel: against the EM1 centroid and width the Spearman correlation is 0.963 (null 0.001, whole cluster 0.774, EM2 0.728, holdout 0.963, 0.771 and 0.730), and pull * width matches the helix residual with a MAD of 0.9 mrad (whole cluster 14 mrad). The cos theta form (cos theta_EM1 - cos theta_track) / wcth2 fits better than the theta form, with a MAD of 0.50 against 0.81 mrad, and 0.18 against 1.32 mrad where |dtheta| > 40 mrad."}
+  - {name: azimuthal_pull, offset: 12, type: f4, label: confirmed,
+     meaning: "azimuthal pull (phi_EM1 - phi_track) / whphi2 of the matched cluster's first-layer (EM1) sub-cluster against the track swum to the calorimeter (r = 198 cm barrel, |z| = 232 cm endcap at 0.6 T), with phi wrapped inconsistently: only 29-53% of the residuals that straddle phi = 0 carry the 2 pi jump",
+     evidence: "VAX F, IQR-based sigma 1.21. r = 0.53 with the recomputed phi residual (0.61 over wphi, MC alone 0.575, holdout 0.557, 0.661 and 0.546) and ~0 with the cos theta residual. An independent helix gives Spearman 0.675 (null -0.001), and flipping or dropping the bending lowers it to 0.23 or 0.29, so it is the residual of a curved extrapolation. Reader scan, barrel: against the EM1 centroid and width the Spearman correlation is 0.935 (whole cluster 0.755, holdout 0.930 and 0.746). pull * whphi2 matches the helix residual with a MAD of 1.6 mrad at r = 198 cm (7 mrad at 190 and 210 cm), with the endcap optimum at |z| = 230-235 cm (2.2 mrad), as on the holdout; other widths are 2 to 5 times worse and the flipped sign gives 46 mrad. All entries with |value| > 50 (0.42%, up to 663 = 2 pi / W0) have the cluster within 0.5 rad of phi = 0 (100%, holdout too), but only 29-53% of the residuals that straddle phi = 0 carry the 2 pi jump, so the residual is usually wrapped. One-tower clusters: pull * W0 is within 3 mrad of the recomputed residual in 48.7%, against 16.1% for pull * wphi on the others."}
+expectations:
+  # --- key rules ---------------------------------------------------------------
+  - {id: track_id_in_range, kind: relation, expr: "(f.phchrg_id >= 1) & (f.phchrg_id <= ctx.n_phchrg)"}
+  - id: track_unique_in_record
+    kind: relation
+    expr: "((u := np.unique(f.row.to_numpy() * 65536 + f.phchrg_id.to_numpy(), return_inverse=True, return_counts=True)), u[2][u[1]] == 1)[-1]"
+  - {id: own_id_in_range, kind: relation, expr: "(f.phkchrg_id >= 1) & (f.phkchrg_id <= ctx.n_phkchrg)"}
+  - id: own_id_unique_in_record
+    kind: relation
+    expr: "((u := np.unique(f.row.to_numpy() * 65536 + f.phkchrg_id.to_numpy(), return_inverse=True, return_counts=True)), u[2][u[1]] == 1)[-1]"
+  - {id: storage_order_1_n_to_2, kind: relation, expr: "f.phkchrg_id == np.where(f.entry == 0, 1, ctx.n_phkchrg - f.entry + 1)"}
+  - {id: subset_of_tracks, kind: relation, expr: "ctx.n_phkchrg <= ctx.n_phchrg"}
+  # --- MC truth: the track's MCPART is among the PHKMC1 contributors of the cluster joined by id ---
+  - id: track_truth_in_cluster_truth
+    kind: relation
+    expr: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()), (Nk := ctx.n_phkchrg.to_numpy()),
+      (J := lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20)))),
+      (K := np.array([J(B[i], O[i]) for i in np.arange(O.size)])),
+      (Kn := np.array([(lambda b, k, np=np: (lambda c: np.r_[c[c != k], -1][0])((np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20)) & 65535).astype(np.int64)))(B[i], K[i]) for i in np.arange(O.size)])),
+      (T := record_list('tail')), (N1 := ctx.n_phkmc1.to_numpy()), (I := lookup('phchrg_imc', f.phchrg_id)),
+      (parts := lambda t, n, k, np=np: (lambda e1, e2: (e1 & 65535)[np.isin(e1 >> 16, (e2 >> 16)[(e2 & 65535) == k])])(np.frombuffer(t, '<u4', 5 * n, 0)[0::5], np.frombuffer(t, '<u4', n, 20 * n))),
+      (mc := (f.kind == 'mc').to_numpy() & (N1 > 0) & (Nk > 1) & np.isfinite(I)),
+      (hit := np.array([(mc[i] and np.any(parts(T[i], N1[i], K[i]) == I[i])) for i in np.arange(O.size)], dtype=np.bool_)),
+      (nul := np.array([(mc[i] and np.any(parts(T[i], N1[i], Kn[i]) == I[i])) for i in np.arange(O.size)], dtype=np.bool_)),
+      np.full(O.size, (np.mean(hit[mc]) > 0.8) & (np.mean(hit[mc]) > 10 * np.mean(nul[mc]))))[-1]
+  # --- physics: the track and the cluster joined through phkchrg_id point the same way ---
+  - id: track_cluster_cos_theta
+    kind: correlation
+    min_abs_r: 0.9
+    x: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      lookup('phklus_cth', K))[-1]
+    y: >-
+      ((T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (t := np.array([H[i][T[i] - 1][2] for i in np.arange(T.size)], dtype=np.float64)), t / np.sqrt(1 + t * t))[-1]
+  - id: positional_join_fails
+    kind: relation
+    expr: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()), (E := f.entry.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (Kp := np.array([(lambda b, e, np=np: np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))[e] & 65535)(B[i], E[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (t := np.array([H[i][T[i] - 1][2] for i in np.arange(T.size)], dtype=np.float64)), (c := t / np.sqrt(1 + t * t)),
+      (d := Kp != K),
+      (r_own := np.corrcoef(lookup('phklus_cth', K)[d], c[d])[0, 1]), (r_pos := np.corrcoef(lookup('phklus_cth', Kp)[d], c[d])[0, 1]),
+      np.full(O.size, (np.mean(d) > 0.2) & (r_own > 0.99) & (r_pos < 0.4)))[-1]
+  # --- physics: stored floats against the residuals of the extrapolated helix ---
+  - id: polar_pull_vs_helix_dcth
+    kind: correlation
+    min_abs_r: 0.5
+    x: "f.polar_pull"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 100.0),
+      (sb := 2 * np.arcsin(np.clip(a, -1, 1)) / kap), (zb := P[:, 5] + P[:, 2] * sb),
+      (bar := (np.abs(a) < 1) & (np.abs(zb) <= 250.0)), (se := (np.sign(P[:, 2]) * 250.0 - P[:, 5]) / P[:, 2]),
+      (cap := (~bar) & (se > 0) & (np.abs(kap * se / 2) < np.pi / 2)), (re := 2 * np.abs(np.sin(kap * se / 2) / kap)),
+      lookup('phklus_cth', K) - np.where(bar, zb / np.sqrt(40000.0 + zb * zb), np.where(cap, np.sign(P[:, 2]) * 250.0 / np.sqrt(re * re + 62500.0), np.nan)))[-1]
+  - id: polar_pull_vs_helix_dcth_over_width
+    kind: correlation
+    min_abs_r: 0.5
+    x: "f.polar_pull"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 100.0),
+      (sb := 2 * np.arcsin(np.clip(a, -1, 1)) / kap), (zb := P[:, 5] + P[:, 2] * sb),
+      (bar := (np.abs(a) < 1) & (np.abs(zb) <= 250.0)), (se := (np.sign(P[:, 2]) * 250.0 - P[:, 5]) / P[:, 2]),
+      (cap := (~bar) & (se > 0) & (np.abs(kap * se / 2) < np.pi / 2)), (re := 2 * np.abs(np.sin(kap * se / 2) / kap)),
+      (lookup('phklus_cth', K) - np.where(bar, zb / np.sqrt(40000.0 + zb * zb), np.where(cap, np.sign(P[:, 2]) * 250.0 / np.sqrt(re * re + 62500.0), np.nan))) / lookup('phklus_wcth', K))[-1]
+  - id: polar_pull_not_phi
+    kind: relation
+    expr: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 100.0),
+      (d := (lookup('phklus_phi', K) - P[:, 0] - np.arcsin(np.clip(a, -1, 1)) + np.pi) % (2 * np.pi) - np.pi),
+      (g := (np.abs(a) < 1) & np.isfinite(d)),
+      np.full(O.size, np.abs(np.corrcoef(f.polar_pull.to_numpy()[g], d[g])[0, 1]) < 0.05))[-1]
+  - id: azimuthal_pull_vs_helix_dphi
+    kind: correlation
+    min_abs_r: 0.45
+    x: "np.where(np.abs(f.azimuthal_pull) < 50, f.azimuthal_pull, np.nan)"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 100.0),
+      (sb := 2 * np.arcsin(np.clip(a, -1, 1)) / kap), (zb := P[:, 5] + P[:, 2] * sb),
+      (bar := (np.abs(a) < 1) & (np.abs(zb) <= 250.0)), (se := (np.sign(P[:, 2]) * 250.0 - P[:, 5]) / P[:, 2]),
+      (cap := (~bar) & (se > 0) & (np.abs(kap * se / 2) < np.pi / 2)),
+      (phx := np.where(bar, P[:, 0] + np.arcsin(np.clip(a, -1, 1)), np.where(cap, P[:, 0] + kap * se / 2, np.nan))),
+      (lookup('phklus_phi', K) - phx + np.pi) % (2 * np.pi) - np.pi)[-1]
+  - id: azimuthal_pull_vs_helix_dphi_over_width
+    kind: correlation
+    min_abs_r: 0.5
+    x: "np.where(np.abs(f.azimuthal_pull) < 50, f.azimuthal_pull, np.nan)"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 100.0),
+      (sb := 2 * np.arcsin(np.clip(a, -1, 1)) / kap), (zb := P[:, 5] + P[:, 2] * sb),
+      (bar := (np.abs(a) < 1) & (np.abs(zb) <= 250.0)), (se := (np.sign(P[:, 2]) * 250.0 - P[:, 5]) / P[:, 2]),
+      (cap := (~bar) & (se > 0) & (np.abs(kap * se / 2) < np.pi / 2)),
+      (phx := np.where(bar, P[:, 0] + np.arcsin(np.clip(a, -1, 1)), np.where(cap, P[:, 0] + kap * se / 2, np.nan))),
+      ((lookup('phklus_phi', K) - phx + np.pi) % (2 * np.pi) - np.pi) / lookup('phklus_wphi', K))[-1]
+  - id: azimuthal_pull_mc_only
+    kind: correlation
+    min_abs_r: 0.45
+    x: "np.where((np.abs(f.azimuthal_pull) < 50) & (f.kind == 'mc'), f.azimuthal_pull, np.nan)"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 100.0),
+      (sb := 2 * np.arcsin(np.clip(a, -1, 1)) / kap), (zb := P[:, 5] + P[:, 2] * sb),
+      (bar := (np.abs(a) < 1) & (np.abs(zb) <= 250.0)), (se := (np.sign(P[:, 2]) * 250.0 - P[:, 5]) / P[:, 2]),
+      (cap := (~bar) & (se > 0) & (np.abs(kap * se / 2) < np.pi / 2)),
+      (phx := np.where(bar, P[:, 0] + np.arcsin(np.clip(a, -1, 1)), np.where(cap, P[:, 0] + kap * se / 2, np.nan))),
+      (lookup('phklus_phi', K) - phx + np.pi) % (2 * np.pi) - np.pi)[-1]
+  - id: azimuthal_wraps_only_near_phi_zero
+    kind: relation
+    expr: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (p := lookup('phklus_phi', K)),
+      (np.abs(f.azimuthal_pull.to_numpy()) < 50) | (np.minimum(p, 2 * np.pi - p) < 0.5))[-1]
+  - id: match_probability_vs_helix_chi2
+    kind: correlation
+    min_abs_r: 0.5
+    x: "f.match_probability"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 100.0),
+      (sb := 2 * np.arcsin(np.clip(a, -1, 1)) / kap), (zb := P[:, 5] + P[:, 2] * sb),
+      (bar := (np.abs(a) < 1) & (np.abs(zb) <= 250.0)), (se := (np.sign(P[:, 2]) * 250.0 - P[:, 5]) / P[:, 2]),
+      (cap := (~bar) & (se > 0) & (np.abs(kap * se / 2) < np.pi / 2)), (re := 2 * np.abs(np.sin(kap * se / 2) / kap)),
+      (phx := np.where(bar, P[:, 0] + np.arcsin(np.clip(a, -1, 1)), np.where(cap, P[:, 0] + kap * se / 2, np.nan))),
+      (cx := np.where(bar, zb / np.sqrt(40000.0 + zb * zb), np.where(cap, np.sign(P[:, 2]) * 250.0 / np.sqrt(re * re + 62500.0), np.nan))),
+      (dp := ((lookup('phklus_phi', K) - phx + np.pi) % (2 * np.pi) - np.pi) / lookup('phklus_wphi', K)),
+      (dc := (lookup('phklus_cth', K) - cx) / lookup('phklus_wcth', K)),
+      np.exp(-0.5 * (dp * dp + dc * dc)))[-1]
+  - id: match_probability_vs_width_floor_model
+    kind: correlation
+    min_abs_r: 0.95
+    x: "f.match_probability"
+    y: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (wc := lookup('phklus_wcth', K)), (wp := lookup('phklus_wphi', K)),
+      (pp := f.polar_pull.to_numpy()), (ap := np.where(np.abs(f.azimuthal_pull.to_numpy()) < 50, f.azimuthal_pull.to_numpy(), np.nan)),
+      np.exp(-0.5 * (pp ** 2 * wc ** 2 / (wc ** 2 + 0.0099 ** 2) + ap ** 2 * wp ** 2 / (wp ** 2 + 0.0101 ** 2))))[-1]
+  - id: floor_model_beats_pulls_only
+    kind: relation
+    expr: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (wc := lookup('phklus_wcth', K)), (wp := lookup('phklus_wphi', K)), (P := f.match_probability.to_numpy()),
+      (pp := f.polar_pull.to_numpy()), (ap := np.where(np.abs(f.azimuthal_pull.to_numpy()) < 50, f.azimuthal_pull.to_numpy(), np.nan)),
+      (mod := lambda c, w, np=np, pp=pp, ap=ap: np.exp(-0.5 * (pp ** 2 * c ** 2 / (c ** 2 + 0.0099 ** 2) + ap ** 2 * w ** 2 / (w ** 2 + 0.0101 ** 2)))),
+      (perm := np.random.default_rng(20261117).permutation(P.size)), (M := mod(wc, wp)), (S := mod(wc[perm], wp[perm])),
+      (G := np.exp(-0.5 * (pp ** 2 + ap ** 2))), (g := np.isfinite(M) & np.isfinite(S)),
+      (r_m := np.corrcoef(P[g], M[g])[0, 1]), (r_g := np.corrcoef(P[g], G[g])[0, 1]), (r_s := np.corrcoef(P[g], S[g])[0, 1]),
+      np.full(P.size, (r_m > r_g + 0.02) & (r_s < r_g)))[-1]
+  - id: probability_not_below_pull_gaussian
+    kind: relation
+    min_pass: 0.98
+    expr: "f.match_probability >= np.exp(-0.5 * (f.polar_pull ** 2 + f.azimuthal_pull ** 2)) * (1 - 1e-4)"
+  # --- clusters one LAC tower wide in phi (W0 = 2 pi / 192 / sqrt(12)), where the whole-cluster
+  # wphi of the context equals the EM1 width that the pulls and the probability use ---
+  - id: one_tower_azimuthal_weight
+    kind: relation
+    expr: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (W := lookup('phklus_wphi', K)), (W0 := 2 * np.pi / 192 / np.sqrt(12)),
+      (pp := f.polar_pull.to_numpy()), (ap := f.azimuthal_pull.to_numpy()),
+      (q := -2 * np.log(f.match_probability.to_numpy()) / ap ** 2),
+      (cut := (np.abs(pp) < 0.03) & (np.abs(ap) > 0.7) & (np.abs(ap) < 50)),
+      (one := cut & (W <= W0 * 1.00001)), (wide := cut & (W > 0.02) & (W < 0.04)),
+      (at := lambda m, s, np=np, q=q, W0=W0: np.mean(np.abs(q[m] - W0 ** 2 / (W0 ** 2 + s ** 2)) < 0.002)),
+      np.full(O.size, (np.abs(np.nanmin(W) / W0 - 1) < 1e-5) & (one.sum() > 50) & (at(one, 0.010) > 0.7) & (at(one, 0.009) < 0.1) & (at(one, 0.011) < 0.1) & (at(wide, 0.010) < 0.5 * at(one, 0.010))))[-1]
+  - id: one_tower_pull_times_width_is_residual
+    kind: relation
+    expr: >-
+      ((B := record_list('phkchrg_bytes')), (O := f.phkchrg_id.to_numpy()),
+      (K := np.array([(lambda b, o, np=np: (lambda w: (w & 65535)[(w >> 16) == o][0])(np.frombuffer(b, '<u4', np.frombuffer(b, np.uint8).size // 20, 16 * (np.frombuffer(b, np.uint8).size // 20))))(B[i], O[i]) for i in np.arange(O.size)]).astype(np.float64)),
+      (W := lookup('phklus_wphi', K)), (W0 := 2 * np.pi / 192 / np.sqrt(12)),
+      (T := f.phchrg_id.to_numpy()), (H := record_list('phchrg_hlxpar')),
+      (P := np.array([H[i][T[i] - 1] for i in np.arange(T.size)], dtype=np.float64)),
+      (kap := -lookup('phchrg_charge', T) * 0.0029979 * 0.6 * P[:, 1]), (a := kap * 99.0),
+      (sb := 2 * np.arcsin(np.clip(a, -1, 1)) / kap), (zb := P[:, 5] + P[:, 2] * sb),
+      (bar := (np.abs(a) < 1) & (np.abs(zb) <= 228.0)),
+      (d := (lookup('phklus_phi', K) - P[:, 0] - np.arcsin(np.clip(a, -1, 1)) + np.pi) % (2 * np.pi) - np.pi),
+      (ap := f.azimuthal_pull.to_numpy()), (ok := bar & (np.abs(ap) < 50) & np.isfinite(d)),
+      (one := ok & (W <= W0 * 1.00001)), (oth := ok & (W > W0 * 1.00001)),
+      (r1 := np.mean(np.abs(ap[one] * W0 - d[one]) < 0.003)), (r2 := np.mean(np.abs(ap[oth] * W[oth] - d[oth]) < 0.003)),
+      np.full(T.size, (one.sum() > 500) & (r1 > 0.4) & (r1 > 2 * r2)))[-1]
+  # --- internal consistency of the floats ----------------------------------------
+  - {id: probability_range, kind: range, field: match_probability, min: 0.01, max: 1.0}
+  - {id: polar_pull_range, kind: range, field: polar_pull, min: -6.0, max: 6.0}
+  - {id: azimuthal_pull_bulk_range, kind: relation, expr: "(np.abs(f.azimuthal_pull) < 6) | (np.abs(f.azimuthal_pull) > 10)"}
+  - id: probability_tracks_stored_pulls
+    kind: correlation
+    min_abs_r: 0.9
+    x: "f.match_probability"
+    y: "np.exp(-0.5 * (f.polar_pull ** 2 + np.where(np.abs(f.azimuthal_pull) < 50, f.azimuthal_pull, np.nan) ** 2))"
