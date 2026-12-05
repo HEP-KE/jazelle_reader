@@ -1,0 +1,69 @@
+# Layout from src/banks/IEVENTH.cpp; meanings from the sources named per field.
+reader: IEVENTH
+blocks:
+- name: header
+  size: 32
+  fields:
+  - name: header
+    offset: 0
+    type: i4
+    meaning: Pointer to the header bank in this segment, internal to Jazelle.
+    basis: template
+    source: ijevhd.template (v0.00, 13 May 1988)
+    doubt: Holds 0 in event records, so it carries no event information on disk.
+  - name: run
+    offset: 4
+    type: i4
+    meaning: Run number.
+    basis: template
+    source: >-
+      ijevhd.template (v0.00, 13 May 1988); ieventh.template (v0.10, 7 Aug 1990)
+    doubt: >-
+      In MC it is the label of the overlaid random-trigger data event, shared by several MC records,
+      so the MC (run, event) pair does not identify the event.
+  - name: event
+    offset: 8
+    type: i4
+    meaning: Event number.
+    basis: template
+    source: >-
+      ijevhd.template (v0.00, 13 May 1988); ieventh.template (v0.10, 7 Aug 1990)
+    doubt: In MC it is the overlaid random-trigger event's number; see run.
+  - name: evttime
+    offset: 12
+    type: date8
+    meaning: Time when the event was created.
+    basis: template
+    source: >-
+      ijevhd.template (v0.00, 13 May 1988); ieventh.template (v0.10, 7 Aug 1990)
+    doubt: >-
+      The template gives no encoding. It is a VMS time read from the SLD online VAX clock, which
+      kept US Pacific local time: within run 39803 the times go back from 03:01:34 to 02:05:07
+      on 26 October 1997, the night daylight saving time ended. The reader returns it in UTC ([The
+      event header](../guide/reading.md#the-event-header)).
+  - name: weight
+    offset: 20
+    type: f4
+    meaning: Event weight (1.0 for real data).
+    basis: template
+    source: >-
+      ijevhd.template (v0.00, 13 May 1988); ieventh.template (v0.10, 7 Aug 1990)
+  - name: evttype
+    offset: 24
+    type: i4
+    meaning: >-
+      Event type: 0 PHYSICS (real data), 1 TRUTH, 2 FASTMC, 3 SLOWMC (GEANT), 4 MIDMC.
+    basis: template
+    source: ieventh.template (v0.10, 7 Aug 1990)
+  - name: trigger
+    offset: 28
+    type: i4
+    meaning: Trigger mask of the event.
+    basis: template
+    source: >-
+      ijevhd.template (v0.00, 13 May 1988); ieventh.template (v0.10, 7 Aug 1990)
+    doubt: >-
+      Bit assignments are not documented (the template says TBA). In data, PHEVCL bits 18 (random),
+      23 (energy), 17 (luminosity Bhabha), 21 (track) and 19 (laser) follow trigger bits 0, 2,
+      3, 4 and 25. MC trigger words use another layout, with MC bit 18 in the role of data bit
+      2.

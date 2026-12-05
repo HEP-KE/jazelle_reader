@@ -1,0 +1,25 @@
+# Layouts, labels and meanings: tools/bank_lab/specs/PHVXOV_HEADER.yaml and PHVXOV_HIT.yaml.
+# The reader does not read the banks.
+blocks:
+  - name: header
+    spec: PHVXOV_HEADER
+    repeat: n_phvxov
+    fields:
+      link:
+        doubt: >-
+          VXD-only candidates (link 0) can share hits with other banks and need not be distinct
+          particles.
+      n_hits_list:
+        doubt: >-
+          The label covers the value. The data cannot tell which of the two copies is the bank
+          attribute and which the length word.
+  - name: hit
+    spec: PHVXOV_HIT
+    repeat: n_hits per bank
+    fields:
+      w:
+        doubt: >-
+          Derived from the data alone. In data it is a fixed surface map of each CCD, and no
+          physics check reaches it.
+      w_true:
+        doubt: A constant, so no physics check reaches it. 0 in all data.

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 704 210">
+  <style>
+    .cell { stroke-width: 0.8; }
+    .nm { fill: var(--ink, #1d1b17); font-size: 9px; text-anchor: middle; }
+    .off { fill: var(--ink-3, #7a756b); font-size: 9px; text-anchor: end; }
+    .blk { fill: var(--ink-2, #4a463f); font-size: 10.5px; font-weight: 600; }
+    .lg { fill: var(--ink-2, #4a463f); font-size: 10px; }
+    .grid { stroke: var(--rule, #ddd8cc); stroke-width: 0.6; }
+  </style>
+  <text class="blk" x="54" y="17">entry  - 140 bytes; a 4-byte id precedes each entry</text>
+  <text class="off" x="48" y="40">+0</text>
+  <line class="grid" x1="54" y1="24" x2="54" y2="28"/>
+  <line class="grid" x1="134" y1="24" x2="134" y2="28"/>
+  <line class="grid" x1="214" y1="24" x2="214" y2="28"/>
+  <line class="grid" x1="294" y1="24" x2="294" y2="28"/>
+  <line class="grid" x1="374" y1="24" x2="374" y2="28"/>
+  <line class="grid" x1="454" y1="24" x2="454" y2="28"/>
+  <line class="grid" x1="534" y1="24" x2="534" y2="28"/>
+  <line class="grid" x1="614" y1="24" x2="614" y2="28"/>
+  <line class="grid" x1="694" y1="24" x2="694" y2="28"/>
+  <text class="off" x="48" y="66">+32</text>
+  <line class="grid" x1="54" y1="50" x2="54" y2="54"/>
+  <line class="grid" x1="134" y1="50" x2="134" y2="54"/>
+  <line class="grid" x1="214" y1="50" x2="214" y2="54"/>
+  <line class="grid" x1="294" y1="50" x2="294" y2="54"/>
+  <line class="grid" x1="374" y1="50" x2="374" y2="54"/>
+  <line class="grid" x1="454" y1="50" x2="454" y2="54"/>
+  <line class="grid" x1="534" y1="50" x2="534" y2="54"/>
+  <line class="grid" x1="614" y1="50" x2="614" y2="54"/>
+  <line class="grid" x1="694" y1="50" x2="694" y2="54"/>
+  <text class="off" x="48" y="92">+64</text>
+  <line class="grid" x1="54" y1="76" x2="54" y2="80"/>
+  <line class="grid" x1="134" y1="76" x2="134" y2="80"/>
+  <line class="grid" x1="214" y1="76" x2="214" y2="80"/>
+  <line class="grid" x1="294" y1="76" x2="294" y2="80"/>
+  <line class="grid" x1="374" y1="76" x2="374" y2="80"/>
+  <line class="grid" x1="454" y1="76" x2="454" y2="80"/>
+  <line class="grid" x1="534" y1="76" x2="534" y2="80"/>
+  <line class="grid" x1="614" y1="76" x2="614" y2="80"/>
+  <line class="grid" x1="694" y1="76" x2="694" y2="80"/>
+  <text class="off" x="48" y="118">+96</text>
+  <line class="grid" x1="54" y1="102" x2="54" y2="106"/>
+  <line class="grid" x1="134" y1="102" x2="134" y2="106"/>
+  <line class="grid" x1="214" y1="102" x2="214" y2="106"/>
+  <line class="grid" x1="294" y1="102" x2="294" y2="106"/>
+  <line class="grid" x1="374" y1="102" x2="374" y2="106"/>
+  <line class="grid" x1="454" y1="102" x2="454" y2="106"/>
+  <line class="grid" x1="534" y1="102" x2="534" y2="106"/>
+  <line class="grid" x1="614" y1="102" x2="614" y2="106"/>
+  <line class="grid" x1="694" y1="102" x2="694" y2="106"/>
+  <text class="off" x="48" y="144">+128</text>
+  <line class="grid" x1="54" y1="128" x2="54" y2="132"/>
+  <line class="grid" x1="134" y1="128" x2="134" y2="132"/>
+  <line class="grid" x1="214" y1="128" x2="214" y2="132"/>
+  <line class="grid" x1="294" y1="128" x2="294" y2="132"/>
+  <rect class="cell" x="54.5" y="24.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="74" y="39.5">idstat</text>
+  <rect class="cell" x="94.5" y="24.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="114" y="39.5">nhit</text>
+  <rect class="cell" x="134.5" y="24.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="154" y="39.5">nhit45</text>
+  <rect class="cell" x="174.5" y="24.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="194" y="39.5">npat</text>
+  <rect class="cell" x="214.5" y="24.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="234" y="39.5">5</text>
+  <rect class="cell" x="254.5" y="24.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="274" y="39.5">syshit</text>
+  <rect class="cell" x="294.5" y="24.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="334" y="39.5">qpinit</text>
+  <rect class="cell" x="374.5" y="24.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="414" y="39.5">t1</text>
+  <rect class="cell" x="454.5" y="24.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="494" y="39.5">t2</text>
+  <rect class="cell" x="534.5" y="24.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="574" y="39.5">t3</text>
+  <rect class="cell" x="614.5" y="24.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="654" y="39.5">hitmiss</text>
+  <rect class="cell" x="54.5" y="50.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="94" y="65.5">itrlen</text>
+  <rect class="cell" x="134.5" y="50.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="154" y="65.5">13</text>
+  <rect class="cell" x="174.5" y="50.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="194" y="65.5">14</text>
+  <rect class="cell" x="214.5" y="50.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="254" y="65.5">missprob</text>
+  <rect class="cell" x="294.5" y="50.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="334" y="65.5">phwicid</text>
+  <rect class="cell" x="374.5" y="50.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="394" y="65.5">17</text>
+  <rect class="cell" x="414.5" y="50.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="434" y="65.5">nother</text>
+  <rect class="cell" x="454.5" y="50.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="494" y="65.5">hitsused</text>
+  <rect class="cell" x="534.5" y="50.5" width="159" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="614" y="65.5">pref1[3]</text>
+  <rect class="cell" x="54.5" y="76.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <rect class="cell" x="134.5" y="76.5" width="319" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="294" y="91.5">pfit[4]</text>
+  <rect class="cell" x="454.5" y="76.5" width="239" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="574" y="91.5">dpfit[10]</text>
+  <rect class="cell" x="54.5" y="102.5" width="559" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <rect class="cell" x="614.5" y="102.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="654" y="117.5">chi2</text>
+  <rect class="cell" x="54.5" y="128.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="74" y="143.5">ndf</text>
+  <rect class="cell" x="94.5" y="128.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="114" y="143.5">punfit</text>
+  <rect class="cell" x="134.5" y="128.5" width="79" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="174" y="143.5">matchChi2</text>
+  <rect class="cell" x="214.5" y="128.5" width="39" height="23" fill="var(--accent, #7f2e2a)" fill-opacity="0.16" stroke="var(--accent, #7f2e2a)"/>
+  <text class="nm" x="234" y="143.5">27</text>
+  <rect class="cell" x="54" y="176" width="10" height="10" fill="var(--accent, #7f2e2a)" fill-opacity="0.3" stroke="var(--accent, #7f2e2a)"/>
+  <text class="lg" x="68" y="185">meaning from the reader only</text>
+  <text class="lg" x="54" y="201">A box too narrow for its field name shows the field's row number in the table.</text>
+</svg>

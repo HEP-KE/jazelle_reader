@@ -1,0 +1,88 @@
+# Layout from src/banks/CRIDHYP.cpp and src/banks/PIDVEC.cpp. PHCRID holds one block for the
+# liquid and one for the gas radiator, each in the full or the reduced form.
+reader: CRIDHYP
+caption: Fields of a CRID radiator block.
+derived:
+  is_full: whether the block is stored in its full form
+blocks:
+- name: full form
+  size: 36
+  fields:
+  - name: llik
+    offset: 0
+    type: f4
+    count: 5
+    python: llik
+    meaning: >-
+      Log-likelihoods of the e, mu, pi, K and p hypotheses for this radiator.
+    basis: memo
+    source: compress.html (1995), assumption 8; hypothesis order from PIDVEC.cpp
+    doubt: >-
+      The memo speaks of five particle hypotheses without naming them; the names and their order
+      are the reader's.
+  - name: rc
+    offset: 20
+    type: i2
+    meaning: >-
+      Radiator return code; negative means no likelihoods are stored (reduced form).
+    basis: memo
+    source: compress.html (1995), assumption 8
+  - name: nhits
+    offset: 22
+    type: i2
+    meaning: >-
+      Number of Cherenkov photon hits associated with the track in this radiator.
+    basis: reader
+    source: CRIDHYP.hpp
+  - name: besthyp
+    offset: 24
+    type: i4
+    meaning: Best particle hypothesis.
+    basis: reader
+    source: CRIDHYP.hpp
+    doubt: >-
+      The encoding in the C++ header reads like a guess; the field is zero in all data examined.
+  - name: nhexp
+    offset: 28
+    type: i2
+    meaning: Expected number of hits for the best hypothesis.
+    basis: reader
+    source: CRIDHYP.hpp
+    doubt: >-
+      Stored values are far larger than plausible photon counts; scale or meaning unknown.
+  - name: nhfnd
+    offset: 30
+    type: i2
+    meaning: Number of expected hits that were found.
+    basis: reader
+    source: CRIDHYP.hpp
+  - name: nhbkg
+    offset: 32
+    type: i2
+    meaning: Number of hits attributed to background.
+    basis: reader
+    source: CRIDHYP.hpp
+  - name: mskphot
+    offset: 34
+    type: i2
+    meaning: Mask of photons masked out or shared with other tracks.
+    basis: reader
+    source: CRIDHYP.hpp
+    doubt: Reader comment reads like a guess; encoding undocumented.
+- name: reduced form
+  size: 4
+  fields:
+  - name: rc
+    offset: 0
+    type: i2
+    meaning: >-
+      Radiator return code; negative means no likelihoods are stored (reduced form).
+    basis: memo
+    source: compress.html (1995), assumption 8
+  - name: nhits
+    offset: 2
+    type: i2
+    meaning: >-
+      Number of Cherenkov photon hits associated with the track in this radiator.
+    basis: reader
+    source: CRIDHYP.hpp

@@ -35,6 +35,9 @@ jobs:
           cache: pip
           cache-dependency-path: docs/requirements.txt
       - run: pip install -r requirements.txt
+      # The bank tables and byte maps must be up to date and agree with the bank-lab
+      # specs, the bindings and the C++ readers.
+      - run: python -m pytest scripts/tests
       # The date of the last commit that changed the site, so that neither a scheduled
       # build nor a code-only commit advances "revised".
       - run: SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- .) bookspine build

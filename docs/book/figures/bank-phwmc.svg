@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 704 164">
+  <style>
+    .cell { stroke-width: 0.8; }
+    .nm { fill: var(--ink, #1d1b17); font-size: 9px; text-anchor: middle; }
+    .off { fill: var(--ink-3, #7a756b); font-size: 9px; text-anchor: end; }
+    .blk { fill: var(--ink-2, #4a463f); font-size: 10.5px; font-weight: 600; }
+    .lg { fill: var(--ink-2, #4a463f); font-size: 10px; }
+    .grid { stroke: var(--rule, #ddd8cc); stroke-width: 0.6; }
+  </style>
+  <text class="blk" x="54" y="17">header  (repeated: n_phwmc)  - 20 bytes</text>
+  <text class="off" x="48" y="40">+0</text>
+  <line class="grid" x1="54" y1="24" x2="54" y2="28"/>
+  <line class="grid" x1="134" y1="24" x2="134" y2="28"/>
+  <line class="grid" x1="214" y1="24" x2="214" y2="28"/>
+  <line class="grid" x1="294" y1="24" x2="294" y2="28"/>
+  <line class="grid" x1="374" y1="24" x2="374" y2="28"/>
+  <line class="grid" x1="454" y1="24" x2="454" y2="28"/>
+  <rect class="cell" x="54.5" y="24.5" width="79" height="23" fill="var(--box-remark, #7a6a3b)" fill-opacity="0.16" stroke="var(--box-remark, #7a6a3b)"/>
+  <text class="nm" x="94" y="39.5">phwmc_id</text>
+  <rect class="cell" x="134.5" y="24.5" width="79" height="23" fill="var(--box-remark, #7a6a3b)" fill-opacity="0.16" stroke="var(--box-remark, #7a6a3b)"/>
+  <text class="nm" x="174" y="39.5">n_pairs_word1</text>
+  <rect class="cell" x="214.5" y="24.5" width="79" height="23" fill="var(--box-example, #3f6b3f)" fill-opacity="0.16" stroke="var(--box-example, #3f6b3f)"/>
+  <text class="nm" x="254" y="39.5">phwic_id</text>
+  <rect class="cell" x="294.5" y="24.5" width="79" height="23" fill="var(--box-example, #3f6b3f)" fill-opacity="0.16" stroke="var(--box-example, #3f6b3f)"/>
+  <text class="nm" x="334" y="39.5">total_hits</text>
+  <rect class="cell" x="374.5" y="24.5" width="79" height="23" fill="var(--box-remark, #7a6a3b)" fill-opacity="0.16" stroke="var(--box-remark, #7a6a3b)"/>
+  <text class="nm" x="414" y="39.5">n_pairs</text>
+  <text class="blk" x="54" y="75">pair  (repeated: n_pairs per bank)  - 8 bytes</text>
+  <text class="off" x="48" y="98">+0</text>
+  <line class="grid" x1="54" y1="82" x2="54" y2="86"/>
+  <line class="grid" x1="134" y1="82" x2="134" y2="86"/>
+  <line class="grid" x1="214" y1="82" x2="214" y2="86"/>
+  <rect class="cell" x="54.5" y="82.5" width="39" height="23" fill="var(--box-example, #3f6b3f)" fill-opacity="0.16" stroke="var(--box-example, #3f6b3f)"/>
+  <text class="nm" x="74" y="97.5">6</text>
+  <rect class="cell" x="94.5" y="82.5" width="39" height="23" fill="var(--box-example, #3f6b3f)" fill-opacity="0.16" stroke="var(--box-example, #3f6b3f)"/>
+  <text class="nm" x="114" y="97.5">n_hits</text>
+  <rect class="cell" x="134.5" y="82.5" width="79" height="23" fill="var(--box-example, #3f6b3f)" fill-opacity="0.16" stroke="var(--box-example, #3f6b3f)"/>
+  <text class="nm" x="174" y="97.5">mcpart_id</text>
+  <rect class="cell" x="54" y="130" width="10" height="10" fill="var(--box-example, #3f6b3f)" fill-opacity="0.3" stroke="var(--box-example, #3f6b3f)"/>
+  <text class="lg" x="68" y="139">confirmed</text>
+  <rect class="cell" x="134.6" y="130" width="10" height="10" fill="var(--box-remark, #7a6a3b)" fill-opacity="0.3" stroke="var(--box-remark, #7a6a3b)"/>
+  <text class="lg" x="148.6" y="139">plausible</text>
+  <text class="lg" x="54" y="155">A box too narrow for its field name shows the field's row number in the table.</text>
+</svg>

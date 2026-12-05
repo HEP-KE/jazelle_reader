@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 704 106">
+  <style>
+    .cell { stroke-width: 0.8; }
+    .nm { fill: var(--ink, #1d1b17); font-size: 9px; text-anchor: middle; }
+    .off { fill: var(--ink-3, #7a756b); font-size: 9px; text-anchor: end; }
+    .blk { fill: var(--ink-2, #4a463f); font-size: 10.5px; font-weight: 600; }
+    .lg { fill: var(--ink-2, #4a463f); font-size: 10px; }
+    .grid { stroke: var(--rule, #ddd8cc); stroke-width: 0.6; }
+  </style>
+  <text class="blk" x="54" y="17">entry  - 4 + 2 per set mask bit, padded to a multiple of 4</text>
+  <text class="off" x="48" y="40">+0</text>
+  <line class="grid" x1="54" y1="24" x2="54" y2="28"/>
+  <line class="grid" x1="134" y1="24" x2="134" y2="28"/>
+  <rect class="cell" x="54.5" y="24.5" width="79" height="23" fill="var(--box-definition, #2f5d7c)" fill-opacity="0.16" stroke="var(--box-definition, #2f5d7c)"/>
+  <text class="nm" x="94" y="39.5">header</text>
+  <rect class="cell" x="134.5" y="24.5" width="39" height="23" fill="var(--box-definition, #2f5d7c)" fill-opacity="0.16" stroke="var(--box-definition, #2f5d7c)"/>
+  <text class="nm" x="154" y="39.5">2</text>
+  <rect class="cell" x="54" y="72" width="10" height="10" fill="var(--box-definition, #2f5d7c)" fill-opacity="0.3" stroke="var(--box-definition, #2f5d7c)"/>
+  <text class="lg" x="68" y="81">documented meaning</text>
+  <text class="lg" x="54" y="97">A box too narrow for its field name shows the field's row number in the table.</text>
+</svg>

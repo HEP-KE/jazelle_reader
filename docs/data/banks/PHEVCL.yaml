@@ -1,0 +1,25 @@
+# Layout, labels and meanings: tools/bank_lab/specs/PHEVCL.yaml. The reader does not read
+# the bank.
+blocks:
+  - name: entry
+    spec: PHEVCL
+    fields:
+      word_32:
+        doubt: >-
+          Only zeros are written, so the type is untested, and the relation repeats the
+          condition of word_36.
+      word_36:
+        doubt: A 32-bit 12 cannot be told from a 16-bit 12 followed by a 16-bit 0.
+      evtclass:
+        doubt: >-
+          MC simulates only bit 23; bit 18 and the rare other bits come from the overlaid
+          random-trigger event.
+      vxdstat:
+        doubt: >-
+          Its main values go with VXD sectors dead in all three layers, but it is not a
+          dead-sector bit mask, the rule from bits to sectors is unknown, and the mapping has no
+          check on the holdout. The template gives only the name.
+      crdstat:
+        doubt: >-
+          Bit 12 failed its check on the holdout, and ECSOFF and ECNOFF could be swapped. Bits
+          1, 5, 6, 9 and 10 are always set together.

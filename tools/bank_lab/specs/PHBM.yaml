@@ -22,6 +22,7 @@ fields:
      meaning: "interaction point y (cm); MC: 0",
      evidence: "validated anchor; block refit MAD 1.4 um against 3.9 um next block and 14.5 um random block (holdout 1.67/4.40/19.20 um); an x/y swap would move the reference by about 0.16 cm; 0 in all MC entries"}
   - {name: pos_z, offset: 16, type: f4, label: confirmed,
+     summary: "event vertex z (cm); the z centre of the IP block without an event vertex; MC fallback -0.53",
      meaning: "event vertex z (cm); without an event vertex (25% of data events) the z centre of the IP block; MC fallback -0.53 (the generated mean) in 1.2% of entries",
      evidence: "validated anchor; per event in data (lag-1 r 0.00, holdout 0.013), following the median track z of the event (rank corr 0.911, null -0.009, median |res| 5 um); the value repeated in 25% of data events (26.5% holdout), events with fewer than 2 good VXD tracks, equals the median z of the block's other events (corr 0.969, holdout 0.986); MC follows MCHEAD/MCBEAM ip_z (r=0.663 vs null -0.015, full holdout file 0.685) with the fallback -0.53 in 1.2% of entries (holdout 0.72%)"}
   - {name: dpos_xx, offset: 20, type: f4, label: confirmed,
@@ -40,15 +41,18 @@ fields:
      meaning: "yz entry of the packed IP matrix, always 0",
      evidence: "0 in all 854933 + 44891 records and all 64256 holdout records; yz slot of the packing fixed by the diagonal; a reserved word fits equally"}
   - {name: dpos_zz, offset: 40, type: f4, label: confirmed,
+     summary: "luminous-region length sigma_z of the IP block (cm), the error of the pos_z fallback",
      meaning: "luminous-region length sigma_z of the IP block (cm): the spread of the event vertex z about the block centre, and so the error of pos_z when it falls back to that centre",
      evidence: "per IP block, the MAD-sigma of the event pos_z over dpos_zz has median 1.006 and corr(log MAD, log dpos_zz) 0.449 vs null 0.075 (10393 blocks; full holdout data 0.443 vs -0.023+-0.048, median 1.015), regression coefficient 0.53 for the own block and 0.06 for the previous one; per event median |pos_z - centre|/dpos_zz 0.6726 (Gaussian 0.674, holdout 0.6767); MC 0.07 = generated sigma_z 0.0701; variance and sigma/sqrt(N) readings do not fit; dpos_zz_pair_scale checks only the scale"}
   - {name: pol, offset: 44, type: f4, label: confirmed,
+     summary: "signed electron-beam polarization, helicity x |P| (negative = left-handed); 0 when missing; MC: helicity +-1",
      meaning: "signed electron-beam polarization = helicity x |P| of the assigned polarimeter measurement (negative = left-handed); 0 when the measurement is missing or the helicity is unknown; MC: helicity +-1",
      evidence: "validated anchor; MC = MCBEAM helicity bit for bit (all working and all 29918 holdout MC records); data A_LR = <-sign(pol)>/<|pol|> = +0.1398+-0.0022 on the 394627 working data records with >= 7 charged tracks (+0.141+-0.012 on the sample, +0.153+-0.009 on the full holdout data files, +0.129+-0.031 on the 1878-event holdout sample, below the 5 sigma requirement); data jet-charge sign (+0.145+-0.030) equals the MC helicity sign (+0.301+-0.026), also on the holdout; pol = 0 in 778 records without a measurement (dpol 1, pol_dt 999) and 81 with a neighbour's measurement but no helicity"}
   - {name: dpol, offset: 48, type: f4, label: confirmed,
      meaning: "uncertainty of the polarimeter measurement assigned to the event; 1 when pol is missing; MC: 0",
      evidence: "validated anchor; constant over the events that share one polarimeter measurement (same |pol| and pol_dt time line); 1 exactly where pol = 0 and pol_dt = 999 (778 data records); 0 in MC; dpol_range, missing_pol_sentinels and mc_pol_is_helicity pass on the working and holdout samples"}
   - {name: pol_dt, offset: 52, type: f4, label: confirmed,
+     summary: "days between the event and its polarimeter measurement; 999 when none; 0 for a fixed average polarization",
      meaning: "time between the event and the polarimeter measurement whose |pol| and dpol it carries (days, unsigned); 999 when no measurement; 0 when a fixed average polarization (0.73 +- 0.00594) is assigned; MC: 0",
      evidence: "consecutive data events sharing one measurement (555421 pairs): the event-clock difference equals the difference or sum of pol_dt times 86400 s within 2 s in 100.00% of pairs (shuffled 1.7%), same-side slope 1/86400 per s (corr 0.99999); |pol| switches to the next measurement where pol_dt is smallest, implied spacing 170-350 s; 999 exactly where pol = 0 and dpol = 1; 0 exactly where |pol| = 0.73 and dpol = 0.00594 (32329 records, 4 files of 1998); 0 in MC; all four pol_dt expectations pass on the holdout sample"}
   - {name: reserved_56, offset: 56, type: bits32, label: plausible,

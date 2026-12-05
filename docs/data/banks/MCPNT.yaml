@@ -1,0 +1,104 @@
+# Layout from src/banks/MCPNT.cpp and the second pass in src/JazelleFile.cpp (parseMiniDst);
+# meanings from the sources named per field.
+reader: MCPNT
+blocks:
+- name: pass 1
+  size: 16
+  repeat: n_mcpnt
+  fields:
+  - name: header
+    offset: 0
+    type: u4
+    python:
+    - id
+    - mcpart_id
+    meaning: MCPNT id (high 16 bits) plus MCPART id (pass 1) or PHPOINT id (pass 2)
+    basis: memo
+    source: compress.html (two-key banks); mcpnt.template (rev 0.01, 4 Jan 1994)
+    doubt: >-
+      The memo describes the pass-2 pair of 16-bit ids; the pass-1 packing and the half order
+      come from the reader. The decoding checks find the KAL-bit entries one to one with PHKMC1,
+      which supports both ids.
+    bits:
+    - bits: 0-15
+      name: MCPART id
+      meaning: MCPART bank id of the MC particle
+      block: pass 1
+    - bits: 16-31
+      name: MCPNT id
+      meaning: MCPNT bank id of this entry
+      block: pass 1
+  - name: reason
+    offset: 4
+    type: i4
+    meaning: 'Bit word: why the two particles are related, by subsystem (see bits)'
+    basis: template
+    source: mcpnt.template (rev 0.01, 4 Jan 1994)
+    bits:
+    - bits: '0'
+      name: CDC
+      meaning: CDC hits of the MC particle contributed
+    - bits: '1'
+      name: VTX
+      meaning: vertex-detector hits of the MC particle contributed
+    - bits: '2'
+      name: EDCI
+      meaning: inner endcap drift chamber hits contributed
+    - bits: '3'
+      name: EDCO
+      meaning: outer endcap drift chamber hits contributed
+    - bits: '4'
+      name: WIC
+      meaning: WIC hits of the MC particle contributed
+    - bits: '8'
+      name: KAL
+      meaning: the MC particle contributed energy to the calorimeter cluster
+    - bits: '24'
+      name: VIRTUAL
+      meaning: the MC particle is identified with a virtual particle
+    - bits: '25'
+      name: PARTIAL
+      meaning: >-
+        one or more outgoing charged MC particles failed to be associated with the vertex
+  - name: nhits
+    offset: 8
+    type: i4
+    meaning: Number of tracking-chamber hits the MC particle contributed
+    basis: template
+    source: mcpnt.template (rev 0.01, 4 Jan 1994)
+    doubt: >-
+      The reader treats -999 as no tracking hits. Calorimeter-only entries hold -999 or a positive
+      count, whose meaning there is unchecked.
+  - name: econtrib
+    offset: 12
+    type: f4
+    meaning: >-
+      Energy (GeV, raw PHKLUS scale) the MC particle contributed to the calorimeter cluster
+    basis: template
+    source: >-
+      mcpnt.template (rev 0.01, 4 Jan 1994); unit from PHKMC1_PASS1.yaml (equal to PHKMC1 e)
+- name: pass 2
+  size: 4
+  repeat: n_mcpnt
+  fields:
+  - name: header
+    offset: 0
+    type: u4
+    python:
+    - phpoint_id
+    meaning: MCPNT id (high 16 bits) plus MCPART id (pass 1) or PHPOINT id (pass 2)
+    basis: memo
+    source: compress.html (two-key banks); mcpnt.template (rev 0.01, 4 Jan 1994)
+    doubt: >-
+      The memo describes the pass-2 pair of 16-bit ids; the pass-1 packing and the half order
+      come from the reader. The decoding checks find the KAL-bit entries one to one with PHKMC1,
+      which supports both ids.
+    bits:
+    - bits: 0-15
+      name: PHPOINT id
+      meaning: PHPOINT bank id of the reconstructed particle
+      block: pass 2
+    - bits: 16-31
+      name: MCPNT id
+      meaning: MCPNT bank id, the key that joins pass 2 to pass 1
+      block: pass 2

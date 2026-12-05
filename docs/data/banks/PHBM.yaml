@@ -1,0 +1,43 @@
+# Layout, labels and meanings: tools/bank_lab/specs/PHBM.yaml. The reader reads the first
+# 52 bytes, as the arrays pos and dpos for the interaction point and its error matrix.
+reader: PHBM
+blocks:
+  - name: entry
+    spec: PHBM
+    fields:
+      pos_x:
+        python: pos[0]
+        doubt: >-
+          Shared by a block of consecutive events, an IP block. The C++ header says the IP
+          comes from the SLC and the sld-resurrect analysis [@sldresurrect] cites beam-position
+          monitors, but a refit of the block's VXD tracks reproduces it.
+      pos_y:
+        python: pos[1]
+        doubt: >-
+          Shared by a block of consecutive events, an IP block. The C++ header says the IP
+          comes from the SLC and the sld-resurrect analysis [@sldresurrect] cites beam-position
+          monitors, but a refit of the block's VXD tracks reproduces it.
+      pos_z:
+        python: pos[2]
+        doubt: >-
+          The C++ header and the sld-resurrect analysis treat pos_z as the IP z; the data show a
+          per-event vertex z.
+      dpos_xx:
+        python: dpos[0]
+        doubt: &sigmas >-
+          The C++ header calls dpos a symmetric error matrix; its diagonal holds sigmas, not
+          variances.
+      dpos_xy: {python: "dpos[1]"}
+      dpos_yy: {python: "dpos[2]", doubt: *sigmas}
+      dpos_xz: {python: "dpos[3]"}
+      dpos_yz: {python: "dpos[4]"}
+      dpos_zz: {python: "dpos[5]", doubt: *sigmas}
+      pol:
+        doubt: >-
+          The C++ header calls it the average polarization measured by the Compton polarimeter;
+          the data show the event's helicity sign times the measured magnitude.
+      pol_dt: {python: null}
+      reserved_56:
+        python: null
+        doubt: >-
+          The C++ header keeps commented-out status and bpol fields; neither is stored here.

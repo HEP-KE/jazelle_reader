@@ -1,0 +1,11 @@
+# Layout, label and meaning: tools/bank_lab/specs/GAP_WORD.yaml. The reader does not read
+# the word.
+caption: The word after PHEVCL in data and after MCBEAM in MC.
+blocks:
+  - name: word
+    spec: GAP_WORD
+    fields:
+      reserved_end_word:
+        doubt: >-
+          An untested candidate from the archived documents is the count (0 or 1) of MCPQRK,
+          a compressed bank without a count in PHMTOC.

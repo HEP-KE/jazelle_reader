@@ -1,0 +1,17 @@
+# Layouts, labels and meanings: tools/bank_lab/specs/PHKCHRG_PASS1.yaml and
+# PHKCHRG_PASS2.yaml. The reader reads both passes under provisional names.
+reader: PHKCHRG
+blocks:
+  - name: pass 1
+    spec: PHKCHRG_PASS1
+    repeat: n_phkchrg
+    fields:
+      phkchrg_id: {python: id}
+      match_probability: {python: match_distance}
+      polar_pull: {python: delta_phi}
+      azimuthal_pull: {python: delta_theta}
+  - name: pass 2
+    spec: PHKCHRG_PASS2
+    repeat: n_phkchrg
+    fields:
+      phkchrg_id: {python: id}

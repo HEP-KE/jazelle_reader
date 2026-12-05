@@ -72,7 +72,9 @@ expectations:
   - {id: ip, kind: equals, left: "f.ip_x", right: "ctx.mchead_ipx", tol: 0}
 ```
 
-`kinds` restricts the spec to data or MC records. The field types are:
+`kinds` restricts the spec to data or MC records. A field whose meaning is too long for a
+table may add a `summary`, which the field tables of the documentation site show in its
+place. The field types are:
 
 | Type | Bytes | Reading |
 |---|---|---|

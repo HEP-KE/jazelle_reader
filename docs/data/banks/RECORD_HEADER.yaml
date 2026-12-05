@@ -1,0 +1,213 @@
+# Layout from src/JazelleFile.cpp, which reads the header; meanings from the sources named
+# per field.
+caption: Fields of the logical record header.
+blocks:
+- name: 8 bytes of physical-record words, then the 112-byte record header
+  size: 120
+  fields:
+  - name: prlen
+    offset: 0
+    type: i2
+    meaning: Physical record length (bytes).
+    basis: template
+    source: jiohead.template (v3.00, 16 Nov 1989)
+    doubt: >-
+      The template documents these four words for a file's first record; they are found at the
+      start of every physical record.
+  - name: prres
+    offset: 2
+    type: i2
+    meaning: Reserved.
+    basis: template
+    source: jiohead.template (v3.00, 16 Nov 1989)
+  - name: lrlen
+    offset: 4
+    type: i2
+    meaning: Logical record length.
+    basis: template
+    source: jiohead.template (v3.00, 16 Nov 1989)
+    doubt: Holds 0 in the event records checked, and the reader ignores it.
+  - name: lrcnt
+    offset: 6
+    type: bits16
+    meaning: >-
+      Continuation bits: 1 continued on next physical record, 2 continued from previous.
+    basis: template
+    source: jiohead.template (v3.00, 16 Nov 1989)
+  - name: recno
+    offset: 8
+    type: i4
+    meaning: Logical record number within the file.
+    basis: reader
+    source: JazelleFile.hpp (RecordHeader)
+    doubt: >-
+      The JIOHDR template [@johnson1991jiohdr] defines RECNO as the current logical record number
+      of an open device, an in-memory field. The stored values count the file's logical records
+      from 1.
+  - name: t1
+    offset: 12
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: >-
+      Read with t2 as the high longword, it decodes as a VMS time that increases record by record
+      within a file, plausibly the write time. Untested.
+  - name: t2
+    offset: 16
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: Constant over long stretches of a file; see t1.
+  - name: target
+    offset: 20
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+  - name: recordType
+    offset: 24
+    type: ascii8
+    meaning: Record type name; EVENT for event records, EOF ends the file.
+    basis: reader
+    source: JazelleFile.cpp
+    doubt: >-
+      The reader tests only for EOF. EVENT is the value read in event records. The Jazelle help
+      on JZIORH calls this word the record name [@jazellehelp].
+  - name: p1
+    offset: 32
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: >-
+      Position and type fit the two application-defined parameters (PARAM) that the Jazelle help
+      on JZIORH lists after the record name [@jazellehelp]; untested. Holds 1 in event records.
+  - name: p2
+    offset: 36
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: Second of the two PARAM words; see p1. Holds 1 in event records.
+  - name: format
+    offset: 40
+    type: ascii8
+    meaning: Record format name; MINIDST marks a compressed mini-DST record.
+    basis: reader
+    source: JazelleFile.cpp
+    doubt: >-
+      The 1995 memo says Jazelle detects the compressed mini-DST format by itself but does not
+      name this field [@junk1995compress].
+  - name: context
+    offset: 48
+    type: ascii8
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: Holds JAZELLE in event records.
+  - name: tocrec
+    offset: 56
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: >-
+      By analogy with datrec, the physical-record position of the table of contents; 0 in event
+      records.
+  - name: datrec
+    offset: 60
+    type: i4
+    meaning: Nonzero when the data block starts in a later physical record.
+    basis: reader
+    source: JazelleFile.cpp
+    doubt: >-
+      The reader only tests it for nonzero. Its value grows with the data size like the number
+      of physical records the block fills; inferred, not documented.
+  - name: tocsiz
+    offset: 64
+    type: i4
+    meaning: Declared size of the table-of-contents section (bytes).
+    basis: reader
+    source: JazelleFile.hpp (getDeclaredTocSize)
+    doubt: >-
+      Equals the 32-byte event header plus the 72-byte (version 4.0) or 68-byte (version 3.0)
+      PHMTOC, so the section runs from usroff to the end of the table of contents.
+  - name: datsiz
+    offset: 68
+    type: i4
+    meaning: Size of the compressed data block (bytes).
+    basis: reader
+    source: JazelleFile.cpp
+  - name: tocoff1
+    offset: 72
+    type: i4
+    meaning: Byte offset of the PHMTOC table of contents.
+    basis: reader
+    source: JazelleFile.cpp
+  - name: tocoff2
+    offset: 76
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: >-
+      Equals the end of the PHMTOC in event records. The Jazelle routine JIOWLO writes up to three
+      table-of-contents blocks, the second and third zero if unused [@jazellehelp], so this may
+      locate an empty second block; untested.
+  - name: tocoff3
+    offset: 80
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.cpp
+    doubt: >-
+      Equals tocoff2 in event records; possibly the empty third block, see tocoff2.
+  - name: datoff
+    offset: 84
+    type: i4
+    meaning: Byte offset where the data block starts in its physical record.
+    basis: reader
+    source: JazelleFile.cpp
+  - name: segname
+    offset: 88
+    type: ascii8
+    meaning: Segment name; MINIDST in mini-DST event records.
+    basis: reader
+    source: JazelleFile.hpp (RecordHeader)
+    doubt: >-
+      MINIDST is the value read in event records. The Jazelle help on JZIORH lists a segment name
+      among the record-header contents [@jazellehelp], and the 1995 memo writes compressed records
+      through an output segment list named MINIDST [@junk1995compress].
+  - name: usrnam
+    offset: 96
+    type: ascii8
+    meaning: Name of the user-header bank at usroff; IJEVHD, the event header.
+    basis: reader
+    source: JazelleFile.cpp; ijevhd.template (v0.00, 13 May 1988)
+  - name: usroff
+    offset: 104
+    type: i4
+    meaning: Byte offset of the user-header bank (the event header).
+    basis: reader
+    source: JazelleFile.cpp
+  - name: lrecflgs
+    offset: 108
+    type: i4
+    meaning: not documented
+    basis: none
+    source: JazelleFile.hpp (RecordHeader)
+    doubt: The name suggests logical-record flags; 0 in event records.
+  - name: spare1
+    offset: 112
+    type: i4
+    meaning: Spare word, unused.
+    basis: reader
+    source: JazelleFile.cpp
+  - name: spare2
+    offset: 116
+    type: i4
+    meaning: Spare word, unused.
+    basis: reader
+    source: JazelleFile.cpp

@@ -1,0 +1,209 @@
+# Layout from src/banks/PHWIC.cpp; meanings from the sources named per field.
+reader: PHWIC
+blocks:
+- name: entry
+  size: 140
+  # The last two bytes are never read.
+  unread_tail: 2
+  id_word: true
+  fields:
+  - name: idstat
+    offset: 0
+    type: i2
+    meaning: Muon-identification status code.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: >-
+      Codes are undocumented; in the data checked it equals PHCHRG mustat of the matched track.
+  - name: nhit
+    offset: 2
+    type: i2
+    meaning: WIC hits, or WIC layers hit, associated with the track.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: The C++ header counts layers hit, the C++ source hits.
+  - name: nhit45
+    offset: 4
+    type: i2
+    meaning: Hits in the 45-degree stereo strips.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: The C++ source comment ('e.g., 45-degree') reads like a guess.
+  - name: npat
+    offset: 6
+    type: i2
+    meaning: Number of WIC hit patterns found.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: nhitpat
+    offset: 8
+    type: i2
+    meaning: Number of hits in the chosen WIC pattern.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: syshit
+    offset: 10
+    type: i2
+    meaning: WIC subsystem hit flags (barrel, endcap).
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: >-
+      The C++ header gives a barrel/endcap/octant mask, the C++ source 'flag or counter'. Both
+      read like guesses.
+  - name: qpinit
+    offset: 12
+    type: f4
+    meaning: Track charge over momentum on entering the WIC, 1/GeV.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: >-
+      The C++ source says 'from tracking'. In data the sign matches the track and |q/p| exceeds
+      the vertex value.
+  - name: t1
+    offset: 16
+    type: f4
+    meaning: x component of the unit track direction in the WIC.
+    basis: reader
+    source: PHWIC.cpp ('direction'); .hpp says trajectory parameter
+    doubt: >-
+      The vector (t1, t2, t3) has unit length and follows the MC particle direction (decoding
+      check).
+  - name: t2
+    offset: 20
+    type: f4
+    meaning: y component of the unit track direction in the WIC.
+    basis: reader
+    source: PHWIC.cpp ('direction'); .hpp says trajectory parameter
+    doubt: >-
+      The vector (t1, t2, t3) has unit length and follows the MC particle direction (decoding
+      check).
+  - name: t3
+    offset: 24
+    type: f4
+    meaning: z component of the unit track direction in the WIC.
+    basis: reader
+    source: PHWIC.cpp ('direction'); .hpp says trajectory parameter
+    doubt: >-
+      The vector (t1, t2, t3) has unit length and follows the MC particle direction (decoding
+      check).
+  - name: hitmiss
+    offset: 28
+    type: i4
+    meaning: Bit mask of hit and missed WIC layers along the track.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: itrlen
+    offset: 32
+    type: f4
+    meaning: Material traversed by the track, probably in interaction lengths.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: >-
+      The C++ header says interaction length, the C++ source 'interaction length/track length'.
+      Units unclear.
+  - name: nlayexp
+    offset: 36
+    type: i2
+    meaning: Number of WIC layers the track is expected to reach.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: nlaybey
+    offset: 38
+    type: i2
+    meaning: Number of layers hit beyond the expected penetration depth.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: missprob
+    offset: 40
+    type: f4
+    meaning: Misidentification probability, that a non-muon gives this pattern.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: >-
+      Definition undocumented; the C++ header specifies hadron punch-through.
+  - name: phwicid
+    offset: 44
+    type: i4
+    meaning: >-
+      WIC cluster id, or a link to the PHCHRG track; the C++ header and source disagree.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: In data it is a small integer, neither the entry id nor the track id.
+  - name: nhitshar
+    offset: 48
+    type: i2
+    meaning: Number of WIC hits shared with another track.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: nother
+    offset: 50
+    type: i2
+    meaning: Number of other nearby hits or clusters not assigned to the track.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: The comments of the C++ header and source differ in detail.
+  - name: hitsused
+    offset: 52
+    type: i4
+    meaning: Hits used in the WIC track fit, as a mask or count.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: Encoding undocumented; its bit count is not nhitpat or nhit.
+  - name: pref1
+    offset: 56
+    type: f4
+    count: 3
+    meaning: >-
+      Reference vector of the WIC track; the reader calls it a point (x, y, z).
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: It has unit length in data, so it is not a position in cm.
+  - name: pfit
+    offset: 68
+    type: f4
+    count: 4
+    meaning: Parameters of the track fit within the WIC.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: Parametrisation undocumented.
+  - name: dpfit
+    offset: 84
+    type: f4
+    count: 10
+    meaning: Error matrix of pfit, the 10 elements of a symmetric 4x4 matrix.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: Element order undocumented.
+  - name: chi2
+    offset: 124
+    type: f4
+    meaning: Chi-squared of the WIC track fit.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: ndf
+    offset: 128
+    type: i2
+    meaning: Degrees of freedom of the WIC track fit.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: punfit
+    offset: 130
+    type: i2
+    meaning: Points left out of the WIC fit, as a count or status.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+    doubt: >-
+      Values in data are too large for a count of discarded points; meaning unclear.
+  - name: matchChi2
+    offset: 132
+    type: f4
+    meaning: >-
+      Chi-squared of the match between the drift-chamber track and the WIC track.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp
+  - name: matchNdf
+    offset: 136
+    type: i2
+    meaning: Degrees of freedom of the track-WIC match.
+    basis: reader
+    source: PHWIC.hpp, PHWIC.cpp

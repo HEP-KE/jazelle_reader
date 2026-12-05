@@ -1,0 +1,71 @@
+# Layout from src/banks/PHPSUM.cpp; meanings from the sources named per field.
+reader: PHPSUM
+derived:
+  ptot: total momentum, computed from px, py and pz
+blocks:
+- name: entry
+  size: 32
+  id_word: true
+  fields:
+  - name: px
+    offset: 0
+    type: f4
+    meaning: x momentum (GeV) of the particle at its track origin
+    basis: template
+    source: phpsum.template (v0.01, 11 Apr 1994), P(3)
+    doubt: >-
+      The 1994 memo speaks of a four-momentum, but the bank stores only the 3-momentum. The energy
+      follows from a mass hypothesis. The template gives no unit. GeV is supported by the dilepton
+      mass peak at M_Z in the dataset paper, whose event four-vectors come from PHPSUM.
+  - name: py
+    offset: 4
+    type: f4
+    meaning: y momentum (GeV) of the particle at its track origin
+    basis: template
+    source: phpsum.template (v0.01, 11 Apr 1994), P(3)
+  - name: pz
+    offset: 8
+    type: f4
+    meaning: z momentum (GeV) of the particle at its track origin
+    basis: template
+    source: phpsum.template (v0.01, 11 Apr 1994), P(3)
+  - name: x
+    offset: 12
+    type: f4
+    meaning: x position (cm) at which the momentum is given
+    basis: template
+    source: phpsum.template (v0.01, 11 Apr 1994), X(3)
+    doubt: >-
+      The README of jazelle 0.4.0 calls x, y, z a geometric event-vertex summary, which contradicts
+      the template's per-particle position. The template gives no unit. The cm is supported by
+      the impact-parameter cuts of the sld-resurrect analysis, set in cm.
+  - name: y
+    offset: 16
+    type: f4
+    meaning: y position (cm) at which the momentum is given
+    basis: template
+    source: phpsum.template (v0.01, 11 Apr 1994), X(3)
+  - name: z
+    offset: 20
+    type: f4
+    meaning: z position (cm) at which the momentum is given
+    basis: template
+    source: phpsum.template (v0.01, 11 Apr 1994), X(3)
+  - name: charge
+    offset: 24
+    type: f4
+    meaning: particle charge, stored as a real number
+    basis: template
+    source: phpsum.template (v0.01, 11 Apr 1994), CHARGE
+    doubt: >-
+      The README of jazelle 0.4.0 calls it the total measured charge, which contradicts the template.
+  - name: status
+    offset: 28
+    type: i4
+    meaning: >-
+      status bits, bit 0 (CUTFLAG) excludes the particle from jet and shape finding
+    basis: template
+    source: >-
+      phpsum.template (v0.01, 11 Apr 1994), PARAMETER CUTFLAG = 0; mdst.html (CUTFLAG use)
+    doubt: >-
+      CUTFLAG is a user flag set during analysis. Other bits are not documented.

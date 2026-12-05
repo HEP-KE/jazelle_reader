@@ -1,0 +1,10 @@
+# Layout, labels and meanings: tools/bank_lab/specs/MCBEAM.yaml. The reader does not read
+# the bank.
+blocks:
+  - name: entry
+    spec: MCBEAM
+    fields:
+      pz_total:
+        doubt: >-
+          Whether MCBEAM's momenta use a z-reversed generator frame or the generator applied the
+          boost with the opposite sign cannot be told from the data.

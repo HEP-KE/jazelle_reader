@@ -1,0 +1,134 @@
+# Layout from src/banks/PHKLUS.cpp; meanings from the sources named per field.
+reader: PHKLUS
+blocks:
+- name: entry
+  size: 96
+  id_word: true
+  fields:
+  - name: status
+    offset: 0
+    type: i4
+    meaning: >-
+      Cluster status bits; the CUTFLAG bit excludes the cluster from jet and shape finding.
+    basis: memo
+    source: mdst.html (1994)
+    doubt: >-
+      No other bit is documented; the C++ header's barrel/endcap reading has no source.
+  - name: eraw
+    offset: 4
+    type: f4
+    meaning: >-
+      Raw cluster energy before e/pi correction, in GeV at the minimum-ionising (MIP) scale.
+    basis: template
+    source: >-
+      ERAW line of the KLUSALL example bank in datajob1.html (13 Jan 1995); same wording in PHKLUS.cpp
+    doubt: >-
+      The SLD Workbook labels its example bank fictitious, so the template origin of eraw, cth,
+      wcth, phi and wphi is inferred. GeV and MIP scale are inferred: eraw equals the elayer sum.
+  - name: cth
+    offset: 8
+    type: f4
+    meaning: Energy-weighted mean cos(theta) of the cluster.
+    basis: template
+    source: >-
+      CTH line of the KLUSALL example bank in datajob1.html (13 Jan 1995); same wording in PHKLUS.cpp
+  - name: wcth
+    offset: 12
+    type: f4
+    meaning: Width (RMS) of the cluster energy in cos(theta).
+    basis: template
+    source: >-
+      WCTH line of the KLUSALL example bank in datajob1.html (13 Jan 1995); RMS form from PHKLUS.hpp
+  - name: phi
+    offset: 16
+    type: f4
+    meaning: Energy-weighted mean azimuth of the cluster, radians.
+    basis: template
+    source: >-
+      PHI line of the KLUSALL example bank in datajob1.html (13 Jan 1995); same wording in PHKLUS.cpp
+  - name: wphi
+    offset: 20
+    type: f4
+    meaning: >-
+      Width (RMS) of the cluster energy in phi, radians; one tower gives 2pi/192/sqrt(12).
+    basis: template
+    source: >-
+      WPHI line of the KLUSALL example bank in datajob1.html (13 Jan 1995); RMS form from PHKLUS.hpp
+  - name: elayer
+    offset: 24
+    type: f4
+    count: 8
+    meaning: >-
+      Layer energies (MIP scale): luminosity-monitor EM1/EM2, LAC EM1/EM2/HAD1/HAD2, WIC pads
+      1/2.
+    basis: template
+    source: >-
+      ELAYER(0:7) line of the KLUSALL example bank and the layer list of datajob1.html (13 Jan
+      1995); MFIT.IDA; PHKLUS.cpp agrees
+    doubt: >-
+      The MIP-scale wording comes from the fictitious example bank and an example macro of the
+      SLD Workbook; the layer order comes from the Workbook's description of PHKLUS.
+  - name: nhit2
+    offset: 56
+    type: i4
+    meaning: Number of towers hit in LAC EM1.
+    basis: template
+    source: PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995)
+  - name: cth2
+    offset: 60
+    type: f4
+    meaning: Energy-weighted mean cos(theta) of the cluster in LAC EM1.
+    basis: template
+    source: PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995)
+  - name: wcth2
+    offset: 64
+    type: f4
+    meaning: Width (RMS) of the cluster energy in cos(theta) in LAC EM1.
+    basis: template
+    source: >-
+      PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995); RMS form from PHKLUS.hpp
+  - name: phi2
+    offset: 68
+    type: f4
+    meaning: Energy-weighted mean azimuth of the cluster in LAC EM1, radians.
+    basis: template
+    source: PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995)
+  - name: whphi2
+    offset: 72
+    type: f4
+    meaning: Width (RMS) of the cluster energy in phi in LAC EM1, radians.
+    basis: template
+    source: >-
+      PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995); RMS form from PHKLUS.hpp
+  - name: nhit3
+    offset: 76
+    type: i4
+    meaning: Number of towers hit in LAC EM2.
+    basis: template
+    source: PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995)
+  - name: cth3
+    offset: 80
+    type: f4
+    meaning: Energy-weighted mean cos(theta) of the cluster in LAC EM2.
+    basis: template
+    source: PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995)
+  - name: wcth3
+    offset: 84
+    type: f4
+    meaning: Width (RMS) of the cluster energy in cos(theta) in LAC EM2.
+    basis: template
+    source: >-
+      PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995); RMS form from PHKLUS.hpp
+  - name: phi3
+    offset: 88
+    type: f4
+    meaning: Energy-weighted mean azimuth of the cluster in LAC EM2, radians.
+    basis: template
+    source: PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995)
+  - name: wphi3
+    offset: 92
+    type: f4
+    meaning: Width (RMS) of the cluster energy in phi in LAC EM2, radians.
+    basis: template
+    source: >-
+      PHKLUS.TEMPLATE block LAYER(2:3) quoted in datajob1.html (13 Jan 1995); RMS form from PHKLUS.hpp
