@@ -17,7 +17,8 @@ not_found_page: true
 sitemap: true
 
 # Topics in the order they appear in the contents. Each topic directory holds an
-# index.md and one Markdown file per page.
+# index.md and one Markdown file per page, or one directory per chapter with its own
+# index.md and one Markdown file per section.
 parts:
   - dir: guide
     chapters:
@@ -32,6 +33,31 @@ parts:
       - numbers.md
       - relations.md
       - mc-records.md
+  - dir: banks
+    chapters:
+      - dir: event
+        sections:
+          - phbm.md
+          - phevcl.md
+      - dir: reconstruction
+        sections:
+          - phpsum.md
+          - phpoint.md
+          - phchrg.md
+          - phvxov.md
+          - phklus.md
+          - phkchrg.md
+          - phkelid.md
+          - phcrid.md
+          - phwic.md
+      - dir: truth
+        sections:
+          - mchead.md
+          - mcpart.md
+          - mcbeam.md
+          - mcpnt.md
+          - phkmc1.md
+          - phwmc.md
   - dir: development
     chapters:
       - building.md

@@ -1,0 +1,64 @@
+# Layout from src/banks/PHCRID.cpp; meanings from the sources named per field.
+reader: PHCRID
+derived:
+  liq: the liquid-radiator block, a CRIDHYP
+  gas: the gas-radiator block, a CRIDHYP
+  llik: combined log-likelihoods, computed from both blocks and norm
+blocks:
+- name: entry
+  size: 16 + liquid block (36 or 4) + gas block (36 or 4)
+  fields:
+  - name: ctlword
+    offset: 0
+    type: i4
+    meaning: Bits 0-15 entry id; bit 16 liquid block full; bit 17 gas block full.
+    basis: reader
+    source: PHCRID.cpp
+    bits:
+    - bits: 0-15
+      meaning: id
+    - bits: '16'
+      meaning: liquid block present
+    - bits: '17'
+      meaning: gas block present
+  - name: norm
+    offset: 4
+    type: f4
+    meaning: Normalisation added equally to the five combined log-likelihoods.
+    basis: memo
+    source: compress.html (1995), assumption 8; PHCRID.cpp and PIDVEC.cpp apply it
+  - name: rc
+    offset: 8
+    type: i2
+    meaning: Return code of the CRID reconstruction for this track.
+    basis: reader
+    source: PHCRID.hpp, PHCRID.cpp
+    doubt: Bit meanings undocumented.
+  - name: geom
+    offset: 10
+    type: i2
+    meaning: >-
+      Geometry region or geometry version flag; the C++ header and source disagree.
+    basis: reader
+    source: PHCRID.hpp, PHCRID.cpp
+    doubt: >-
+      The C++ header gives the barrel or endcap region, the C++ source a geometry version or status.
+      Values look like bit flags.
+  - name: trkp
+    offset: 12
+    type: i2
+    meaning: >-
+      Track pointer or index, or a momentum bin; the C++ header and source disagree.
+    basis: reader
+    source: PHCRID.hpp, PHCRID.cpp
+    doubt: >-
+      In data it is neither the track id nor correlated with the track momentum.
+  - name: nhits
+    offset: 14
+    type: i2
+    meaning: Number of Cherenkov photon hits associated with the track.
+    basis: reader
+    source: PHCRID.hpp, PHCRID.cpp
+    doubt: >-
+      The C++ header says liquid plus gas hits, but in data it is mostly not the sum of the two
+      block counts.

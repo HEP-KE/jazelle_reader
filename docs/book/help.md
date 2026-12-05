@@ -5,16 +5,24 @@ summary: Conventions of the field tables, how to cite the reader and the data, a
 
 ## Field tables {: #field-tables }
 
-A field table lists the fields of one bank in the order they are stored.
+A field table lists the fields of one bank in the order they are stored. The byte map
+above it draws one box per field, numbered as in the table where the name does not fit,
+and coloured by the basis of the field's meaning.
 
 | Column | Meaning |
 |---|---|
 | # | Position of the field in the bank. |
-| Offset | Byte offset from the start of the entry, written `+n`. For the record header it counts from the start of the physical record. |
+| Offset | Byte offset from the start of the entry, written `+n`, after the separate id word where there is one. For a bank of several blocks, such as the two passes of a relation table, the block comes first. For the record header the offset counts from the start of the physical record. |
 | Type | How the bytes are read (see below). |
 | Field | Name of the field. |
-| Meaning | What the field holds. |
+| Python | The keys under which the reader returns the field, or "not read". The column appears only where the reader's names differ from the field names. |
+| Meaning | What the field holds, followed by the meaning of each bit or group of bits of a packed word. |
 | Basis | Where the meaning comes from, or how strongly the data support it (see below). |
+
+The caveats under a table qualify the meanings of the fields they name. For a bank decoded
+from the data, a collapsible box under the table gives the evidence for each field, from
+the field specs of the bank lab in
+[`tools/bank_lab/specs`](https://github.com/HEP-KE/jazelle_reader/tree/main/tools/bank_lab/specs).
 
 ### Types {: #types }
 
@@ -26,6 +34,9 @@ A field table lists the fields of one bank in the order they are stored.
 | VAX F float | 4 | VAX F_floating number, converted to IEEE single precision ([numbers on disk](format/numbers.md#vax-f)). |
 | VAX date | 8 | VMS system time, 100 ns intervals since 17 November 1858 ([numbers on disk](format/numbers.md#vax-date)). |
 | 8 characters | 8 | ASCII name padded with spaces. |
+
+An array is written `n x T`, n values of type T, and an array whose length varies names
+its count after the type, as in `int16, one per set mask bit`.
 
 ### Basis {: #basis }
 

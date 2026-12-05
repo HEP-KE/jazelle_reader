@@ -1,0 +1,62 @@
+# Layout from src/banks/PHPOINT.cpp; meanings from the sources named per field.
+reader: PHPOINT
+blocks:
+- name: entry
+  size: 4 + 2 per set mask bit, padded to a multiple of 4
+  fields:
+  - name: header
+    offset: 0
+    type: u4
+    python:
+    - id
+    meaning: PHPOINT id (bits 0-15) and mask of stored pointers (bits 16-31)
+    basis: memo
+    source: compress.html (PHPOINT section)
+    doubt: >-
+      The memo says the id and the pointer mask share one word but gives no bit positions. The
+      split at bit 16 is the reader's (PHPOINT.cpp).
+    bits:
+    - bits: 0-15
+      meaning: id
+    - bits: 16-31
+      meaning: mask
+  - name: pointers
+    offset: 4
+    type: i2
+    count: one per set mask bit
+    python:
+    - phpsum_id
+    - phcrid_id
+    - phchrg_id
+    - phklus_id
+    - phkelid_id
+    - phwic_id
+    meaning: 16-bit bank ids of the linked entries, stored only for set mask bits
+    basis: memo
+    source: >-
+      compress.html (PHPOINT section); phpoint.template (v0.02, 09 Nov 1994) for the six targets
+    doubt: >-
+      The mask-bit assignments in the table are the reader's, and their order differs from the
+      template's pointer order. The memo says the PHPSUM pointer is omitted when the PHPSUM id
+      equals the PHPOINT id, flagged by one bit, and that zero pointers are not stored. A data
+      check supports bits 2 and 3: under this order every charged PHPSUM entry has a PHCHRG pointer
+      and every neutral one a PHKLUS pointer. Bits 1, 4 and 5 are not checked.
+    bits:
+    - bits: '0'
+      name: PHPSUM
+      meaning: PHPSUM id, and when clear the PHPSUM id equals the PHPOINT id
+    - bits: '1'
+      name: PHCRID
+      meaning: CRID (Cherenkov) entry
+    - bits: '2'
+      name: PHCHRG
+      meaning: charged-track entry
+    - bits: '3'
+      name: PHKLUS
+      meaning: calorimeter-cluster entry
+    - bits: '4'
+      name: PHKELID
+      meaning: electron-identification (calorimeter hypothesis) entry
+    - bits: '5'
+      name: PHWIC
+      meaning: muon-system (WIC) entry

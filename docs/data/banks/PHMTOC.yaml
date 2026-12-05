@@ -1,0 +1,122 @@
+# Layout from src/PHMTOC.cpp; meanings from the sources named per field.
+reader: PHMTOC
+blocks:
+- name: entry
+  size: 72
+  fields:
+  - name: version
+    offset: 0
+    type: f4
+    meaning: 'TOC format version (VAX F-float): 4.0 with 17 counts, 3.0 with 16.'
+    basis: memo
+    source: compress.html (1995 compressed mini-DST memo); PHMTOC.cpp
+    doubt: >-
+      The memo documents the version as the format switch; the values 4.0 and 3.0 are observed.
+  - name: n_mcpart
+    offset: 4
+    type: i4
+    meaning: Number of MCPART banks (generated particles); 0 in data.
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phpsum
+    offset: 8
+    type: i4
+    meaning: Number of PHPSUM banks (reconstructed particles).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phchrg
+    offset: 12
+    type: i4
+    meaning: Number of PHCHRG banks (charged tracks).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phklus
+    offset: 16
+    type: i4
+    meaning: Number of PHKLUS banks (calorimeter clusters).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phktrk
+    offset: 20
+    type: i4
+    meaning: Number of PHKTRK banks; always 0.
+    basis: reader
+    source: PHMTOC.cpp
+    doubt: >-
+      PHKTRK carries no bytes in these files. The 1995 memo records that PHKELID replaced PHKTRK
+      in PHPOINT.
+  - name: n_phwic
+    offset: 24
+    type: i4
+    meaning: Number of PHWIC banks (WIC muon-system entries).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phwmc
+    offset: 28
+    type: i4
+    meaning: >-
+      Number of PHWMC banks (MC truth of WIC muon-system clusters); 0 in data.
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phcrid
+    offset: 32
+    type: i4
+    meaning: Number of PHCRID banks (CRID particle identification).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phpoint
+    offset: 36
+    type: i4
+    meaning: Number of PHPOINT banks (per-particle cross-references).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_mcpnt
+    offset: 40
+    type: i4
+    meaning: >-
+      Number of MCPNT relations (reconstructed particles to MC particles); 0 in data.
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phkmc1
+    offset: 44
+    type: i4
+    meaning: >-
+      Number of PHKMC1 relations (calorimeter clusters to MC particles); 0 in data.
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phkchrg
+    offset: 48
+    type: i4
+    meaning: Number of PHKCHRG relations (tracks to calorimeter clusters).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phbm
+    offset: 52
+    type: i4
+    meaning: Number of PHBM banks; one per record.
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phevcl
+    offset: 56
+    type: i4
+    meaning: Number of PHEVCL banks; one per record.
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_mcbeam
+    offset: 60
+    type: i4
+    meaning: Number of MCBEAM banks; one in MC, 0 in data.
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phkelid
+    offset: 64
+    type: i4
+    meaning: Number of PHKELID banks (calorimeter electron identification).
+    basis: reader
+    source: PHMTOC.cpp
+  - name: n_phvxov
+    offset: 68
+    type: i4
+    meaning: Number of PHVXOV banks (VXD3 hit lists); version 4.0 only.
+    basis: reader
+    source: PHMTOC.cpp

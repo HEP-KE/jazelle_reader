@@ -1,0 +1,87 @@
+# Layout from src/banks/MCHEAD.cpp; meanings from the sources named per field.
+reader: MCHEAD
+blocks:
+- name: entry
+  size: 20
+  fields:
+  - name: ntot
+    offset: 0
+    type: i4
+    meaning: Total number of final-state particles in the generated event
+    basis: template
+    source: mchead.template (rev 0.00, 20 Nov 1988)
+    doubt: >-
+      Usually several times the number of MCPART entries stored in the mini-DST, so it counts
+      particles the mini-DST did not keep. What exactly it counts has not been checked.
+  - name: origin
+    offset: 4
+    type: i4
+    meaning: >-
+      Event-type bit word: the bit of the generated process is set (see bits)
+    basis: template
+    source: mchead.template (rev 0.00, 20 Nov 1988)
+    doubt: >-
+      The C++ header defines the template numbers as plain values, but the template calls them
+      bits and the stored words have a single bit set (1, 2, 4, 8, 16), bit n matching the primary
+      quark flavour 501+n. Read them as bit positions.
+    bits:
+    - bits: '0'
+      name: UUBAR
+      meaning: u ubar event
+    - bits: '1'
+      name: DDBAR
+      meaning: d dbar event
+    - bits: '2'
+      name: SSBAR
+      meaning: s sbar event
+    - bits: '3'
+      name: CCBAR
+      meaning: c cbar event
+    - bits: '4'
+      name: BBBAR
+      meaning: b bbar event
+    - bits: '5'
+      name: TTBAR
+      meaning: t tbar event
+    - bits: '6'
+      name: EE
+      meaning: e+e- event
+    - bits: '7'
+      name: MUMU
+      meaning: mu+mu- event
+    - bits: '8'
+      name: TAUTAU
+      meaning: tau+tau- event
+    - bits: '12'
+      name: TWOPHOT
+      meaning: two-photon event
+  - name: ipx
+    offset: 8
+    type: f4
+    meaning: Generated interaction point x (cm, detector frame)
+    basis: template
+    source: >-
+      mchead.template (rev 0.00, 20 Nov 1988); unit and frame from MCBEAM.yaml (decoding spec)
+    doubt: >-
+      The README of jazelle 0.4.0 calls them a primary-vertex momentum; they are a position, equal
+      to MCBEAM ip_x, ip_y and ip_z.
+  - name: ipy
+    offset: 12
+    type: f4
+    meaning: Generated interaction point y (cm, detector frame)
+    basis: template
+    source: >-
+      mchead.template (rev 0.00, 20 Nov 1988); unit and frame from MCBEAM.yaml (decoding spec)
+    doubt: >-
+      The README of jazelle 0.4.0 calls them a primary-vertex momentum; they are a position, equal
+      to MCBEAM ip_x, ip_y and ip_z.
+  - name: ipz
+    offset: 16
+    type: f4
+    meaning: Generated interaction point z (cm, detector frame)
+    basis: template
+    source: >-
+      mchead.template (rev 0.00, 20 Nov 1988); unit and frame from MCBEAM.yaml (decoding spec)
+    doubt: >-
+      The README of jazelle 0.4.0 calls them a primary-vertex momentum; they are a position, equal
+      to MCBEAM ip_x, ip_y and ip_z.

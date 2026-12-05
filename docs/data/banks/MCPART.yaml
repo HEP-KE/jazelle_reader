@@ -1,0 +1,174 @@
+# Layout from src/banks/MCPART.cpp; meanings from the sources named per field.
+reader: MCPART
+blocks:
+- name: entry
+  size: 36, or 40 when E is stored
+  fields:
+  - name: px
+    offset: 0
+    type: f4
+    meaning: x momentum (GeV) of the particle at its point of origin
+    basis: template
+    source: mcpart.template (rev 0.52, 1 Apr 1991); unit from MCPART.hpp
+  - name: py
+    offset: 4
+    type: f4
+    meaning: y momentum (GeV) of the particle at its point of origin
+    basis: template
+    source: mcpart.template (rev 0.52, 1 Apr 1991); unit from MCPART.hpp
+  - name: pz
+    offset: 8
+    type: f4
+    meaning: z momentum (GeV) of the particle at its point of origin
+    basis: template
+    source: mcpart.template (rev 0.52, 1 Apr 1991); unit from MCPART.hpp
+  - name: id_word
+    offset: 12
+    type: u4
+    python:
+    - id
+    - parent_id
+    - charge
+    meaning: >-
+      Packed word: own bank id, parent bank id, charge code and E-omitted flag
+    basis: memo
+    source: compress.html (compressed mini-DST memo, 2 Dec 1995)
+    doubt: >-
+      The memo fixes the content (13-bit ids, 4-bit charge, one E flag) but not the bit positions,
+      which come from the reader. The reader swaps the charges 1/3 and 2/3 and inverts the sign
+      ([known issues](../../guide/known-issues.md#mcpart-charge)).
+    bits:
+    - bits: 0-12
+      name: id
+      meaning: MCPART bank id of this entry (template maximum 5000)
+    - bits: 13-25
+      name: parent_id
+      meaning: Bank id of the parent MCPART entry (template PARENT key)
+    - bits: 26-28
+      name: charge magnitude index
+      meaning: Index of |charge| in 0, 1/3, 2/3, 1, 2, 3, 4, 5 (units of e)
+    - bits: '29'
+      name: charge negative
+      meaning: 'Sign bit: set means the charge is negative'
+    - bits: '30'
+      name: E omitted
+      meaning: Set when E is not stored and must be rebuilt from the particle mass
+  - name: ptype
+    offset: 16
+    type: i4
+    meaning: >-
+      Particle type code, not a PDG id; numbering undocumented, inferred as JETSET 6
+    basis: template
+    source: >-
+      mcpart.template (rev 0.52, 1 Apr 1991) for 'Particle type'; numbering inferred in the decoding
+      review of the bank lab and The Parnassus study (arXiv:2609.25061)
+    doubt: >-
+      The template names no numbering. The JETSET 6 reading (1 gamma, 7 e-, 8 nu_e, 9 mu-, 10
+      nu_mu, 12 nu_tau, 17 pi+, 18 K+, 23 pi0, 37 K0S, 38 K0L, 41 p, 42 n; quarks 501-505; negative
+      for antiparticles) is inferred from two-body decay masses and production patterns, not documented.
+      The Parnassus study [@lo2026parnassus] independently identifies codes 7-10 and 41-42 as
+      e, nu_e, mu, nu_mu, p, n. The C++ header and the README of jazelle 0.4.0 call it a LUND
+      or PDG code.
+  - name: origin
+    offset: 20
+    type: i4
+    meaning: >-
+      Bit word recording where the particle came from and how it ended (see bits)
+    basis: template
+    source: mcpart.template (rev 0.52, 1 Apr 1991)
+    doubt: >-
+      Bit 8 (PRIMARY) was not seen set in a check of mini-DST MC records, so it cannot select
+      generator particles.
+    bits:
+    - bits: '0'
+      name: DECAYED
+      meaning: decayed by the generator
+    - bits: '1'
+      name: DECAYFLT
+      meaning: decayed in flight in the detector simulation
+    - bits: '2'
+      name: BEAMPIPE
+      meaning: left down the beam pipe without hitting the detector
+    - bits: '3'
+      name: NOINTER
+      meaning: traversed the detector without interacting
+    - bits: '4'
+      name: STOPPED
+      meaning: energy below the cut; other bits may say why
+    - bits: '5'
+      name: INTERACT
+      meaning: interacted
+    - bits: '6'
+      name: INTSHDEP
+      meaning: interacted; outcome depends on the shower-deposition choice
+    - bits: '8'
+      name: PRIMARY
+      meaning: from the e+e- primary interaction vertex
+    - bits: '9'
+      name: ISTOP1
+      meaning: GEANT ISTOP=1 with KCASE not DCAY, HADR or photon PAIR
+    - bits: '10'
+      name: ISTOP2
+      meaning: GEANT ISTOP=2 with KCASE not STOP
+    - bits: '11'
+      name: KALTOCDC
+      meaning: shower albedo from the calorimeter back into the central detector
+    - bits: '12'
+      name: SWERROR
+      meaning: error while tracking the particle through the detector
+    - bits: '13'
+      name: SW2MNYST
+      meaning: tracking aborted after too many steps
+    - bits: '14'
+      name: SWOUTOFT
+      meaning: tracking aborted outside the detector's sensitive time
+    - bits: '15'
+      name: EMAXTERM
+      meaning: EM shower axis terminated at sufficient depth
+    - bits: '16'
+      name: NOTTRACK
+      meaning: not tracked by request (e.g. neutrinos)
+    - bits: '17'
+      name: ISR
+      meaning: initial-state radiation
+    - bits: '18'
+      name: BEAM
+      meaning: initial-state beam particle
+    - bits: '19'
+      name: PREFRAG
+      meaning: pre-fragmentation particle (parton, gluon)
+    - bits: '20'
+      name: SWUM
+      meaning: produced by the detector simulation
+  - name: xt_x
+    offset: 24
+    type: f4
+    meaning: >-
+      x (cm) of the termination point, where the particle decayed, interacted or stopped
+    basis: template
+    source: mcpart.template (rev 0.52, 1 Apr 1991); unit from MCPART.hpp
+  - name: xt_y
+    offset: 28
+    type: f4
+    meaning: >-
+      y (cm) of the termination point, where the particle decayed, interacted or stopped
+    basis: template
+    source: mcpart.template (rev 0.52, 1 Apr 1991); unit from MCPART.hpp
+  - name: xt_z
+    offset: 32
+    type: f4
+    meaning: >-
+      z (cm) of the termination point, where the particle decayed, interacted or stopped
+    basis: template
+    source: mcpart.template (rev 0.52, 1 Apr 1991); unit from MCPART.hpp
+  - name: e
+    offset: 36
+    type: f4
+    optional: true
+    meaning: >-
+      Energy (GeV); stored only for species outside the compressor's fixed mass list
+    basis: template
+    source: >-
+      mcpart.template (rev 0.52, 1 Apr 1991); compress.html; unit from MCPART.hpp
+    doubt: >-
+      The reader rebuilds an omitted E with the masses of another particle numbering ([known issues](../../guide/known-issues.md#mcpart-energy)).

@@ -60,6 +60,8 @@ is nonzero and the block starts in a later physical record.
 `JazelleFile.getRecordHeader()` returns these fields for the last record read. It is
 newer than jazelle 0.4.0, so it needs a build from source.
 
+![Byte map of the logical record header, with offsets from the start of the physical record.](../figures/bank-record-header.svg)
+
 <!-- generated:bank RECORD_HEADER -->
 | # | Offset | Type | Field | Meaning | Basis |
 |---|---|---|---|---|---|
@@ -126,6 +128,8 @@ simulation (4). The time is a VMS system time, a 64-bit count of 100 ns interval
 17 November 1858 [@vmsconcepts]. In MC records the run and event numbers are those of the
 overlaid random-trigger event, as [MC records](mc-records.md) explains.
 
+![Byte map of the 32-byte event header IEVENTH.](../figures/bank-ieventh.svg)
+
 <!-- generated:bank IEVENTH -->
 | # | Offset | Type | Field | Meaning | Basis |
 |---|---|---|---|---|---|
@@ -161,6 +165,8 @@ families in the data block, which [the data block](event-record.md) gives, and t
 compressed banks have no count: MCHEAD, present once in every record, MCPQRK, and PHEVNT,
 which is not stored but rebuilt on reading [@junk1995compress]. The memo calls the table an
 incomplete list of the compressed banks.
+
+![Byte map of the table of contents PHMTOC, version 4.0.](../figures/bank-phmtoc.svg)
 
 <!-- generated:bank PHMTOC -->
 | # | Offset | Type | Field | Meaning | Basis |

@@ -1,0 +1,14 @@
+# Layouts, labels and meanings: tools/bank_lab/specs/PHKMC1_PASS1.yaml and PHKMC1_PASS2.yaml.
+# The reader does not read the relation table.
+blocks:
+  - name: pass 1
+    spec: PHKMC1_PASS1
+    repeat: n_phkmc1
+    fields:
+      e:
+        doubt: >-
+          An estimate, equal to MCPNT econtrib: summed per cluster it follows eraw but does not
+          partition it exactly.
+  - name: pass 2
+    spec: PHKMC1_PASS2
+    repeat: n_phkmc1

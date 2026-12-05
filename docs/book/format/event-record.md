@@ -21,25 +21,25 @@ and the size of one entry is fixed or, for a few families, read from the entry i
 
 | # | Block | Entry size | Number of entries | Records | Read by jazelle 0.4.0 |
 |---|---|---|---|---|---|
-| 1 | MCHEAD | 20 B | always one | data and MC | yes |
-| 2 | MCPART | 36 or 40 B | `n_mcpart` | MC | yes |
-| 3 | PHPSUM | 4 + 32 B | `n_phpsum` | data and MC | yes |
-| 4 | PHCHRG | 4 + 236 B | `n_phchrg` | data and MC | yes |
-| 5 | PHKLUS | 4 + 96 B | `n_phklus` | data and MC | yes |
-| 6 | PHWIC | 4 + 140 B | `n_phwic` | data and MC | yes |
-| 7 | PHCRID | 24, 56 or 88 B | `n_phcrid` | data and MC | yes |
+| 1 | [MCHEAD](../banks/truth/mchead.md) | 20 B | always one | data and MC | yes |
+| 2 | [MCPART](../banks/truth/mcpart.md) | 36 or 40 B | `n_mcpart` | MC | yes |
+| 3 | [PHPSUM](../banks/reconstruction/phpsum.md) | 4 + 32 B | `n_phpsum` | data and MC | yes |
+| 4 | [PHCHRG](../banks/reconstruction/phchrg.md) | 4 + 236 B | `n_phchrg` | data and MC | yes |
+| 5 | [PHKLUS](../banks/reconstruction/phklus.md) | 4 + 96 B | `n_phklus` | data and MC | yes |
+| 6 | [PHWIC](../banks/reconstruction/phwic.md) | 4 + 140 B | `n_phwic` | data and MC | yes |
+| 7 | [PHCRID](../banks/reconstruction/phcrid.md) | 24, 56 or 88 B | `n_phcrid` | data and MC | yes |
 | 8 | PHKTRK | 0 B | always 0 | none | yes |
-| 9 | PHKELID | 96 B | `n_phkelid` | data and MC | yes |
-| 10 | PHPOINT | 4 + 4 ceil(k/2) B | `n_phpoint` | data and MC | yes |
-| 11 | PHWMC | 20 + 8k B | `n_phwmc` | MC | yes |
-| 12 | MCPNT | 16 + 4 B | `n_mcpnt` | MC | yes |
-| 13 | PHKCHRG | 16 + 4 B | `n_phkchrg` | data and MC | yes |
-| 14 | PHKMC1 | 20 + 4 B | `n_phkmc1` | MC | no |
-| 15 | PHBM | 60 B | `n_phbm`, one | data and MC | yes, wrongly in MC |
-| 16 | PHEVCL | 72 B | `n_phevcl`, one | data and MC | no |
-| 17 | MCBEAM | 76 B | `n_mcbeam`, one | MC | no |
-| 18 | gap word | 4 B | always one | data and MC | no |
-| 19 | PHVXOV | 16 + 80k B | `n_phvxov` | data and MC | no |
+| 9 | [PHKELID](../banks/reconstruction/phkelid.md) | 96 B | `n_phkelid` | data and MC | yes |
+| 10 | [PHPOINT](../banks/reconstruction/phpoint.md) | 4 + 4 ceil(k/2) B | `n_phpoint` | data and MC | yes |
+| 11 | [PHWMC](../banks/truth/phwmc.md) | 20 + 8k B | `n_phwmc` | MC | yes |
+| 12 | [MCPNT](../banks/truth/mcpnt.md) | 16 + 4 B | `n_mcpnt` | MC | yes |
+| 13 | [PHKCHRG](../banks/reconstruction/phkchrg.md) | 16 + 4 B | `n_phkchrg` | data and MC | yes |
+| 14 | [PHKMC1](../banks/truth/phkmc1.md) | 20 + 4 B | `n_phkmc1` | MC | no |
+| 15 | [PHBM](../banks/event/phbm.md) | 60 B | `n_phbm`, one | data and MC | yes, wrongly in MC |
+| 16 | [PHEVCL](../banks/event/phevcl.md) | 72 B | `n_phevcl`, one | data and MC | no |
+| 17 | [MCBEAM](../banks/truth/mcbeam.md) | 76 B | `n_mcbeam`, one | MC | no |
+| 18 | [gap word](#gap-word) | 4 B | always one | data and MC | no |
+| 19 | [PHVXOV](../banks/reconstruction/phvxov.md) | 16 + 80k B | `n_phvxov` | data and MC | no |
 
 Table: The blocks of the data block in stream order. In a size 4 + n B the 4 bytes are the word that holds the id; the two terms of a relation table (MCPNT, PHKCHRG, PHKMC1) are its pass-1 and pass-2 rows; k is the number of set mask bits (PHPOINT), of pairs (PHWMC) or of hits (PHVXOV).
 
@@ -60,9 +60,28 @@ their structure is the same in every record:
 | MC | PHKMC1 (24 B per relation), PHBM (60 B), PHEVCL (72 B), MCBEAM (76 B), the gap word (4 B), the PHVXOV banks |
 
 Each PHVXOV bank is a 16-byte header followed by 80 bytes per hit, mostly three hits, one
-per VXD3 layer. The gap word is 0 in every record. With this layout the walk ends exactly
-at `datsiz`, the size the record header declares, in all 919,189 readable records of the
-released files.
+per VXD3 layer. With this layout the walk ends exactly at `datsiz`, the size the record
+header declares, in all 919,189 readable records of the released files.
+
+The **gap word** follows PHEVCL in data and MCBEAM in MC, before the PHVXOV banks. It is 0
+in every record, present also when there are no PHVXOV banks, and the last word of every
+record with the older table of contents, version 3.0, which has no PHVXOV. It is therefore
+a word of the older format: a reserved word or, untested, the count of a block that is
+always empty.
+{: #gap-word }
+
+<!-- generated:bank GAP_WORD -->
+| # | Offset | Type | Field | Meaning | Basis |
+|---|---|---|---|---|---|
+| 1 | +0 | uint32 | `reserved_end_word` | reserved word, always 0, that closes a TOC v3.0 record; in TOC v4.0 the PHVXOV banks follow it | plausible |
+
+Table: The word after PHEVCL in data and after MCBEAM in MC.
+
+Caveats:
+
+- `reserved_end_word`: An untested candidate from the archived documents is the count (0 or 1) of MCPQRK, a compressed bank without a count in PHMTOC.
+
+<!-- /generated:bank GAP_WORD -->
 
 Because the reader skips PHKMC1 in MC records, it reads the MC PHBM from the bytes where
 PHKMC1 begins. The [known issues](../guide/known-issues.md) list the effects.
