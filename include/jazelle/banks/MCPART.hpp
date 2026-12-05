@@ -38,8 +38,12 @@ namespace jazelle
         float   px;              ///< True X momentum at track origin (GeV)
         float   py;              ///< True Y momentum at track origin (GeV)
         float   pz;              ///< True Z momentum at track origin (GeV)
-        float   e;               ///< True total energy of the particle (GeV)
-        int32_t ptype;           ///< LUND/PDG Particle Identification Code
+        /// True total energy (GeV). The mini-DST stores none for photons,
+        /// neutrinos, electrons, muons, pions, kaons, protons and neutrons, so
+        /// the reader computes it from the momentum and the particle's mass.
+        /// NaN if any other particle lacks a stored energy.
+        float   e;
+        int32_t ptype;           ///< Particle code in the JETSET 6.3 numbering (not a PDG code), negative for antiparticles
         float   charge;          ///< Particle electric charge
         int32_t origin;          ///< Simulation history bitmask (MCPART::Origin)
 
