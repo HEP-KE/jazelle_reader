@@ -20,10 +20,6 @@ namespace jazelle
         ///
         /// The magnitude order 0, 1/3, 2/3, 1, 2, 3, 4, 5 follows the
         /// compressed mini-DST memo (sldwww/compress.html, assumption 2).
-        /// 1/3, 2/3, 1 and the sign are confirmed on mc74_96r18 MC: primary
-        /// u/c quarks decode to +2/3, d/s/b to -1/3, and the truth charge of
-        /// MCPART entries matched to PHCHRG tracks (PHCHRG::imc) equals the
-        /// track charge in ~98.6% of 20k tracks.
         float chargeFromCode(uint32_t code)
         {
             static constexpr float kMagnitude[8] = {
