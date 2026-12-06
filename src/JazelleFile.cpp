@@ -258,6 +258,7 @@ namespace jazelle
         auto& phKmc1Fam  = event.get<PHKMC1>();
         auto& phBmFam    = event.get<PHBM>();
         auto& phEvclFam  = event.get<PHEVCL>();
+        auto& mcBeamFam  = event.get<MCBEAM>();
         auto& phWMCFam   = event.get<PHWMC>();
 
         mcHeadFam.reserve(1);
@@ -275,6 +276,7 @@ namespace jazelle
         phKmc1Fam.reserve(toc.m_nPhKMC1);
         phBmFam.reserve(toc.m_nPhBm);
         phEvclFam.reserve(toc.m_nPhEvCl);
+        mcBeamFam.reserve(toc.m_nMcBeam);
         phWMCFam.reserve(toc.m_nPhWMC);
 
         // Helper to record each family's start (and close the previous
@@ -488,6 +490,14 @@ namespace jazelle
             offset += phevcl->read(buffer, offset, event);
         }
 
+        // Read MCBEAM (MC only, one per record)
+        RECORD_FAMILY_OFFSET("MCBEAM", toc.m_nMcBeam);
+        for (int32_t i = 0; i < toc.m_nMcBeam; i++)
+        {
+            MCBEAM* mcbeam = mcBeamFam.add(1);
+            offset += mcbeam->read(buffer, offset, event);
+        }
+
         if (extents && !extents->empty()) extents->back().end = offset;
 
         #undef RECORD_FAMILY_OFFSET
@@ -647,7 +657,7 @@ namespace jazelle
         // Known set of families that parseMiniDst walks.
         static const std::set<std::string> kKnownFamilies = {
             "MCHEAD", "MCPART", "MCPNT", "PHPSUM", "PHCHRG", "PHKLUS", "PHWIC",
-            "PHCRID", "PHKTRK", "PHKELID", "PHPOINT", "PHKCHRG", "PHKMC1", "PHBM", "PHEVCL", "PHWMC"
+            "PHCRID", "PHKTRK", "PHKELID", "PHPOINT", "PHKCHRG", "PHKMC1", "PHBM", "PHEVCL", "MCBEAM", "PHWMC"
         };
 
         if (!kKnownFamilies.count(familyName)) {

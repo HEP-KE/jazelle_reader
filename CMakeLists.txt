@@ -70,6 +70,7 @@ add_library(jazelle_reader_core STATIC
     src/banks/PHBM.cpp
     src/banks/PHKCHRG.cpp
     src/banks/PHKMC1.cpp
+    src/banks/MCBEAM.cpp
     src/banks/PHWMC.cpp
     src/utils/ByteDump.cpp
 )

@@ -22,7 +22,7 @@ from .jazelle_cython import (
     PIDVEC, CRIDHYP,
     IEVENTH, MCHEAD, MCPART, MCPNT, PHPSUM, PHCHRG, 
     PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID,
-    PHPOINT, PHKCHRG, PHKMC1, PHBM, PHEVCL, PHWMC
+    PHPOINT, PHKCHRG, PHKMC1, PHBM, PHEVCL, MCBEAM, PHWMC
 )
 
 from .config import display, set_display_options
@@ -65,7 +65,7 @@ __all__ = [
     # Banks
     'IEVENTH', 'MCHEAD', 'MCPART', 'MCPNT', 'PHPSUM', 'PHCHRG', 
     'PHKLUS', 'PHWIC', 'PHCRID', 'PHKTRK', 'PHKELID',
-    'PIDVEC', 'CRIDHYP', 'PHPOINT', 'PHKCHARG', 'PHKMC1', 'PHBM', 'PHEVCL', 'PHWMC'
+    'PIDVEC', 'CRIDHYP', 'PHPOINT', 'PHKCHARG', 'PHKMC1', 'PHBM', 'PHEVCL', 'MCBEAM', 'PHWMC'
 
     # Config
     'display', 'set_display_options'

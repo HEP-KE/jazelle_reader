@@ -3293,6 +3293,199 @@ cdef class PHEVCL(Bank):
         }
 
 
+cdef class MCBEAM(Bank):
+    """Wrapper for MCBEAM, the generated beams of an MC event (one per MC record).
+
+    ``to_dict`` and ``bulk_extract`` return these fields:
+
+    ``ip_x``, ``ip_y``, ``ip_z``
+        Generated interaction point (cm), equal to MCHEAD ``ipx``, ``ipy``,
+        ``ipz``.
+    ``pz_total``, ``e_total``
+        z momentum and energy of the e+e- system (GeV): ``beam1_pz +
+        beam2_pz`` and ``beam1_e + beam2_e``.
+    ``ecm``
+        Generated centre-of-mass energy sqrt(s) (GeV).
+    ``beam1_pz``, ``beam1_e``
+        z momentum and energy of beam 1 (GeV). Beam 1 moves along +z in the
+        detector frame, and ``beam1_pz`` is ``-beam1_e``.
+    ``beam2_pz``, ``beam2_e``
+        z momentum and energy of beam 2 (GeV). Beam 2 moves along -z in the
+        detector frame, and ``beam2_pz`` is ``+beam2_e``.
+    ``helicity``
+        Electron helicity: -1 left-handed, +1 right-handed.
+
+    Notes
+    -----
+    The momenta in MCBEAM have the opposite z sign to the detector frame: the
+    generated final state carries a total z momentum of ``-pz_total``.
+    ``helicity`` follows the sign convention of PHBM ``pol``, which equals it
+    in MC, and in this convention beam 2 is the electron beam.
+    """
+    def __init__(self): raise TypeError("No direct instantiation")
+
+    def __repr__(self):
+        p = <pxd.CppMCBEAM*>self._ptr
+        return (f"<MCBEAM id={p.getId()} ecm={p.ecm:.4f} "
+                f"helicity={p.helicity:+.0f}>")
+
+    @property
+    def ip_x(self): return (<pxd.CppMCBEAM*>self._ptr).ip_x
+    @property
+    def ip_y(self): return (<pxd.CppMCBEAM*>self._ptr).ip_y
+    @property
+    def ip_z(self): return (<pxd.CppMCBEAM*>self._ptr).ip_z
+    @property
+    def pz_total(self): return (<pxd.CppMCBEAM*>self._ptr).pz_total
+    @property
+    def e_total(self): return (<pxd.CppMCBEAM*>self._ptr).e_total
+    @property
+    def ecm(self): return (<pxd.CppMCBEAM*>self._ptr).ecm
+    @property
+    def beam1_pz(self): return (<pxd.CppMCBEAM*>self._ptr).beam1_pz
+    @property
+    def beam1_e(self): return (<pxd.CppMCBEAM*>self._ptr).beam1_e
+    @property
+    def beam2_pz(self): return (<pxd.CppMCBEAM*>self._ptr).beam2_pz
+    @property
+    def beam2_e(self): return (<pxd.CppMCBEAM*>self._ptr).beam2_e
+    @property
+    def helicity(self): return (<pxd.CppMCBEAM*>self._ptr).helicity
+
+    cpdef dict to_dict(self):
+        cdef pxd.CppMCBEAM* ptr = <pxd.CppMCBEAM*>self._ptr
+        return {
+            'id': ptr.getId(), 'ip_x': ptr.ip_x, 'ip_y': ptr.ip_y, 'ip_z': ptr.ip_z,
+            'pz_total': ptr.pz_total, 'e_total': ptr.e_total, 'ecm': ptr.ecm,
+            'beam1_pz': ptr.beam1_pz, 'beam1_e': ptr.beam1_e, 'beam2_pz': ptr.beam2_pz,
+            'beam2_e': ptr.beam2_e, 'helicity': ptr.helicity
+        }
+
+    @staticmethod
+    def bulk_extract(Family family):
+        cdef size_t count = len(family)
+        cdef pxd.CppIFamily* fam_ptr = family._ptr
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_ip_x = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_ip_y = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_ip_z = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_pz_total = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_e_total = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_ecm = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_beam1_pz = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_beam1_e = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_beam2_pz = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_beam2_e = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_helicity = np.empty(count, dtype=np.float32)
+
+        cdef size_t i
+        cdef pxd.CppMCBEAM* ptr
+        cdef int32_t* r_id = <int32_t*>arr_id.data
+        cdef float* r_ip_x = <float*>arr_ip_x.data
+        cdef float* r_ip_y = <float*>arr_ip_y.data
+        cdef float* r_ip_z = <float*>arr_ip_z.data
+        cdef float* r_pz_total = <float*>arr_pz_total.data
+        cdef float* r_e_total = <float*>arr_e_total.data
+        cdef float* r_ecm = <float*>arr_ecm.data
+        cdef float* r_beam1_pz = <float*>arr_beam1_pz.data
+        cdef float* r_beam1_e = <float*>arr_beam1_e.data
+        cdef float* r_beam2_pz = <float*>arr_beam2_pz.data
+        cdef float* r_beam2_e = <float*>arr_beam2_e.data
+        cdef float* r_helicity = <float*>arr_helicity.data
+
+        for i in range(count):
+            ptr = <pxd.CppMCBEAM*>fam_ptr.at(i)
+            r_id[i] = ptr.getId()
+            r_ip_x[i] = ptr.ip_x
+            r_ip_y[i] = ptr.ip_y
+            r_ip_z[i] = ptr.ip_z
+            r_pz_total[i] = ptr.pz_total
+            r_e_total[i] = ptr.e_total
+            r_ecm[i] = ptr.ecm
+            r_beam1_pz[i] = ptr.beam1_pz
+            r_beam1_e[i] = ptr.beam1_e
+            r_beam2_pz[i] = ptr.beam2_pz
+            r_beam2_e[i] = ptr.beam2_e
+            r_helicity[i] = ptr.helicity
+
+        return {
+            'id': arr_id, 'ip_x': arr_ip_x, 'ip_y': arr_ip_y, 'ip_z': arr_ip_z,
+            'pz_total': arr_pz_total, 'e_total': arr_e_total, 'ecm': arr_ecm,
+            'beam1_pz': arr_beam1_pz, 'beam1_e': arr_beam1_e, 'beam2_pz': arr_beam2_pz,
+            'beam2_e': arr_beam2_e, 'helicity': arr_helicity
+        }
+
+    @staticmethod
+    cdef dict extract_from_vector(vector[pxd.CppJazelleEvent]* batch):
+        cdef size_t count = batch.size()
+        if count == 0: return {}
+
+        cdef cnp.ndarray[cnp.int64_t, ndim=1] arr_offsets = np.empty(count + 1, dtype=np.int64)
+        cdef int64_t* r_offsets = <int64_t*>arr_offsets.data
+        r_offsets[0] = 0
+        cdef size_t total = 0, i
+        for i in range(count):
+            total += batch.at(i).get[pxd.CppMCBEAM]().size()
+            r_offsets[i+1] = total
+        if total == 0: return {'_offsets': arr_offsets}
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_ip_x = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_ip_y = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_ip_z = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_pz_total = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_e_total = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_ecm = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_beam1_pz = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_beam1_e = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_beam2_pz = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_beam2_e = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_helicity = np.empty(total, dtype=np.float32)
+
+        cdef int32_t* p_id = <int32_t*>r_id.data
+        cdef float* p_ip_x = <float*>r_ip_x.data
+        cdef float* p_ip_y = <float*>r_ip_y.data
+        cdef float* p_ip_z = <float*>r_ip_z.data
+        cdef float* p_pz_total = <float*>r_pz_total.data
+        cdef float* p_e_total = <float*>r_e_total.data
+        cdef float* p_ecm = <float*>r_ecm.data
+        cdef float* p_beam1_pz = <float*>r_beam1_pz.data
+        cdef float* p_beam1_e = <float*>r_beam1_e.data
+        cdef float* p_beam2_pz = <float*>r_beam2_pz.data
+        cdef float* p_beam2_e = <float*>r_beam2_e.data
+        cdef float* p_helicity = <float*>r_helicity.data
+
+        cdef size_t g_idx = 0, j
+        cdef pxd.CppFamily[pxd.CppMCBEAM]* fam
+        cdef pxd.CppMCBEAM* b
+
+        for i in range(count):
+            fam = &batch.at(i).get[pxd.CppMCBEAM]()
+            for j in range(fam.size()):
+                b = <pxd.CppMCBEAM*>fam.at(j)
+                p_id[g_idx] = b.getId()
+                p_ip_x[g_idx] = b.ip_x
+                p_ip_y[g_idx] = b.ip_y
+                p_ip_z[g_idx] = b.ip_z
+                p_pz_total[g_idx] = b.pz_total
+                p_e_total[g_idx] = b.e_total
+                p_ecm[g_idx] = b.ecm
+                p_beam1_pz[g_idx] = b.beam1_pz
+                p_beam1_e[g_idx] = b.beam1_e
+                p_beam2_pz[g_idx] = b.beam2_pz
+                p_beam2_e[g_idx] = b.beam2_e
+                p_helicity[g_idx] = b.helicity
+                g_idx += 1
+
+        return {
+            '_offsets': arr_offsets, 'id': r_id, 'ip_x': r_ip_x, 'ip_y': r_ip_y, 'ip_z': r_ip_z,
+            'pz_total': r_pz_total, 'e_total': r_e_total, 'ecm': r_ecm, 'beam1_pz': r_beam1_pz,
+            'beam1_e': r_beam1_e, 'beam2_pz': r_beam2_pz, 'beam2_e': r_beam2_e,
+            'helicity': r_helicity
+        }
+
+
 cdef class PHWMC(Bank):
     """Wrapper for PHWMC bank.
 
@@ -3410,6 +3603,8 @@ cdef class JazelleEvent:
     def phbm(self): return wrap_family(&self.cpp_event.get[pxd.CppPHBM](), self, PHBM)
     @property
     def phevcl(self): return wrap_family(&self.cpp_event.get[pxd.CppPHEVCL](), self, PHEVCL)
+    @property
+    def mcbeam(self): return wrap_family(&self.cpp_event.get[pxd.CppMCBEAM](), self, MCBEAM)
 
     def getFamily(self, identifier):
         """
@@ -4623,7 +4818,7 @@ cdef class JazelleFile:
         family_name : str
             One of: 'MCHEAD', 'MCPART', 'PHPSUM', 'PHCHRG', 'PHKLUS',
             'PHWIC', 'PHCRID', 'PHKTRK', 'PHKELID', 'PHPOINT', 'PHKCHRG',
-            'PHKMC1', 'PHBM', 'PHEVCL'.
+            'PHKMC1', 'PHBM', 'PHEVCL', 'MCBEAM'.
 
         Returns
         -------
@@ -4864,6 +5059,7 @@ cdef void _init_extractors():
     register_extractor(b"PHKMC1",  PHKMC1.extract_from_vector)
     register_extractor(b"PHBM",  PHBM.extract_from_vector)
     register_extractor(b"PHEVCL",  PHEVCL.extract_from_vector)
+    register_extractor(b"MCBEAM",  MCBEAM.extract_from_vector)
 
 # Run initialization immediately
 _register_wrappers()

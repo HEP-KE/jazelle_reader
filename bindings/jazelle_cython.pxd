@@ -213,6 +213,14 @@ cdef extern from "jazelle/banks/PHEVCL.hpp" namespace "jazelle":
         uint16_t vxdstat, cdcstat, crdstat
         uint16_t word_66, word_68, word_70
 
+cdef extern from "jazelle/banks/MCBEAM.hpp" namespace "jazelle":
+    cdef cppclass CppMCBEAM "jazelle::MCBEAM"(CppBank):
+        CppMCBEAM(int32_t)
+        float ip_x, ip_y, ip_z
+        float pz_total, e_total, ecm
+        float beam1_pz, beam1_e, beam2_pz, beam2_e
+        float helicity
+
 cdef extern from "jazelle/banks/PHWMC.hpp" namespace "jazelle":
     cdef struct CppPHWMCPair "jazelle::PHWMCPair":
         uint16_t count
