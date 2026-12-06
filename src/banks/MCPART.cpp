@@ -14,8 +14,7 @@ namespace jazelle
         // electrons, muons, pions, kaons, protons and neutrons, and the reader
         // computes it from the momentum and the particle's mass. ptype follows
         // the numbering of JETSET 6.3 (T. Sjostrand and M. Bengtsson, Comput.
-        // Phys. Commun. 43 (1987) 367), negative for antiparticles. In the
-        // mc74_96r18 MC the energy is missing for exactly these codes.
+        // Phys. Commun. 43 (1987) 367), negative for antiparticles.
         constexpr int64_t kPhoton           = 1;
         constexpr int64_t kElectron         = 7;
         constexpr int64_t kElectronNeutrino = 8;
@@ -58,10 +57,6 @@ namespace jazelle
         ///
         /// The magnitude order 0, 1/3, 2/3, 1, 2, 3, 4, 5 follows the
         /// compressed mini-DST memo (sldwww/compress.html, assumption 2).
-        /// 1/3, 2/3, 1 and the sign are confirmed on mc74_96r18 MC: primary
-        /// u/c quarks decode to +2/3, d/s/b to -1/3, and the truth charge of
-        /// MCPART entries matched to PHCHRG tracks (PHCHRG::imc) equals the
-        /// track charge in ~98.6% of 20k tracks.
         float chargeFromCode(uint32_t code)
         {
             static constexpr float kMagnitude[8] = {

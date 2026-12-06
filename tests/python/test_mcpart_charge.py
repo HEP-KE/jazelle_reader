@@ -1,4 +1,4 @@
-"""Physics checks of the decoded MCPART charge (run with an MC file as JAZELLE_TEST_FILE)."""
+"""Physics checks of the MCPART charge (run with an MC file as JAZELLE_TEST_FILE)."""
 
 from collections import Counter
 

@@ -1,7 +1,7 @@
-"""Physics checks of the rebuilt MCPART energies (run with an MC file as JAZELLE_TEST_FILE).
+"""Physics checks of the computed MCPART energies (run with an MC file as JAZELLE_TEST_FILE).
 
-The compressor omits the energy of photons, neutrinos, electrons, muons, pions, kaons,
-protons and neutrons, and the reader rebuilds it from the momentum and the particle's
+The mini-DST stores no energy for photons, neutrinos, electrons, muons, pions, kaons,
+protons and neutrons, and the reader computes it from the momentum and the particle's
 mass. In a two-body decay the daughter pair must then have the parent's mass.
 """
 
