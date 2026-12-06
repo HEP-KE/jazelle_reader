@@ -155,5 +155,6 @@ This guide describes the reader as it is now. jazelle 0.4.0 differs in these cal
 | `jazelle.from_json("events.json")` | Reads the string as JSON text. Pass `pathlib.Path("events.json")` to read the file. |
 | `jazelle.to_hdf5()` of a filtered Awkward Array | Writes an empty file. Write selections to Parquet or Feather. |
 | `jazelle.set_default_num_threads()` | Not in the `jazelle` namespace. Import it from `jazelle.jazelle_cython`. |
+| `event.getRecordStatus()` and `jazelle.open(path, strict=True)` | Not available. |
 
 Table: Calls that behave differently in jazelle 0.4.0.
