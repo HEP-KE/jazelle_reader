@@ -13,10 +13,10 @@ penetrating muons. Two questions about the header are open: which of the two equ
 at +4 and +16 the format reads as the pair count, and whether the word at +8, always equal
 to the id at +0, points to PHWIC or repeats the id.
 
-!!! warning "Provisional names in the reader"
-    The reader calls the header words at +4, +8 and +12 `word1`, `word2` and `total_count`,
-    and returns the pairs as dicts with the keys `id` (the contribution code), `count` (the
-    number of hits) and `value` (the MCPART id). The values are read correctly
+!!! warning "Other names in jazelle 0.4.0"
+    jazelle 0.4.0 calls the header words at +8 and +12 `word2` and `total_count`, and
+    returns the pairs as dicts with the keys `id` (the contribution code), `count` (the
+    number of hits) and `value` (the MCPART id)
     ([known issues](../../guide/known-issues.md#relation-names)).
 
 ![Byte map of PHWMC: the 20-byte header and one 8-byte pair.](../../figures/bank-phwmc.svg)
@@ -26,12 +26,12 @@ to the id at +0, points to PHWIC or repeats the id.
 |---|---|---|---|---|---|---|
 | 1 | header +0 | int32 | `phwmc_id` | `id` | bank id, 1..n_phwmc in storage order | plausible |
 | 2 | header +4 | int32 | `n_pairs_word1` | `word1` | a count equal to n_pairs, most likely a second copy of the pair count | plausible |
-| 3 | header +8 | int32 | `phwic_id` | `word2` | id of the PHWIC bank (muon-system track) whose hits this bank attributes to MC particles | confirmed |
-| 4 | header +12 | int32 | `total_hits` | `total_count` | total number of hits of the cluster, the sum of the pair hit counts | confirmed |
+| 3 | header +8 | int32 | `phwic_id` | `phwic_id` | id of the PHWIC bank (muon-system track) whose hits this bank attributes to MC particles | confirmed |
+| 4 | header +12 | int32 | `total_hits` | `total_hits` | total number of hits of the cluster, the sum of the pair hit counts | confirmed |
 | 5 | header +16 | int32 | `n_pairs` | `n_pairs` | number of 8-byte pairs that follow the header (1..8) | plausible |
-| 6 | pair +0 | uint16 | `contribution_code` | `pairs.id` | origin of the hits: 0 the particle's own hits, 1 hits of its interaction products, 11 hits with no MC particle | confirmed |
-| 7 | pair +2 | uint16 | `n_hits` | `pairs.count` | number of the cluster's hits attributed to this contribution | confirmed |
-| 8 | pair +4 | int32 | `mcpart_id` | `pairs.value` | MCPART id of the particle that produced the hits; 0 for code 11 | confirmed |
+| 6 | pair +0 | uint16 | `contribution_code` | `pairs.contribution_code` | origin of the hits: 0 the particle's own hits, 1 hits of its interaction products, 11 hits with no MC particle | confirmed |
+| 7 | pair +2 | uint16 | `n_hits` | `pairs.n_hits` | number of the cluster's hits attributed to this contribution | confirmed |
+| 8 | pair +4 | int32 | `mcpart_id` | `pairs.mcpart_id` | MCPART id of the particle that produced the hits; 0 for code 11 | confirmed |
 
 Table: Fields of PHWMC.
 

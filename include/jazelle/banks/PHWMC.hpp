@@ -11,38 +11,28 @@ namespace jazelle
 
     /**
      * @struct PHWMCPair
-     * @brief Per-entry pair record in the variable suffix of a PHWMC bank.
-     *
-     * The semantic meaning of these fields is not fully understood — the
-     * PHWMC template has not been sourced yet. Field interpretation:
-     *   - count: probably a hit count or weight (sums to PHWMC::total_count)
-     *   - id   : probably an MCPART or PHWIC bank id
-     *   - value: probably an MCPART id, energy code, or sub-count
+     * @brief One MC contribution to the hits of a muon-system cluster.
      */
     struct PHWMCPair {
-        uint16_t count;
-        uint16_t id;
-        int32_t  value;
+        uint16_t contribution_code; ///< +0: 0 = hits the particle made itself, 1 = hits of the products of its interactions, 11 = hits with no MC particle
+        uint16_t n_hits;            ///< +2: number of the cluster's hits from this contribution
+        int32_t  mcpart_id;         ///< +4: MCPART id of the particle (MCPART may not hold it); 0 for code 11
     };
 
     /**
      * @struct PHWMC
-     * @brief PHWIC <-> MC relation bank (template not yet sourced).
+     * @brief MC truth of a muon-system (WIC) cluster, MC only.
      *
-     * Variable size: 20 bytes of fixed prefix + N × 8 bytes of pair entries,
-     * where N == n_pairs is the int32 stored at byte offset +16 within
-     * the bank. Total bytes = 20 + 8 * n_pairs.
-     *
-     * This decoder accounts for the byte layout exactly (so downstream
-     * banks parse cleanly), but the semantic interpretation of the
-     * prefix fields and the pair entries is partial pending template.
+     * There is one bank per PHWIC bank: a 20-byte header followed by n_pairs
+     * pairs of 8 bytes, each attributing some of the cluster's hits to an MC
+     * particle. Total bytes = 20 + 8 * n_pairs.
      */
     struct PHWMC : public Bank
     {
-        int32_t word1;        ///< Byte +4  (mirror of n_pairs)
-        int32_t word2;        ///< Byte +8  (purpose unclear)
-        int32_t total_count;  ///< Byte +12 (sum of pair.count across pairs)
-        int32_t n_pairs;      ///< Byte +16 (drives variable size)
+        int32_t word1;        ///< +4:  equals n_pairs
+        int32_t phwic_id;     ///< +8:  id of the PHWIC bank whose hits the pairs attribute; equals the bank id
+        int32_t total_hits;   ///< +12: total number of hits of the cluster, the sum of the pairs' n_hits
+        int32_t n_pairs;      ///< +16: number of pairs
 
         std::vector<PHWMCPair> pairs;
 

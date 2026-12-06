@@ -254,9 +254,9 @@ that holds several numbers, such as `hlxpar[6]`, becomes a two-dimensional NumPy
 | | `em3x3a`, `em3x3b` | `float32` | Energy in the 3x3 tower blocks (core vs. extended). |
 | **PHKCHRG** | `phchrg_id` | `int32` | Key 1: ID of the linked `PHCHRG` track. |
 | *(Cluster Match)*| `phklus_id` | `int32` | Key 2: ID of the linked `PHKLUS` cluster. |
-| | `match_distance`| `float32` | Overall spatial matching probability/distance. |
-| | `delta_phi` | `float32` | Azimuthal angular residual between track and cluster. |
-| | `delta_theta` | `float32` | Polar angular residual between track and cluster. |
+| | `match_probability` | `float32` | Probability of the track-cluster match, 0.01 to 1. |
+| | `polar_pull` | `float32` | Polar pull of the track against the cluster's first-layer sub-cluster. |
+| | `azimuthal_pull` | `float32` | Azimuthal pull of the track against the cluster's first-layer sub-cluster. |
 | **PHPOINT** | `phpsum_id` | `int32` | Master pointer resolving the associated `PHPSUM` bank. |
 | *(Master Keys)* | `phchrg_id` | `int32` | Master pointer resolving the associated `PHCHRG` bank. |
 | | `phklus_id` | `int32` | Master pointer resolving the associated `PHKLUS` bank. |

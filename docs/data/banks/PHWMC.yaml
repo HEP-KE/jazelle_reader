@@ -1,5 +1,5 @@
 # Layouts, labels and meanings: tools/bank_lab/specs/PHWMC_HEADER.yaml and PHWMC_PAIR.yaml.
-# The reader reads the bank under provisional names, each pair as a dict in pairs.
+# The reader returns each pair as a dict in pairs.
 reader: PHWMC
 blocks:
   - name: header
@@ -11,21 +11,19 @@ blocks:
         python: word1
         doubt: Whether the format reads the pair count from this word or from n_pairs is open.
       phwic_id:
-        python: word2
         doubt: >-
           It always equals phwmc_id, so a pointer and a copy of the own id cannot be told apart.
-      total_hits: {python: total_count}
   - name: pair
     spec: PHWMC_PAIR
     repeat: n_pairs per bank
     fields:
       contribution_code:
-        python: pairs.id
+        python: pairs.contribution_code
         doubt: >-
           Code 11 hits are most likely background. The code describes the hits, not the
           particle: one particle can have a code-0 and a code-1 pair in the same bank.
-      n_hits: {python: pairs.count}
+      n_hits: {python: pairs.n_hits}
       mcpart_id:
-        python: pairs.value
+        python: pairs.mcpart_id
         doubt: >-
           Some ids point at particles the mini-DST did not keep, so the MCPART lookup can fail.

@@ -16,16 +16,25 @@ namespace jazelle
     struct PHCHRG; // Target declarations
     struct PHKLUS;
 
+    /**
+     * @struct PHKCHRG
+     * @brief One match of a PHCHRG track to a PHKLUS calorimeter cluster.
+     *
+     * A track has at most one match, while a cluster can match several
+     * tracks. The pulls compare the cluster's first-layer sub-cluster
+     * (PHKLUS cth2 and phi2) with the track extrapolated to the calorimeter,
+     * in units of that sub-cluster's widths (wcth2 and whphi2).
+     */
     struct PHKCHRG : public Bank
     {
         // --- Raw IDs ---
         int32_t phchrg_id;
         int32_t phklus_id;
 
-        // --- Matching Kinematics ---
-        float match_distance; // Overall spatial match distance or probability ?
-        float delta_phi;      // Azimuthal angular residual ?
-        float delta_theta;    // Polar angular residual ?
+        // --- Match ---
+        float match_probability; ///< +4:  probability of the match, 0.01 to 1
+        float polar_pull;        ///< +8:  (cth2 - cos theta of the track) / wcth2
+        float azimuthal_pull;    ///< +12: (phi2 - phi of the track) / whphi2
 
         // --- Resolved Pointers ---
         PHCHRG* phchrg = nullptr;
