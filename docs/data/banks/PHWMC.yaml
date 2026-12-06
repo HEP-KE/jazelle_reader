@@ -1,5 +1,5 @@
 # Layouts, labels and meanings: tools/bank_lab/specs/PHWMC_HEADER.yaml and PHWMC_PAIR.yaml.
-# The reader returns each pair as a dict in pairs.
+# The reader returns the headers as PHWMC and the pairs as PHWMCPAIR.
 reader: PHWMC
 blocks:
   - name: header
@@ -16,14 +16,14 @@ blocks:
   - name: pair
     spec: PHWMC_PAIR
     repeat: n_pairs per bank
+    reader: PHWMCPAIR
+    derived:
+      phwmc_id: id of the PHWMC bank the pair belongs to
     fields:
       contribution_code:
-        python: pairs.contribution_code
         doubt: >-
           Code 11 hits are most likely background. The code describes the hits, not the
           particle: one particle can have a code-0 and a code-1 pair in the same bank.
-      n_hits: {python: pairs.n_hits}
       mcpart_id:
-        python: pairs.mcpart_id
         doubt: >-
           Some ids point at particles the mini-DST did not keep, so the MCPART lookup can fail.
