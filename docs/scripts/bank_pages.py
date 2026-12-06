@@ -168,6 +168,8 @@ class Block:
     id_word: bool = False
     unread_tail: int = 0  # bytes at the end of the entry that no field holds
     kinds: tuple[str, ...] = ()  # record kinds of a block decoded in the lab
+    reader: str | None = None  # the reader's class for the block, if not the bank's
+    derived: dict[str, str] = field(default_factory=dict)  # its keys that no field holds
 
     @property
     def extent(self) -> int:
@@ -283,6 +285,8 @@ def load_bank(path: Path) -> Bank:
                 id_word=entry.get("id_word", False),
                 unread_tail=entry.get("unread_tail", 0),
                 kinds=kinds,
+                reader=entry.get("reader"),
+                derived=entry.get("derived") or {},
             )
         )
     return Bank(

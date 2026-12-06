@@ -1,6 +1,6 @@
 ---
 title: PHVXOV
-summary: The VXD3 hits of each track and of each vertex-detector-only candidate; not read by the reader.
+summary: The VXD3 hits of each track and of each vertex-detector-only candidate.
 references:
   abe1997vxd3: "K. Abe et al., *Design and performance of the SLD vertex detector: a 307 Mpixel tracking system*, Nucl. Instrum. Meth. A **400** (1997) 287, [doi:10.1016/S0168-9002(97)01011-5](https://doi.org/10.1016/S0168-9002(97)01011-5)."
 ---
@@ -13,39 +13,41 @@ vertex-detector-only candidate with `link` 0. The CCD number runs from 1 to 96 o
 CCDs of the detector [@abe1997vxd3]: CCDs 1 to 24 form the inner layer, 25 to 56 the middle
 and 57 to 96 the outer one, and an odd number marks the half of a ladder at negative z. The
 PHVXOV banks close the record, after the [gap word](../../format/event-record.md#tail). The
-reader does not read them ([known issues](../../guide/known-issues.md#tail)).
+reader returns the headers as `PHVXOV` and the hits as `PHVXOVHIT`, numbered 1 to n over the
+record, with `phvxov_id` the id of their bank. jazelle 0.4.0 and earlier do not read them
+([known issues](../../guide/known-issues.md#tail)).
 
 ![Byte map of a PHVXOV bank: the 16-byte header and one 80-byte hit.](../../figures/bank-phvxov.svg)
 
 <!-- generated:bank PHVXOV -->
-| # | Offset | Type | Field | Meaning | Basis |
-|---|---|---|---|---|---|
-| 1 | header +0 | int32 | `id` | bank id: position of the bank in the record, 1..n_phvxov | plausible |
-| 2 | header +4 | int32 | `n_hits` | number of VXD hits in the bank (2..9 in the working sample, 1..11 in the full files); the tail parser steps over n_hits 80-byte hit entries | confirmed |
-| 3 | header +8 | int32 | `link` | PHCHRG id of the track the hits belong to; 0 for a VXD-only candidate | confirmed |
-| 4 | header +12 | int32 | `n_hits_list` | repeat of n_hits; one copy is the bank attribute and the other the converter's block-length word, and the data cannot tell which | confirmed |
-| 5 | hit +0 | int16 | `ccd` | CCD number 1..96: layer 1 = 1..24, layer 2 = 25..56, layer 3 = 57..96; ladder = (ccd + 1) // 2 (12/16/20 ladders), odd = z &lt; 0 half, even = z > 0 half | confirmed |
-| 6 | hit +2 | int16 | `mc_particle` | MC: MCPART id of the particle that made the hit; -9999 for data and for MC hits without a generated particle | confirmed |
-| 7 | hit +4 | int16 | `n_pixels` | cluster size in pixels (data 1..21, MC 1..66) | confirmed |
-| 8 | hit +6 | int16 | `pulse_height` | cluster pulse height (summed ADC counts, 8..1075 in data) | confirmed |
-| 9 | hit +8 | VAX F float | `x` | global hit x (cm), SLD frame (data: VXD axis at x = 0.03, y = 0.19 like the PHBM IP) | confirmed |
-| 10 | hit +12 | VAX F float | `y` | global hit y (cm) | confirmed |
-| 11 | hit +16 | VAX F float | `z` | global hit z (cm) | confirmed |
-| 12 | hit +20 | VAX F float | `u` | local hit coordinate across the CCD (cm, 0..1.6), increasing with azimuth | confirmed |
-| 13 | hit +24 | VAX F float | `v` | local hit coordinate along the CCD (cm, 0..8.0), measured from the CCD end at z ~ 0 | confirmed |
-| 14 | hit +28 | VAX F float | `w` | local hit coordinate normal to the CCD (cm): the CCD surface height at (u, v); MC flat at -0.0013, data a measured shape map of -105..+190 um | plausible |
-| 15 | hit +32 | VAX F float | `var_xx` | global covariance xx (cm^2) = (2 sigma_u)^2 sin^2(phi_hit): an r-phi error rotated into x | confirmed |
-| 16 | hit +36 | VAX F float | `cov_xy` | always 0; xy slot of the packed covariance [xx, xy, xz, yy, yz, zz] | unknown |
-| 17 | hit +40 | VAX F float | `cov_xz` | always 0; xz slot of the packed covariance | unknown |
-| 18 | hit +44 | VAX F float | `var_yy` | global covariance yy (cm^2) = (2 sigma_u)^2 cos^2(phi_hit) | confirmed |
-| 19 | hit +48 | VAX F float | `cov_yz` | always 0; yz slot of the packed covariance | unknown |
-| 20 | hit +52 | VAX F float | `var_zz` | global covariance zz (cm^2) = (2 sigma_v)^2 | confirmed |
-| 21 | hit +56 | VAX F float | `sigma_u` | cluster position error across the CCD (cm), 1.4..3.4 um; cap (pitch / sqrt(12)) \* 2^(-3/4) = 3.43295 um (MC) for a cluster one pixel wide in u | confirmed |
-| 22 | hit +60 | VAX F float | `sigma_v` | cluster position error along the CCD (cm), 0.8..3.4 um (max 55 um); same cap as sigma_u | confirmed |
-| 23 | hit +64 | 32 bits | `word_64` | always 0 | unknown |
-| 24 | hit +68 | VAX F float | `u_true` | MC: true local u of the hit (cm); 0 when mc_particle = -9999 and in all data | confirmed |
-| 25 | hit +72 | VAX F float | `v_true` | MC: true local v of the hit (cm); 0 when mc_particle = -9999 and in all data | confirmed |
-| 26 | hit +76 | VAX F float | `w_true` | MC: true local w (cm), constant -0.001195; 0 when there is no MC particle and in all data | plausible |
+| # | Offset | Type | Field | Python | Meaning | Basis |
+|---|---|---|---|---|---|---|
+| 1 | header +0 | int32 | `id` | `id` | bank id: position of the bank in the record, 1..n_phvxov | plausible |
+| 2 | header +4 | int32 | `n_hits` | `n_hits` | number of VXD hits in the bank (2..9 in the working sample, 1..11 in the full files); the tail parser steps over n_hits 80-byte hit entries | confirmed |
+| 3 | header +8 | int32 | `link` | `phchrg_id` | PHCHRG id of the track the hits belong to; 0 for a VXD-only candidate | confirmed |
+| 4 | header +12 | int32 | `n_hits_list` | not read | repeat of n_hits; one copy is the bank attribute and the other the converter's block-length word, and the data cannot tell which | confirmed |
+| 5 | hit +0 | int16 | `ccd` | `ccd` | CCD number 1..96: layer 1 = 1..24, layer 2 = 25..56, layer 3 = 57..96; ladder = (ccd + 1) // 2 (12/16/20 ladders), odd = z &lt; 0 half, even = z > 0 half | confirmed |
+| 6 | hit +2 | int16 | `mc_particle` | `mcpart_id` | MC: MCPART id of the particle that made the hit; -9999 for data and for MC hits without a generated particle | confirmed |
+| 7 | hit +4 | int16 | `n_pixels` | `n_pixels` | cluster size in pixels (data 1..21, MC 1..66) | confirmed |
+| 8 | hit +6 | int16 | `pulse_height` | `pulse_height` | cluster pulse height (summed ADC counts, 8..1075 in data) | confirmed |
+| 9 | hit +8 | VAX F float | `x` | `x` | global hit x (cm), SLD frame (data: VXD axis at x = 0.03, y = 0.19 like the PHBM IP) | confirmed |
+| 10 | hit +12 | VAX F float | `y` | `y` | global hit y (cm) | confirmed |
+| 11 | hit +16 | VAX F float | `z` | `z` | global hit z (cm) | confirmed |
+| 12 | hit +20 | VAX F float | `u` | `u` | local hit coordinate across the CCD (cm, 0..1.6), increasing with azimuth | confirmed |
+| 13 | hit +24 | VAX F float | `v` | `v` | local hit coordinate along the CCD (cm, 0..8.0), measured from the CCD end at z ~ 0 | confirmed |
+| 14 | hit +28 | VAX F float | `w` | `w` | local hit coordinate normal to the CCD (cm): the CCD surface height at (u, v); MC flat at -0.0013, data a measured shape map of -105..+190 um | plausible |
+| 15 | hit +32 | VAX F float | `var_xx` | `var_xx` | global covariance xx (cm^2) = (2 sigma_u)^2 sin^2(phi_hit): an r-phi error rotated into x | confirmed |
+| 16 | hit +36 | VAX F float | `cov_xy` | not read | always 0; xy slot of the packed covariance [xx, xy, xz, yy, yz, zz] | unknown |
+| 17 | hit +40 | VAX F float | `cov_xz` | not read | always 0; xz slot of the packed covariance | unknown |
+| 18 | hit +44 | VAX F float | `var_yy` | `var_yy` | global covariance yy (cm^2) = (2 sigma_u)^2 cos^2(phi_hit) | confirmed |
+| 19 | hit +48 | VAX F float | `cov_yz` | not read | always 0; yz slot of the packed covariance | unknown |
+| 20 | hit +52 | VAX F float | `var_zz` | `var_zz` | global covariance zz (cm^2) = (2 sigma_v)^2 | confirmed |
+| 21 | hit +56 | VAX F float | `sigma_u` | `sigma_u` | cluster position error across the CCD (cm), 1.4..3.4 um; cap (pitch / sqrt(12)) \* 2^(-3/4) = 3.43295 um (MC) for a cluster one pixel wide in u | confirmed |
+| 22 | hit +60 | VAX F float | `sigma_v` | `sigma_v` | cluster position error along the CCD (cm), 0.8..3.4 um (max 55 um); same cap as sigma_u | confirmed |
+| 23 | hit +64 | 32 bits | `word_64` | not read | always 0 | unknown |
+| 24 | hit +68 | VAX F float | `u_true` | `u_true` | MC: true local u of the hit (cm); 0 when mc_particle = -9999 and in all data | confirmed |
+| 25 | hit +72 | VAX F float | `v_true` | `v_true` | MC: true local v of the hit (cm); 0 when mc_particle = -9999 and in all data | confirmed |
+| 26 | hit +76 | VAX F float | `w_true` | `w_true` | MC: true local w (cm), constant -0.001195; 0 when there is no MC particle and in all data | plausible |
 
 Table: Fields of PHVXOV.
 
@@ -53,6 +55,7 @@ Caveats:
 
 - `link`: VXD-only candidates (link 0) can share hits with other banks and need not be distinct particles.
 - `n_hits_list`: The label covers the value. The data cannot tell which of the two copies is the bank attribute and which the length word.
+- `mc_particle`: About 3 in 10,000 MC hits carry an id that MCPART does not hold.
 - `w`: Derived from the data alone. In data it is a fixed surface map of each CCD, and no physics check reaches it.
 - `w_true`: A constant, so no physics check reaches it. 0 in all data.
 
