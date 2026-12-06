@@ -1,9 +1,8 @@
-"""Walker for the undecoded tail of a mini-DST record.
+"""Walker for the tail of a mini-DST record, the families after PHKCHRG.
 
-The reader decodes families up to PHKCHRG, then PHKMC1, PHBM, PHEVCL and MCBEAM.
 This module walks everything from the end of PHKCHRG to the end of the buffer
-under the current structural hypothesis, so the hypothesis can be checked on
-every record before any decoder is written::
+with the sizes below, independently of the reader, so the structure can be
+checked on every record::
 
     data: PHBM, PHEVCL, gap word, PHVXOV banks
     MC:   PHKMC1, PHBM, PHEVCL, MCBEAM, gap word, PHVXOV banks

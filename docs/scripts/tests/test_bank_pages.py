@@ -166,18 +166,34 @@ def test_pages_are_up_to_date():
     assert stale == [], "run python docs/scripts/bank_pages.py"
 
 
-@pytest.mark.parametrize("name", sorted(n for n, bank in BANKS.items() if bank.reader))
-def test_python_names_match_the_bindings(name):
-    bank = BANKS[name]
-    keys = binding_keys(bank.reader)
+def reader_blocks():
+    """(bank, reader class, its blocks) for each class that reads blocks of a bank."""
+    groups = {}
+    for name, bank in BANKS.items():
+        for block in bank.blocks:
+            reader = block.reader or bank.reader
+            if reader:
+                groups.setdefault((name, reader), []).append(block)
+    return [(name, reader, blocks) for (name, reader), blocks in sorted(groups.items())]
+
+
+@pytest.mark.parametrize(
+    ("name", "reader", "blocks"), reader_blocks(), ids=lambda v: v if isinstance(v, str) else ""
+)
+def test_python_names_match_the_bindings(name, reader, blocks):
+    keys = binding_keys(reader)
     named = {
-        re.split(r"[.\[]", key)[0] for item in bank.fields for key in item.python or []
+        re.split(r"[.\[]", key)[0]
+        for block in blocks
+        for item in block.fields
+        for key in item.python or []
     }
+    derived = {key for block in blocks for key in block.derived}
+    if reader == BANKS[name].reader:
+        derived |= set(BANKS[name].derived)
     assert named <= keys, "Python names the bindings do not return"
-    assert set(bank.derived) <= keys, "derived keys the bindings do not return"
-    assert keys - named - set(bank.derived) <= {"id"}, (
-        "keys of the bindings that no field names"
-    )
+    assert derived <= keys, "derived keys the bindings do not return"
+    assert keys - named - derived <= {"id"}, "keys of the bindings that no field names"
 
 
 @pytest.mark.parametrize("name", sorted(PARSED_SOURCES))

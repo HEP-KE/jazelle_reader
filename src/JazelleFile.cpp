@@ -259,6 +259,8 @@ namespace jazelle
         auto& phBmFam    = event.get<PHBM>();
         auto& phEvclFam  = event.get<PHEVCL>();
         auto& mcBeamFam  = event.get<MCBEAM>();
+        auto& phVxovFam  = event.get<PHVXOV>();
+        auto& phVxHitFam = event.get<PHVXOVHIT>();
         auto& phWMCFam   = event.get<PHWMC>();
 
         mcHeadFam.reserve(1);
@@ -277,6 +279,7 @@ namespace jazelle
         phBmFam.reserve(toc.m_nPhBm);
         phEvclFam.reserve(toc.m_nPhEvCl);
         mcBeamFam.reserve(toc.m_nMcBeam);
+        phVxovFam.reserve(toc.m_nPhVxOv);
         phWMCFam.reserve(toc.m_nPhWMC);
 
         // Helper to record each family's start (and close the previous
@@ -498,6 +501,26 @@ namespace jazelle
             offset += mcbeam->read(buffer, offset, event);
         }
 
+        // The gap word, always 0, closes the fixed-size families.
+        RECORD_FAMILY_OFFSET("GAP_WORD", 1);
+        offset += 4;
+
+        // Read PHVXOV: each bank is a 16-byte header followed by n_hits hits of
+        // 80 bytes. The hits go to PHVXOVHIT, numbered 1..n over the record.
+        RECORD_FAMILY_OFFSET("PHVXOV", toc.m_nPhVxOv);
+        int32_t hitId = 0;
+        for (int32_t i = 0; i < toc.m_nPhVxOv; i++)
+        {
+            PHVXOV* phvxov = phVxovFam.add(buffer.readInt(offset));
+            offset += phvxov->read(buffer, offset, event);
+            for (int32_t j = 0; j < phvxov->n_hits; j++)
+            {
+                PHVXOVHIT* hit = phVxHitFam.add(++hitId);
+                hit->phvxov_id = phvxov->getId();
+                offset += hit->read(buffer, offset, event);
+            }
+        }
+
         if (extents && !extents->empty()) extents->back().end = offset;
 
         #undef RECORD_FAMILY_OFFSET
@@ -657,7 +680,7 @@ namespace jazelle
         // Known set of families that parseMiniDst walks.
         static const std::set<std::string> kKnownFamilies = {
             "MCHEAD", "MCPART", "MCPNT", "PHPSUM", "PHCHRG", "PHKLUS", "PHWIC",
-            "PHCRID", "PHKTRK", "PHKELID", "PHPOINT", "PHKCHRG", "PHKMC1", "PHBM", "PHEVCL", "MCBEAM", "PHWMC"
+            "PHCRID", "PHKTRK", "PHKELID", "PHPOINT", "PHKCHRG", "PHKMC1", "PHBM", "PHEVCL", "MCBEAM", "PHVXOV", "PHWMC"
         };
 
         if (!kKnownFamilies.count(familyName)) {

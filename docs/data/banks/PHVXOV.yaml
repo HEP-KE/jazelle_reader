@@ -1,22 +1,36 @@
 # Layouts, labels and meanings: tools/bank_lab/specs/PHVXOV_HEADER.yaml and PHVXOV_HIT.yaml.
-# The reader does not read the banks.
+# The reader returns the headers as PHVXOV and the hits as PHVXOVHIT, and skips the second
+# copy of n_hits and the words that are always 0.
+reader: PHVXOV
 blocks:
   - name: header
     spec: PHVXOV_HEADER
     repeat: n_phvxov
     fields:
       link:
+        python: phchrg_id
         doubt: >-
           VXD-only candidates (link 0) can share hits with other banks and need not be distinct
           particles.
       n_hits_list:
+        python: null
         doubt: >-
           The label covers the value. The data cannot tell which of the two copies is the bank
           attribute and which the length word.
   - name: hit
     spec: PHVXOV_HIT
     repeat: n_hits per bank
+    reader: PHVXOVHIT
+    derived:
+      phvxov_id: id of the PHVXOV bank the hit belongs to
     fields:
+      mc_particle:
+        python: mcpart_id
+        doubt: About 3 in 10,000 MC hits carry an id that MCPART does not hold.
+      cov_xy: {python: null}
+      cov_xz: {python: null}
+      cov_yz: {python: null}
+      word_64: {python: null}
       w:
         doubt: >-
           Derived from the data alone. In data it is a fixed surface map of each CCD, and no

@@ -116,14 +116,13 @@ f = jazelle.JazelleFile("qf1065.qf1065.5nrec97v18_mdst_1.7b1.jazelle")
 f.nextRecord(jazelle.JazelleEvent())
 report = f.getWalkReport()
 report["families"][-3:]
-# [{'name': 'PHBM', 'start': 14416, 'end': 14476, 'count': 1},
-#  {'name': 'PHEVCL', 'start': 14476, 'end': 14548, 'count': 1},
-#  {'name': 'MCBEAM', 'start': 14548, 'end': 14548, 'count': 0}]
+# [{'name': 'MCBEAM', 'start': 14548, 'end': 14548, 'count': 0},
+#  {'name': 'GAP_WORD', 'start': 14548, 'end': 14552, 'count': 1},
+#  {'name': 'PHVXOV', 'start': 14552, 'end': 18968, 'count': 16}]
 report["end_offset"], report["buffer_size"]
-# (14548, 18968)
+# (18968, 18968)
 f.getRecordHeader()["datsiz"]
 # 18968
 ```
 
-In this 1997 data record the reader stops at byte 14548. The remaining 4420 bytes hold
-the gap word and the PHVXOV banks.
+In this 1997 data record the walk ends at byte 18968, the size the record header declares.
