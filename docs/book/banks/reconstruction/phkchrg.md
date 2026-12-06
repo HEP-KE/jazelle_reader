@@ -30,10 +30,10 @@ matched clusters carry two or more, and they hold 35% of the relations. The prob
 stored between 0.01 and 1, relations below 0.01 are not stored, and the track of a cluster
 in [PHPOINT](phpoint.md) is its relation with the largest probability.
 
-!!! warning "Provisional names in the reader"
-    The reader calls the probability `match_distance`, and the polar and azimuthal pulls
-    `delta_phi` and `delta_theta`, which swaps the two angles. The values are read
-    correctly ([known issues](../../guide/known-issues.md#relation-names)).
+!!! warning "Other names in jazelle 0.4.0"
+    jazelle 0.4.0 and the Parquet files on Zenodo call the probability `match_distance`,
+    and the polar and azimuthal pulls `delta_phi` and `delta_theta`, which swaps the two
+    angles ([known issues](../../guide/known-issues.md#relation-names)).
 
 ![Byte map of PHKCHRG: the 16-byte pass-1 row and the 4-byte pass-2 row.](../../figures/bank-phkchrg.svg)
 
@@ -42,9 +42,9 @@ in [PHPOINT](phpoint.md) is its relation with the largest probability.
 |---|---|---|---|---|---|---|
 | 1 | pass 1 +0 | uint16 | `phchrg_id` | `phchrg_id` | id of the matched PHCHRG track (PHCHRG ids are 1..n_phchrg); each track appears at most once per record | confirmed |
 | 2 | pass 1 +2 | uint16 | `phkchrg_id` | `id` | PHKCHRG id of this track-cluster relation (1..n_phkchrg); the key that joins pass-1 to pass-2 | confirmed |
-| 3 | pass 1 +4 | VAX F float | `match_probability` | `match_distance` | probability of the track-cluster match, 0.01 to 1; for most relations the chi2 probability for 2 degrees of freedom of the EM1 residuals with 10 mrad added in quadrature | confirmed |
-| 4 | pass 1 +8 | VAX F float | `polar_pull` | `delta_phi` | polar pull (cos theta_EM1 - cos theta_track) / wcth2 of the matched cluster's EM1 sub-cluster | confirmed |
-| 5 | pass 1 +12 | VAX F float | `azimuthal_pull` | `delta_theta` | azimuthal pull (phi_EM1 - phi_track) / whphi2, the track swum to an effective depth of r = 198 cm or \|z\| = 232 cm | confirmed |
+| 3 | pass 1 +4 | VAX F float | `match_probability` | `match_probability` | probability of the track-cluster match, 0.01 to 1; for most relations the chi2 probability for 2 degrees of freedom of the EM1 residuals with 10 mrad added in quadrature | confirmed |
+| 4 | pass 1 +8 | VAX F float | `polar_pull` | `polar_pull` | polar pull (cos theta_EM1 - cos theta_track) / wcth2 of the matched cluster's EM1 sub-cluster | confirmed |
+| 5 | pass 1 +12 | VAX F float | `azimuthal_pull` | `azimuthal_pull` | azimuthal pull (phi_EM1 - phi_track) / whphi2, the track swum to an effective depth of r = 198 cm or \|z\| = 232 cm | confirmed |
 | 6 | pass 2 +0 | uint16 | `phklus_id` | `phklus_id` | id of the LAC cluster (PHKLUS) matched to the track of this relation; one cluster can carry several tracks | confirmed |
 | 7 | pass 2 +2 | uint16 | `phkchrg_id` | `id` | PHKCHRG id of the relation (1..n_phkchrg), the key shared with pass-1 | confirmed |
 

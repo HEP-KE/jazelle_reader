@@ -19,7 +19,7 @@ of 0.4.0 differs from the one this guide describes.
 | [MC PHBM read from the wrong bytes](#mc-phbm) | MC | version 3 MC Parquet |
 | [MCPART charge](#mcpart-charge) | MC | version 3 MC Parquet |
 | [MCPART energy of long-lived particles](#mcpart-energy) | MC | version 3 MC Parquet |
-| [PHKCHRG and PHWMC field names](#relation-names) | data and MC | column names in all Parquet files |
+| [PHKCHRG and PHWMC field names](#relation-names) | data and MC | PHKCHRG column names in all Parquet files |
 | [PHKLUS width fields](#phklus-widths) | data and MC | none (descriptions only) |
 | [Banks not read](#tail) | data and MC | not in any Parquet file |
 | [Version 3.0 table of contents](#toc-v3) | one unreleased file | none |
@@ -109,21 +109,27 @@ Lambda to p pi- 1.1156 GeV.
 
 ## PHKCHRG and PHWMC field names {: #relation-names }
 
-The fields of the relation table PHKCHRG and of PHWMC carry provisional names that do not
-match what the data show:
+jazelle 0.4.0 gives some fields of the relation table PHKCHRG and of PHWMC names that do
+not match what they hold:
 
-| Bank | Field in jazelle 0.4.0 | What it holds |
-|---|---|---|
-| PHKCHRG | `match_distance` | the probability of the track-cluster match |
-| PHKCHRG | `delta_phi` | the pull of the match in the polar angle |
-| PHKCHRG | `delta_theta` | the pull of the match in the azimuth |
-| PHWMC pair | `id` | a code for how the particle contributed |
-| PHWMC pair | `count` | the number of hits the particle contributed |
-| PHWMC pair | `value` | the MCPART id of the particle |
+| Bank | Name in jazelle 0.4.0 | Current name | What it holds |
+|---|---|---|---|
+| PHKCHRG | `match_distance` | `match_probability` | the probability of the track-cluster match |
+| PHKCHRG | `delta_phi` | `polar_pull` | the pull of the match in the polar angle |
+| PHKCHRG | `delta_theta` | `azimuthal_pull` | the pull of the match in the azimuth |
+| PHWMC | `word2` | `phwic_id` | the id of the PHWIC bank whose hits the bank attributes |
+| PHWMC | `total_count` | `total_hits` | the number of hits of the PHWIC cluster |
+| PHWMC pair | `id` | `contribution_code` | a code for how the particle contributed |
+| PHWMC pair | `count` | `n_hits` | the number of hits the particle contributed |
+| PHWMC pair | `value` | `mcpart_id` | the MCPART id of the particle |
 
-Table: Provisional field names and their meanings. The phi and theta names are swapped.
+Table: Field names of jazelle 0.4.0 and their current names. The phi and theta names of
+0.4.0 are swapped.
 
-The values are read correctly; only the names mislead.
+The values are read correctly, and only the names mislead. Newer versions use only the
+current names.
+
+*Correction:* rename the PHKCHRG columns of the Parquet files as in the table.
 
 ## PHKLUS width fields {: #phklus-widths }
 
