@@ -3486,6 +3486,378 @@ cdef class MCBEAM(Bank):
         }
 
 
+cdef class PHVXOV(Bank):
+    """Wrapper for PHVXOV, the VXD3 hits assigned to one track candidate.
+
+    ``to_dict`` and ``bulk_extract`` return these fields:
+
+    ``id``
+        Position of the bank in the record, 1 to n.
+    ``n_hits``
+        Number of hits. For a linked track it equals PHCHRG ``nhitv``.
+    ``phchrg_id``
+        PHCHRG id of the track, or 0 for a VXD-only candidate that is not
+        attached to a stored track.
+
+    Notes
+    -----
+    There is one bank per PHCHRG track with VXD hits, plus banks for VXD-only
+    candidates. A VXD-only candidate can share hits with another bank. The
+    hits are in the PHVXOVHIT family, whose ``phvxov_id`` is this bank's id.
+    """
+    def __init__(self): raise TypeError("No direct instantiation")
+
+    def __repr__(self):
+        p = <pxd.CppPHVXOV*>self._ptr
+        return f"<PHVXOV id={p.getId()} n_hits={p.n_hits} phchrg={p.phchrg_id}>"
+
+    @property
+    def n_hits(self): return (<pxd.CppPHVXOV*>self._ptr).n_hits
+    @property
+    def phchrg_id(self): return (<pxd.CppPHVXOV*>self._ptr).phchrg_id
+
+    cpdef dict to_dict(self):
+        cdef pxd.CppPHVXOV* ptr = <pxd.CppPHVXOV*>self._ptr
+        return {
+            'id': ptr.getId(), 'n_hits': ptr.n_hits, 'phchrg_id': ptr.phchrg_id
+        }
+
+    @staticmethod
+    def bulk_extract(Family family):
+        cdef size_t count = len(family)
+        cdef pxd.CppIFamily* fam_ptr = family._ptr
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_n_hits = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_phchrg_id = np.empty(count, dtype=np.int32)
+
+        cdef size_t i
+        cdef pxd.CppPHVXOV* ptr
+        cdef int32_t* r_id = <int32_t*>arr_id.data
+        cdef int32_t* r_n_hits = <int32_t*>arr_n_hits.data
+        cdef int32_t* r_phchrg_id = <int32_t*>arr_phchrg_id.data
+
+        for i in range(count):
+            ptr = <pxd.CppPHVXOV*>fam_ptr.at(i)
+            r_id[i] = ptr.getId()
+            r_n_hits[i] = ptr.n_hits
+            r_phchrg_id[i] = ptr.phchrg_id
+
+        return {
+            'id': arr_id, 'n_hits': arr_n_hits, 'phchrg_id': arr_phchrg_id
+        }
+
+    @staticmethod
+    cdef dict extract_from_vector(vector[pxd.CppJazelleEvent]* batch):
+        cdef size_t count = batch.size()
+        if count == 0: return {}
+
+        cdef cnp.ndarray[cnp.int64_t, ndim=1] arr_offsets = np.empty(count + 1, dtype=np.int64)
+        cdef int64_t* r_offsets = <int64_t*>arr_offsets.data
+        r_offsets[0] = 0
+        cdef size_t total = 0, i
+        for i in range(count):
+            total += batch.at(i).get[pxd.CppPHVXOV]().size()
+            r_offsets[i+1] = total
+        if total == 0: return {'_offsets': arr_offsets}
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_n_hits = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_phchrg_id = np.empty(total, dtype=np.int32)
+
+        cdef int32_t* p_id = <int32_t*>r_id.data
+        cdef int32_t* p_n_hits = <int32_t*>r_n_hits.data
+        cdef int32_t* p_phchrg_id = <int32_t*>r_phchrg_id.data
+
+        cdef size_t g_idx = 0, j
+        cdef pxd.CppFamily[pxd.CppPHVXOV]* fam
+        cdef pxd.CppPHVXOV* b
+
+        for i in range(count):
+            fam = &batch.at(i).get[pxd.CppPHVXOV]()
+            for j in range(fam.size()):
+                b = <pxd.CppPHVXOV*>fam.at(j)
+                p_id[g_idx] = b.getId()
+                p_n_hits[g_idx] = b.n_hits
+                p_phchrg_id[g_idx] = b.phchrg_id
+                g_idx += 1
+
+        return {
+            '_offsets': arr_offsets, 'id': r_id, 'n_hits': r_n_hits, 'phchrg_id': r_phchrg_id
+        }
+
+
+cdef class PHVXOVHIT(Bank):
+    """Wrapper for PHVXOVHIT, one VXD3 CCD hit of a PHVXOV bank.
+
+    ``to_dict`` and ``bulk_extract`` return these fields:
+
+    ``id``
+        Position of the hit in the record, 1 to n over all PHVXOV banks.
+    ``phvxov_id``
+        Id of the PHVXOV bank the hit belongs to.
+    ``ccd``
+        CCD number: 1 to 24 in layer 1, 25 to 56 in layer 2, 57 to 96 in
+        layer 3. Ladder ``(ccd + 1) // 2``; odd CCDs are on the -z half of the
+        ladder and even ones on the +z half. The halves meet within a few
+        millimetres of z = 0, so a hit close to z = 0 can have either sign of z.
+    ``mcpart_id``
+        MC: id of the MCPART bank of the particle that made the hit; -9999 for
+        a hit without a generated particle and in data.
+    ``n_pixels``, ``pulse_height``
+        Cluster size (pixels) and pulse height (summed ADC counts).
+    ``x``, ``y``, ``z``
+        Global hit position (cm) in the SLD frame.
+    ``u``, ``v``, ``w``
+        Local hit position on the CCD (cm): ``u`` across it, increasing with
+        azimuth (0 to 1.6), ``v`` along it from the end near z = 0 (0 to 8.0),
+        ``w`` normal to it.
+    ``var_xx``, ``var_yy``, ``var_zz``
+        Diagonal of the global covariance (cm^2). ``var_xx + var_yy`` is the
+        r-phi variance ``(2 sigma_u)^2`` and ``var_zz`` is ``(2 sigma_v)^2``.
+    ``sigma_u``, ``sigma_v``
+        Cluster position errors across and along the CCD (cm).
+    ``u_true``, ``v_true``, ``w_true``
+        MC: true local position of the hit (cm); 0 for a hit without a
+        generated particle and in data.
+
+    Notes
+    -----
+    Hits of a bank are ordered from the inner layer out.
+    """
+    def __init__(self): raise TypeError("No direct instantiation")
+
+    def __repr__(self):
+        p = <pxd.CppPHVXOVHIT*>self._ptr
+        return (f"<PHVXOVHIT id={p.getId()} phvxov={p.phvxov_id} ccd={p.ccd} "
+                f"x={p.x:.4f} y={p.y:.4f} z={p.z:.4f}>")
+
+    @property
+    def phvxov_id(self): return (<pxd.CppPHVXOVHIT*>self._ptr).phvxov_id
+    @property
+    def ccd(self): return (<pxd.CppPHVXOVHIT*>self._ptr).ccd
+    @property
+    def mcpart_id(self): return (<pxd.CppPHVXOVHIT*>self._ptr).mcpart_id
+    @property
+    def n_pixels(self): return (<pxd.CppPHVXOVHIT*>self._ptr).n_pixels
+    @property
+    def pulse_height(self): return (<pxd.CppPHVXOVHIT*>self._ptr).pulse_height
+    @property
+    def x(self): return (<pxd.CppPHVXOVHIT*>self._ptr).x
+    @property
+    def y(self): return (<pxd.CppPHVXOVHIT*>self._ptr).y
+    @property
+    def z(self): return (<pxd.CppPHVXOVHIT*>self._ptr).z
+    @property
+    def u(self): return (<pxd.CppPHVXOVHIT*>self._ptr).u
+    @property
+    def v(self): return (<pxd.CppPHVXOVHIT*>self._ptr).v
+    @property
+    def w(self): return (<pxd.CppPHVXOVHIT*>self._ptr).w
+    @property
+    def var_xx(self): return (<pxd.CppPHVXOVHIT*>self._ptr).var_xx
+    @property
+    def var_yy(self): return (<pxd.CppPHVXOVHIT*>self._ptr).var_yy
+    @property
+    def var_zz(self): return (<pxd.CppPHVXOVHIT*>self._ptr).var_zz
+    @property
+    def sigma_u(self): return (<pxd.CppPHVXOVHIT*>self._ptr).sigma_u
+    @property
+    def sigma_v(self): return (<pxd.CppPHVXOVHIT*>self._ptr).sigma_v
+    @property
+    def u_true(self): return (<pxd.CppPHVXOVHIT*>self._ptr).u_true
+    @property
+    def v_true(self): return (<pxd.CppPHVXOVHIT*>self._ptr).v_true
+    @property
+    def w_true(self): return (<pxd.CppPHVXOVHIT*>self._ptr).w_true
+
+    cpdef dict to_dict(self):
+        cdef pxd.CppPHVXOVHIT* ptr = <pxd.CppPHVXOVHIT*>self._ptr
+        return {
+            'id': ptr.getId(), 'phvxov_id': ptr.phvxov_id, 'ccd': ptr.ccd,
+            'mcpart_id': ptr.mcpart_id, 'n_pixels': ptr.n_pixels,
+            'pulse_height': ptr.pulse_height, 'x': ptr.x, 'y': ptr.y, 'z': ptr.z, 'u': ptr.u,
+            'v': ptr.v, 'w': ptr.w, 'var_xx': ptr.var_xx, 'var_yy': ptr.var_yy,
+            'var_zz': ptr.var_zz, 'sigma_u': ptr.sigma_u, 'sigma_v': ptr.sigma_v,
+            'u_true': ptr.u_true, 'v_true': ptr.v_true, 'w_true': ptr.w_true
+        }
+
+    @staticmethod
+    def bulk_extract(Family family):
+        cdef size_t count = len(family)
+        cdef pxd.CppIFamily* fam_ptr = family._ptr
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_phvxov_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int16_t, ndim=1] arr_ccd = np.empty(count, dtype=np.int16)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_mcpart_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int16_t, ndim=1] arr_n_pixels = np.empty(count, dtype=np.int16)
+        cdef cnp.ndarray[cnp.int16_t, ndim=1] arr_pulse_height = np.empty(count, dtype=np.int16)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_x = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_y = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_z = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_u = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_v = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_w = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_var_xx = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_var_yy = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_var_zz = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_sigma_u = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_sigma_v = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_u_true = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_v_true = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_w_true = np.empty(count, dtype=np.float32)
+
+        cdef size_t i
+        cdef pxd.CppPHVXOVHIT* ptr
+        cdef int32_t* r_id = <int32_t*>arr_id.data
+        cdef int32_t* r_phvxov_id = <int32_t*>arr_phvxov_id.data
+        cdef int16_t* r_ccd = <int16_t*>arr_ccd.data
+        cdef int32_t* r_mcpart_id = <int32_t*>arr_mcpart_id.data
+        cdef int16_t* r_n_pixels = <int16_t*>arr_n_pixels.data
+        cdef int16_t* r_pulse_height = <int16_t*>arr_pulse_height.data
+        cdef float* r_x = <float*>arr_x.data
+        cdef float* r_y = <float*>arr_y.data
+        cdef float* r_z = <float*>arr_z.data
+        cdef float* r_u = <float*>arr_u.data
+        cdef float* r_v = <float*>arr_v.data
+        cdef float* r_w = <float*>arr_w.data
+        cdef float* r_var_xx = <float*>arr_var_xx.data
+        cdef float* r_var_yy = <float*>arr_var_yy.data
+        cdef float* r_var_zz = <float*>arr_var_zz.data
+        cdef float* r_sigma_u = <float*>arr_sigma_u.data
+        cdef float* r_sigma_v = <float*>arr_sigma_v.data
+        cdef float* r_u_true = <float*>arr_u_true.data
+        cdef float* r_v_true = <float*>arr_v_true.data
+        cdef float* r_w_true = <float*>arr_w_true.data
+
+        for i in range(count):
+            ptr = <pxd.CppPHVXOVHIT*>fam_ptr.at(i)
+            r_id[i] = ptr.getId()
+            r_phvxov_id[i] = ptr.phvxov_id
+            r_ccd[i] = ptr.ccd
+            r_mcpart_id[i] = ptr.mcpart_id
+            r_n_pixels[i] = ptr.n_pixels
+            r_pulse_height[i] = ptr.pulse_height
+            r_x[i] = ptr.x
+            r_y[i] = ptr.y
+            r_z[i] = ptr.z
+            r_u[i] = ptr.u
+            r_v[i] = ptr.v
+            r_w[i] = ptr.w
+            r_var_xx[i] = ptr.var_xx
+            r_var_yy[i] = ptr.var_yy
+            r_var_zz[i] = ptr.var_zz
+            r_sigma_u[i] = ptr.sigma_u
+            r_sigma_v[i] = ptr.sigma_v
+            r_u_true[i] = ptr.u_true
+            r_v_true[i] = ptr.v_true
+            r_w_true[i] = ptr.w_true
+
+        return {
+            'id': arr_id, 'phvxov_id': arr_phvxov_id, 'ccd': arr_ccd,
+            'mcpart_id': arr_mcpart_id, 'n_pixels': arr_n_pixels,
+            'pulse_height': arr_pulse_height, 'x': arr_x, 'y': arr_y, 'z': arr_z, 'u': arr_u,
+            'v': arr_v, 'w': arr_w, 'var_xx': arr_var_xx, 'var_yy': arr_var_yy,
+            'var_zz': arr_var_zz, 'sigma_u': arr_sigma_u, 'sigma_v': arr_sigma_v,
+            'u_true': arr_u_true, 'v_true': arr_v_true, 'w_true': arr_w_true
+        }
+
+    @staticmethod
+    cdef dict extract_from_vector(vector[pxd.CppJazelleEvent]* batch):
+        cdef size_t count = batch.size()
+        if count == 0: return {}
+
+        cdef cnp.ndarray[cnp.int64_t, ndim=1] arr_offsets = np.empty(count + 1, dtype=np.int64)
+        cdef int64_t* r_offsets = <int64_t*>arr_offsets.data
+        r_offsets[0] = 0
+        cdef size_t total = 0, i
+        for i in range(count):
+            total += batch.at(i).get[pxd.CppPHVXOVHIT]().size()
+            r_offsets[i+1] = total
+        if total == 0: return {'_offsets': arr_offsets}
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_phvxov_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int16_t, ndim=1] r_ccd = np.empty(total, dtype=np.int16)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_mcpart_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int16_t, ndim=1] r_n_pixels = np.empty(total, dtype=np.int16)
+        cdef cnp.ndarray[cnp.int16_t, ndim=1] r_pulse_height = np.empty(total, dtype=np.int16)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_x = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_y = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_z = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_u = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_v = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_w = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_var_xx = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_var_yy = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_var_zz = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_sigma_u = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_sigma_v = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_u_true = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_v_true = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_w_true = np.empty(total, dtype=np.float32)
+
+        cdef int32_t* p_id = <int32_t*>r_id.data
+        cdef int32_t* p_phvxov_id = <int32_t*>r_phvxov_id.data
+        cdef int16_t* p_ccd = <int16_t*>r_ccd.data
+        cdef int32_t* p_mcpart_id = <int32_t*>r_mcpart_id.data
+        cdef int16_t* p_n_pixels = <int16_t*>r_n_pixels.data
+        cdef int16_t* p_pulse_height = <int16_t*>r_pulse_height.data
+        cdef float* p_x = <float*>r_x.data
+        cdef float* p_y = <float*>r_y.data
+        cdef float* p_z = <float*>r_z.data
+        cdef float* p_u = <float*>r_u.data
+        cdef float* p_v = <float*>r_v.data
+        cdef float* p_w = <float*>r_w.data
+        cdef float* p_var_xx = <float*>r_var_xx.data
+        cdef float* p_var_yy = <float*>r_var_yy.data
+        cdef float* p_var_zz = <float*>r_var_zz.data
+        cdef float* p_sigma_u = <float*>r_sigma_u.data
+        cdef float* p_sigma_v = <float*>r_sigma_v.data
+        cdef float* p_u_true = <float*>r_u_true.data
+        cdef float* p_v_true = <float*>r_v_true.data
+        cdef float* p_w_true = <float*>r_w_true.data
+
+        cdef size_t g_idx = 0, j
+        cdef pxd.CppFamily[pxd.CppPHVXOVHIT]* fam
+        cdef pxd.CppPHVXOVHIT* b
+
+        for i in range(count):
+            fam = &batch.at(i).get[pxd.CppPHVXOVHIT]()
+            for j in range(fam.size()):
+                b = <pxd.CppPHVXOVHIT*>fam.at(j)
+                p_id[g_idx] = b.getId()
+                p_phvxov_id[g_idx] = b.phvxov_id
+                p_ccd[g_idx] = b.ccd
+                p_mcpart_id[g_idx] = b.mcpart_id
+                p_n_pixels[g_idx] = b.n_pixels
+                p_pulse_height[g_idx] = b.pulse_height
+                p_x[g_idx] = b.x
+                p_y[g_idx] = b.y
+                p_z[g_idx] = b.z
+                p_u[g_idx] = b.u
+                p_v[g_idx] = b.v
+                p_w[g_idx] = b.w
+                p_var_xx[g_idx] = b.var_xx
+                p_var_yy[g_idx] = b.var_yy
+                p_var_zz[g_idx] = b.var_zz
+                p_sigma_u[g_idx] = b.sigma_u
+                p_sigma_v[g_idx] = b.sigma_v
+                p_u_true[g_idx] = b.u_true
+                p_v_true[g_idx] = b.v_true
+                p_w_true[g_idx] = b.w_true
+                g_idx += 1
+
+        return {
+            '_offsets': arr_offsets, 'id': r_id, 'phvxov_id': r_phvxov_id, 'ccd': r_ccd,
+            'mcpart_id': r_mcpart_id, 'n_pixels': r_n_pixels, 'pulse_height': r_pulse_height,
+            'x': r_x, 'y': r_y, 'z': r_z, 'u': r_u, 'v': r_v, 'w': r_w, 'var_xx': r_var_xx,
+            'var_yy': r_var_yy, 'var_zz': r_var_zz, 'sigma_u': r_sigma_u, 'sigma_v': r_sigma_v,
+            'u_true': r_u_true, 'v_true': r_v_true, 'w_true': r_w_true
+        }
+
+
 cdef class PHWMC(Bank):
     """Wrapper for PHWMC bank.
 
@@ -3605,6 +3977,11 @@ cdef class JazelleEvent:
     def phevcl(self): return wrap_family(&self.cpp_event.get[pxd.CppPHEVCL](), self, PHEVCL)
     @property
     def mcbeam(self): return wrap_family(&self.cpp_event.get[pxd.CppMCBEAM](), self, MCBEAM)
+    @property
+    def phvxov(self): return wrap_family(&self.cpp_event.get[pxd.CppPHVXOV](), self, PHVXOV)
+    @property
+    def phvxovhit(self):
+        return wrap_family(&self.cpp_event.get[pxd.CppPHVXOVHIT](), self, PHVXOVHIT)
 
     def getFamily(self, identifier):
         """
@@ -4818,7 +5195,7 @@ cdef class JazelleFile:
         family_name : str
             One of: 'MCHEAD', 'MCPART', 'PHPSUM', 'PHCHRG', 'PHKLUS',
             'PHWIC', 'PHCRID', 'PHKTRK', 'PHKELID', 'PHPOINT', 'PHKCHRG',
-            'PHKMC1', 'PHBM', 'PHEVCL', 'MCBEAM'.
+            'PHKMC1', 'PHBM', 'PHEVCL', 'MCBEAM', 'PHVXOV'.
 
         Returns
         -------
@@ -5060,6 +5437,8 @@ cdef void _init_extractors():
     register_extractor(b"PHBM",  PHBM.extract_from_vector)
     register_extractor(b"PHEVCL",  PHEVCL.extract_from_vector)
     register_extractor(b"MCBEAM",  MCBEAM.extract_from_vector)
+    register_extractor(b"PHVXOV",  PHVXOV.extract_from_vector)
+    register_extractor(b"PHVXOVHIT",  PHVXOVHIT.extract_from_vector)
 
 # Run initialization immediately
 _register_wrappers()

@@ -18,8 +18,8 @@ def test_walk_report_is_ordered_and_contiguous(jazelle_data_path):
             assert families[0]["start"] == 0
             for previous, current in zip(families, families[1:]):
                 assert previous["end"] == current["start"]
-            assert families[-1]["end"] == report["end_offset"]
-            assert report["end_offset"] <= report["buffer_size"]
+            assert families[-1]["name"] == "PHVXOV"
+            assert families[-1]["end"] == report["end_offset"] == report["buffer_size"]
 
 
 def test_walk_report_matches_family_offsets(jazelle_data_path):
@@ -40,6 +40,8 @@ def test_walk_report_counts_follow_toc(jazelle_data_path):
         assert counts["PHBM"] == f.toc.n_phbm
         assert counts["PHEVCL"] == f.toc.n_phevcl
         assert counts["MCBEAM"] == f.toc.n_mcbeam
+        assert counts["GAP_WORD"] == 1
+        assert counts["PHVXOV"] == f.toc.n_phvxov
 
 
 def test_record_header_describes_loaded_buffer(jazelle_data_path):

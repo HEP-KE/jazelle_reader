@@ -27,6 +27,7 @@
 #include "PHPOINT.hpp"
 #include "PHEVCL.hpp"
 #include "MCBEAM.hpp"
+#include "PHVXOV.hpp"
 #include "PHKCHRG.hpp"
 #include "PHKMC1.hpp"
 #include "PHWMC.hpp"

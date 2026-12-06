@@ -221,6 +221,21 @@ cdef extern from "jazelle/banks/MCBEAM.hpp" namespace "jazelle":
         float beam1_pz, beam1_e, beam2_pz, beam2_e
         float helicity
 
+cdef extern from "jazelle/banks/PHVXOV.hpp" namespace "jazelle":
+    cdef cppclass CppPHVXOV "jazelle::PHVXOV"(CppBank):
+        CppPHVXOV(int32_t)
+        int32_t n_hits, phchrg_id
+
+    cdef cppclass CppPHVXOVHIT "jazelle::PHVXOVHIT"(CppBank):
+        CppPHVXOVHIT(int32_t)
+        int32_t phvxov_id
+        int16_t ccd
+        int32_t mcpart_id
+        int16_t n_pixels, pulse_height
+        float x, y, z, u, v, w
+        float var_xx, var_yy, var_zz, sigma_u, sigma_v
+        float u_true, v_true, w_true
+
 cdef extern from "jazelle/banks/PHWMC.hpp" namespace "jazelle":
     cdef struct CppPHWMCPair "jazelle::PHWMCPair":
         uint16_t count

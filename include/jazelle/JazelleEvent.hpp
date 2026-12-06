@@ -28,7 +28,8 @@ namespace jazelle
         using BankTypes = std::tuple<
             MCHEAD, MCPART, MCPNT, PHPSUM, PHCHRG, 
             PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID,
-            PHBM, PHPOINT, PHKCHRG, PHKMC1, PHEVCL, MCBEAM, PHWMC
+            PHBM, PHPOINT, PHKCHRG, PHKMC1, PHEVCL, MCBEAM, PHVXOV, PHVXOVHIT,
+            PHWMC
         >;
 
         // Public Header
