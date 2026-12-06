@@ -122,8 +122,8 @@ tracks = event.getFamily("phchrg")
 ```
 
 The attribute is the family name in lower case and exists for MCHEAD, MCPART, MCPNT,
-PHPSUM, PHCHRG, PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID, PHPOINT, PHKCHRG, PHKMC1, PHBM
-and PHEVCL. Item access and `getFamily()` accept any of these and PHWMC, in any case.
+PHPSUM, PHCHRG, PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID, PHPOINT, PHKCHRG, PHKMC1, PHBM,
+PHEVCL and MCBEAM. Item access and `getFamily()` accept any of these and PHWMC, in any case.
 `event.getFamilies()` returns the families of the event as a tuple, and
 `jazelle.JazelleEvent.getKnownBankNames()` lists every name the reader knows. A name it
 does not know raises `ValueError`.

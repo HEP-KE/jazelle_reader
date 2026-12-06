@@ -66,7 +66,7 @@ polarisation reproduce the published measurements.
 
 *Correction:* do not use MC PHBM from these files, or convert the Jazelle file with a newer
 version. The generated beams, the interaction point and the beam helicity are also stored
-in MCBEAM, which the reader does not decode yet.
+in MCBEAM, which newer versions read.
 
 ## MCPART charge {: #mcpart-charge }
 
@@ -132,8 +132,8 @@ cluster widths, not energy-weighted directions as their descriptions in the read
 
 ## Banks not read {: #tail }
 
-The reader stops after PHEVCL. It does not decode MCBEAM or the VXD3 hit banks PHVXOV,
-although it counts them in the table of contents. jazelle 0.4.0 and earlier also skip
+The reader stops after MCBEAM in MC and after PHEVCL in data. It does not decode the VXD3
+hit banks PHVXOV, although it counts them in the table of contents. jazelle 0.4.0 and earlier also skip
 PHKMC1 and stop after PHBM. The layouts of these banks were decoded from the data;
 [the data block](../format/event-record.md#tail) gives their place in the record. `JazelleFile.getWalkReport()`, newer than jazelle 0.4.0, shows where the reader
 stops in each record.

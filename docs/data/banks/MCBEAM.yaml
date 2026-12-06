@@ -1,9 +1,17 @@
-# Layout, labels and meanings: tools/bank_lab/specs/MCBEAM.yaml. The reader does not read
-# the bank.
+# Layout, labels and meanings: tools/bank_lab/specs/MCBEAM.yaml. The reader skips the label
+# and the words that are always 0.
+reader: MCBEAM
 blocks:
   - name: entry
     spec: MCBEAM
     fields:
+      name: {python: null}
+      px_total: {python: null}
+      py_total: {python: null}
+      beam1_px: {python: null}
+      beam1_py: {python: null}
+      beam2_px: {python: null}
+      beam2_py: {python: null}
       pz_total:
         doubt: >-
           Whether MCBEAM's momenta use a z-reversed generator frame or the generator applied the
