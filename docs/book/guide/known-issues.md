@@ -14,7 +14,7 @@ of 0.4.0 differs from the one this guide describes.
 
 | Issue | Records | Zenodo files affected |
 |---|---|---|
-| [Events lost in parallel reads](#lost-events) | data and MC | all Parquet files, as empty rows |
+| [Events lost in parallel reads](#lost-events) | data and MC | none |
 | [Event times](#event-times) | data and MC | `evttime` in all Parquet files |
 | [MC PHBM read from the wrong bytes](#mc-phbm) | MC | version 3 MC Parquet |
 | [MCPART charge](#mcpart-charge) | MC | version 3 MC Parquet |
@@ -33,7 +33,9 @@ batches, `to_dict()`, `to_arrays()` and every conversion read in parallel and we
 affected. `read()` and `f[i]` were not. The number of events lost varies from one read to
 the next and grows with the number of threads. In one test, `to_dict()` of the 65 data
 files returned 2,096 of their 623,903 events empty. Files converted with jazelle 0.4.0 or
-earlier can therefore contain empty rows.
+earlier can therefore contain empty rows. The Parquet files on Zenodo have none: each of their
+919,189 rows holds the run, the event and the number of bank entries of the Jazelle record at
+the same position.
 
 *Correction:* drop the rows with run 0 and event 0. To recover the lost events, convert the
 Jazelle file with a newer version.
