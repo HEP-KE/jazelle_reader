@@ -3872,20 +3872,29 @@ cdef class PHVXOVHIT(Bank):
 cdef class PHWMC(Bank):
     """Wrapper for PHWMC, the MC truth of a muon-system (WIC) cluster, MC only.
 
-    There is one bank per PHWIC bank. ``word1`` equals ``n_pairs``,
-    ``phwic_id`` is the id of the PHWIC bank whose hits the pairs attribute
-    (it equals the bank id), and ``total_hits`` is the cluster's number of
-    hits, the sum of the pairs' ``n_hits``. ``pairs`` holds one dict per
-    contribution: ``contribution_code`` (0 for hits the particle made
-    itself, 1 for hits of the products of its interactions, 11 for hits
-    with no MC particle), ``n_hits`` and ``mcpart_id`` (0 for code 11).
+    ``to_dict`` and ``bulk_extract`` return these fields:
+
+    ``id``
+        Bank id; equals ``phwic_id``.
+    ``word1``
+        Equals ``n_pairs``.
+    ``phwic_id``
+        Id of the PHWIC bank whose hits the pairs attribute.
+    ``total_hits``
+        Number of hits of the cluster, the sum of the pairs' ``n_hits``.
+    ``n_pairs``
+        Number of pairs.
+
+    Notes
+    -----
+    There is one bank per PHWIC bank. The pairs are in the PHWMCPAIR family,
+    whose ``phwmc_id`` is this bank's id.
     """
     def __init__(self): raise TypeError("No direct instantiation")
 
     def __repr__(self):
         p = <pxd.CppPHWMC*>self._ptr
-        return (f"<PHWMC id={p.getId()} n_pairs={p.n_pairs} "
-                f"total_hits={p.total_hits}>")
+        return f"<PHWMC id={p.getId()} n_pairs={p.n_pairs} total_hits={p.total_hits}>"
 
     @property
     def word1(self): return (<pxd.CppPHWMC*>self._ptr).word1
@@ -3896,26 +3905,214 @@ cdef class PHWMC(Bank):
     @property
     def n_pairs(self): return (<pxd.CppPHWMC*>self._ptr).n_pairs
 
+    cpdef dict to_dict(self):
+        cdef pxd.CppPHWMC* ptr = <pxd.CppPHWMC*>self._ptr
+        return {
+            'id': ptr.getId(),
+            'word1': ptr.word1,
+            'phwic_id': ptr.phwic_id,
+            'total_hits': ptr.total_hits,
+            'n_pairs': ptr.n_pairs
+        }
+
+    @staticmethod
+    def bulk_extract(Family family):
+        cdef size_t count = len(family)
+        cdef pxd.CppIFamily* fam_ptr = family._ptr
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_word1 = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_phwic_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_total_hits = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_n_pairs = np.empty(count, dtype=np.int32)
+
+        cdef size_t i
+        cdef pxd.CppPHWMC* ptr
+        cdef int32_t* r_id = <int32_t*>arr_id.data
+        cdef int32_t* r_word1 = <int32_t*>arr_word1.data
+        cdef int32_t* r_phwic_id = <int32_t*>arr_phwic_id.data
+        cdef int32_t* r_total_hits = <int32_t*>arr_total_hits.data
+        cdef int32_t* r_n_pairs = <int32_t*>arr_n_pairs.data
+
+        for i in range(count):
+            ptr = <pxd.CppPHWMC*>fam_ptr.at(i)
+            r_id[i] = ptr.getId()
+            r_word1[i] = ptr.word1
+            r_phwic_id[i] = ptr.phwic_id
+            r_total_hits[i] = ptr.total_hits
+            r_n_pairs[i] = ptr.n_pairs
+
+        return {
+            'id': arr_id, 'word1': arr_word1, 'phwic_id': arr_phwic_id,
+            'total_hits': arr_total_hits, 'n_pairs': arr_n_pairs
+        }
+
+    @staticmethod
+    cdef dict extract_from_vector(vector[pxd.CppJazelleEvent]* batch):
+        cdef size_t count = batch.size()
+        if count == 0: return {}
+
+        cdef cnp.ndarray[cnp.int64_t, ndim=1] arr_offsets = np.empty(count + 1, dtype=np.int64)
+        cdef int64_t* r_offsets = <int64_t*>arr_offsets.data
+        r_offsets[0] = 0
+        cdef size_t total = 0, i
+        for i in range(count):
+            total += batch.at(i).get[pxd.CppPHWMC]().size()
+            r_offsets[i+1] = total
+        if total == 0: return {'_offsets': arr_offsets}
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_word1 = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_phwic_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_total_hits = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_n_pairs = np.empty(total, dtype=np.int32)
+
+        cdef int32_t* p_id = <int32_t*>r_id.data
+        cdef int32_t* p_word1 = <int32_t*>r_word1.data
+        cdef int32_t* p_phwic_id = <int32_t*>r_phwic_id.data
+        cdef int32_t* p_total_hits = <int32_t*>r_total_hits.data
+        cdef int32_t* p_n_pairs = <int32_t*>r_n_pairs.data
+
+        cdef size_t g_idx = 0, j
+        cdef pxd.CppFamily[pxd.CppPHWMC]* fam
+        cdef pxd.CppPHWMC* b
+
+        for i in range(count):
+            fam = &batch.at(i).get[pxd.CppPHWMC]()
+            for j in range(fam.size()):
+                b = <pxd.CppPHWMC*>fam.at(j)
+                p_id[g_idx] = b.getId()
+                p_word1[g_idx] = b.word1
+                p_phwic_id[g_idx] = b.phwic_id
+                p_total_hits[g_idx] = b.total_hits
+                p_n_pairs[g_idx] = b.n_pairs
+                g_idx += 1
+
+        return {
+            '_offsets': arr_offsets, 'id': r_id, 'word1': r_word1, 'phwic_id': r_phwic_id,
+            'total_hits': r_total_hits, 'n_pairs': r_n_pairs
+        }
+
+
+cdef class PHWMCPAIR(Bank):
+    """Wrapper for PHWMCPAIR, one MC contribution to the hits of a PHWMC cluster.
+
+    ``to_dict`` and ``bulk_extract`` return these fields:
+
+    ``id``
+        Position of the pair in the record, 1 to n over all PHWMC banks.
+    ``phwmc_id``
+        Id of the PHWMC bank the pair belongs to.
+    ``contribution_code``
+        0 for hits the particle made itself, 1 for hits of the products of
+        its interactions, 11 for hits with no MC particle.
+    ``n_hits``
+        Number of the cluster's hits from this contribution.
+    ``mcpart_id``
+        MCPART id of the particle, 0 for code 11. MCPART may not hold it.
+    """
+    def __init__(self): raise TypeError("No direct instantiation")
+
+    def __repr__(self):
+        p = <pxd.CppPHWMCPAIR*>self._ptr
+        return (f"<PHWMCPAIR id={p.getId()} phwmc={p.phwmc_id} "
+                f"code={p.contribution_code} n_hits={p.n_hits} mcpart={p.mcpart_id}>")
+
     @property
-    def pairs(self):
-        cdef pxd.CppPHWMC* p = <pxd.CppPHWMC*>self._ptr
-        cdef size_t i, n = p.pairs.size()
-        return [
-            {'contribution_code': p.pairs[i].contribution_code,
-             'n_hits': p.pairs[i].n_hits,
-             'mcpart_id': p.pairs[i].mcpart_id}
-            for i in range(n)
-        ]
+    def phwmc_id(self): return (<pxd.CppPHWMCPAIR*>self._ptr).phwmc_id
+    @property
+    def contribution_code(self): return (<pxd.CppPHWMCPAIR*>self._ptr).contribution_code
+    @property
+    def n_hits(self): return (<pxd.CppPHWMCPAIR*>self._ptr).n_hits
+    @property
+    def mcpart_id(self): return (<pxd.CppPHWMCPAIR*>self._ptr).mcpart_id
 
     cpdef dict to_dict(self):
-        cdef pxd.CppPHWMC* p = <pxd.CppPHWMC*>self._ptr
+        cdef pxd.CppPHWMCPAIR* ptr = <pxd.CppPHWMCPAIR*>self._ptr
         return {
-            'id': p.getId(),
-            'word1': p.word1,
-            'phwic_id': p.phwic_id,
-            'total_hits': p.total_hits,
-            'n_pairs': p.n_pairs,
-            'pairs': self.pairs,
+            'id': ptr.getId(),
+            'phwmc_id': ptr.phwmc_id,
+            'contribution_code': ptr.contribution_code,
+            'n_hits': ptr.n_hits,
+            'mcpart_id': ptr.mcpart_id
+        }
+
+    @staticmethod
+    def bulk_extract(Family family):
+        cdef size_t count = len(family)
+        cdef pxd.CppIFamily* fam_ptr = family._ptr
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_phwmc_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_contribution_code = np.empty(count, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_n_hits = np.empty(count, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_mcpart_id = np.empty(count, dtype=np.int32)
+
+        cdef size_t i
+        cdef pxd.CppPHWMCPAIR* ptr
+        cdef int32_t* r_id = <int32_t*>arr_id.data
+        cdef int32_t* r_phwmc_id = <int32_t*>arr_phwmc_id.data
+        cdef uint16_t* r_contribution_code = <uint16_t*>arr_contribution_code.data
+        cdef uint16_t* r_n_hits = <uint16_t*>arr_n_hits.data
+        cdef int32_t* r_mcpart_id = <int32_t*>arr_mcpart_id.data
+
+        for i in range(count):
+            ptr = <pxd.CppPHWMCPAIR*>fam_ptr.at(i)
+            r_id[i] = ptr.getId()
+            r_phwmc_id[i] = ptr.phwmc_id
+            r_contribution_code[i] = ptr.contribution_code
+            r_n_hits[i] = ptr.n_hits
+            r_mcpart_id[i] = ptr.mcpart_id
+
+        return {
+            'id': arr_id, 'phwmc_id': arr_phwmc_id, 'contribution_code': arr_contribution_code,
+            'n_hits': arr_n_hits, 'mcpart_id': arr_mcpart_id
+        }
+
+    @staticmethod
+    cdef dict extract_from_vector(vector[pxd.CppJazelleEvent]* batch):
+        cdef size_t count = batch.size()
+        if count == 0: return {}
+
+        cdef cnp.ndarray[cnp.int64_t, ndim=1] arr_offsets = np.empty(count + 1, dtype=np.int64)
+        cdef int64_t* r_offsets = <int64_t*>arr_offsets.data
+        r_offsets[0] = 0
+        cdef size_t total = 0, i
+        for i in range(count):
+            total += batch.at(i).get[pxd.CppPHWMCPAIR]().size()
+            r_offsets[i+1] = total
+        if total == 0: return {'_offsets': arr_offsets}
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_phwmc_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_contribution_code = np.empty(total, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_n_hits = np.empty(total, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_mcpart_id = np.empty(total, dtype=np.int32)
+
+        cdef int32_t* p_id = <int32_t*>r_id.data
+        cdef int32_t* p_phwmc_id = <int32_t*>r_phwmc_id.data
+        cdef uint16_t* p_contribution_code = <uint16_t*>r_contribution_code.data
+        cdef uint16_t* p_n_hits = <uint16_t*>r_n_hits.data
+        cdef int32_t* p_mcpart_id = <int32_t*>r_mcpart_id.data
+
+        cdef size_t g_idx = 0, j
+        cdef pxd.CppFamily[pxd.CppPHWMCPAIR]* fam
+        cdef pxd.CppPHWMCPAIR* b
+
+        for i in range(count):
+            fam = &batch.at(i).get[pxd.CppPHWMCPAIR]()
+            for j in range(fam.size()):
+                b = <pxd.CppPHWMCPAIR*>fam.at(j)
+                p_id[g_idx] = b.getId()
+                p_phwmc_id[g_idx] = b.phwmc_id
+                p_contribution_code[g_idx] = b.contribution_code
+                p_n_hits[g_idx] = b.n_hits
+                p_mcpart_id[g_idx] = b.mcpart_id
+                g_idx += 1
+
+        return {
+            '_offsets': arr_offsets, 'id': r_id, 'phwmc_id': r_phwmc_id,
+            'contribution_code': r_contribution_code, 'n_hits': r_n_hits, 'mcpart_id': r_mcpart_id
         }
 
 # ==============================================================================
@@ -4015,6 +4212,11 @@ cdef class JazelleEvent:
     @property
     def phvxovhit(self):
         return wrap_family(&self.cpp_event.get[pxd.CppPHVXOVHIT](), self, PHVXOVHIT)
+    @property
+    def phwmc(self): return wrap_family(&self.cpp_event.get[pxd.CppPHWMC](), self, PHWMC)
+    @property
+    def phwmcpair(self):
+        return wrap_family(&self.cpp_event.get[pxd.CppPHWMCPAIR](), self, PHWMCPAIR)
 
     def getFamily(self, identifier):
         """
@@ -5482,6 +5684,8 @@ cdef void _init_extractors():
     register_extractor(b"MCBEAM",  MCBEAM.extract_from_vector)
     register_extractor(b"PHVXOV",  PHVXOV.extract_from_vector)
     register_extractor(b"PHVXOVHIT",  PHVXOVHIT.extract_from_vector)
+    register_extractor(b"PHWMC",  PHWMC.extract_from_vector)
+    register_extractor(b"PHWMCPAIR",  PHWMCPAIR.extract_from_vector)
 
 # Run initialization immediately
 _register_wrappers()

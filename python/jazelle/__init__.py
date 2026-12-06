@@ -22,7 +22,8 @@ from .jazelle_cython import (
     PIDVEC, CRIDHYP,
     IEVENTH, MCHEAD, MCPART, MCPNT, PHPSUM, PHCHRG, 
     PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID,
-    PHPOINT, PHKCHRG, PHKMC1, PHBM, PHEVCL, MCBEAM, PHVXOV, PHVXOVHIT, PHWMC
+    PHPOINT, PHKCHRG, PHKMC1, PHBM, PHEVCL, MCBEAM, PHVXOV, PHVXOVHIT, PHWMC,
+    PHWMCPAIR
 )
 
 from .config import display, set_display_options
@@ -66,7 +67,7 @@ __all__ = [
     'IEVENTH', 'MCHEAD', 'MCPART', 'MCPNT', 'PHPSUM', 'PHCHRG', 
     'PHKLUS', 'PHWIC', 'PHCRID', 'PHKTRK', 'PHKELID',
     'PIDVEC', 'CRIDHYP', 'PHPOINT', 'PHKCHARG', 'PHKMC1', 'PHBM', 'PHEVCL', 'MCBEAM', 'PHVXOV',
-    'PHVXOVHIT', 'PHWMC'
+    'PHVXOVHIT', 'PHWMC', 'PHWMCPAIR',
 
     # Config
     'display', 'set_display_options'

@@ -282,6 +282,7 @@ namespace jazelle
         auto& phVxovFam  = event.get<PHVXOV>();
         auto& phVxHitFam = event.get<PHVXOVHIT>();
         auto& phWMCFam   = event.get<PHWMC>();
+        auto& phWMCPairFam = event.get<PHWMCPAIR>();
 
         mcHeadFam.reserve(1);
         mcPartFam.reserve(toc.m_nMcPart);
@@ -414,12 +415,20 @@ namespace jazelle
             offset += phpoint->read(buffer, offset, event);
         }
 
-        // PHWMC — variable-size: 20 + 8*n_pairs bytes per bank
+        // Read PHWMC: each bank is a 20-byte header followed by n_pairs pairs of
+        // 8 bytes. The pairs go to PHWMCPAIR, numbered 1..n over the record.
         RECORD_FAMILY_OFFSET("PHWMC", toc.m_nPhWMC);
-        for (int32_t i = 0; i < toc.m_nPhWMC; ++i) {
-            const int32_t bank_id = buffer.readInt(offset);   // bank_id is at +0
-            PHWMC* b = phWMCFam.add(bank_id);
-            offset += b->read(buffer, offset, event);
+        int32_t pairId = 0;
+        for (int32_t i = 0; i < toc.m_nPhWMC; ++i)
+        {
+            PHWMC* phwmc = phWMCFam.add(buffer.readInt(offset));
+            offset += phwmc->read(buffer, offset, event);
+            for (int32_t j = 0; j < phwmc->n_pairs; ++j)
+            {
+                PHWMCPAIR* pair = phWMCPairFam.add(++pairId);
+                pair->phwmc_id = phwmc->getId();
+                offset += pair->read(buffer, offset, event);
+            }
         }
 
         // Read MCPNT (two-pass: Pass 1 in MCPART-key order, Pass 2 in PHPOINT-key order)
