@@ -237,15 +237,15 @@ cdef extern from "jazelle/banks/PHVXOV.hpp" namespace "jazelle":
         float u_true, v_true, w_true
 
 cdef extern from "jazelle/banks/PHWMC.hpp" namespace "jazelle":
-    cdef struct CppPHWMCPair "jazelle::PHWMCPair":
-        uint16_t contribution_code
-        uint16_t n_hits
-        int32_t  mcpart_id
-
     cdef cppclass CppPHWMC "jazelle::PHWMC"(CppBank):
         CppPHWMC(int32_t)
         int32_t word1, phwic_id, total_hits, n_pairs
-        vector[CppPHWMCPair] pairs
+
+    cdef cppclass CppPHWMCPAIR "jazelle::PHWMCPAIR"(CppBank):
+        CppPHWMCPAIR(int32_t)
+        int32_t phwmc_id
+        uint16_t contribution_code, n_hits
+        int32_t mcpart_id
 
 # --- Main Event Container ---
 

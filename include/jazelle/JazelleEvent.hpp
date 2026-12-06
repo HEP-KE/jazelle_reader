@@ -30,7 +30,7 @@ namespace jazelle
             MCHEAD, MCPART, MCPNT, PHPSUM, PHCHRG, 
             PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID,
             PHBM, PHPOINT, PHKCHRG, PHKMC1, PHEVCL, MCBEAM, PHVXOV, PHVXOVHIT,
-            PHWMC
+            PHWMC, PHWMCPAIR
         >;
 
         // Public Header

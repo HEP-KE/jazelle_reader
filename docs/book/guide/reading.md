@@ -140,8 +140,8 @@ tracks = event.getFamily("phchrg")
 
 The attribute is the family name in lower case and exists for MCHEAD, MCPART, MCPNT,
 PHPSUM, PHCHRG, PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID, PHPOINT, PHKCHRG, PHKMC1, PHBM,
-PHEVCL, MCBEAM, PHVXOV and PHVXOVHIT. Item access and `getFamily()` accept any of these and
-PHWMC, in any case.
+PHEVCL, MCBEAM, PHVXOV, PHVXOVHIT, PHWMC and PHWMCPAIR. Item access and `getFamily()` accept
+any of these, in any case.
 `event.getFamilies()` returns the families of the event as a tuple, and
 `jazelle.JazelleEvent.getKnownBankNames()` lists every name the reader knows. A name it
 does not know raises `ValueError`.
@@ -249,8 +249,7 @@ Each field of a family is one array that runs over the entries of all the events
 a field that holds several numbers is a two-dimensional array, such as `hlxpar` with shape
 `(n, 6)`. The array `_offsets` has one element more than there are events: the entries of
 event `i` are those from `offsets[i]` up to `offsets[i + 1]`. IEVENTH has one row per event
-and no `_offsets`. A family with no entries in any of the events read is left out, and
-PHWMC is not included.
+and no `_offsets`. A family with no entries in any of the events read is left out.
 
 `layout="jagged"` splits each field into a list with one array per event. `start` and
 `count` select the events as in `read_batch()`, and `batch_size` is the number of events

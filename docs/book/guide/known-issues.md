@@ -162,5 +162,6 @@ This guide describes the reader as it is now. jazelle 0.4.0 differs in these cal
 | `jazelle.to_hdf5()` of a filtered Awkward Array | Writes an empty file. Write selections to Parquet or Feather. |
 | `jazelle.set_default_num_threads()` | Not in the `jazelle` namespace. Import it from `jazelle.jazelle_cython`. |
 | `event.getRecordStatus()` and `jazelle.open(path, strict=True)` | Not available. |
+| `event.phwmc`, `event.phwmcpair` and PHWMC in the arrays | Not available. Each PHWMC bank, from `event.getFamily("PHWMC")`, holds its pairs as a list of dicts in `pairs`. |
 
 Table: Calls that behave differently in jazelle 0.4.0.
