@@ -32,7 +32,7 @@ them after the input file.
 characters, `?` for one character and `[...]` for one of the characters inside. Patterns
 are matched without regard to case against the names the reader knows: MCHEAD, MCPART,
 MCPNT, PHPSUM, PHCHRG, PHKLUS, PHWIC, PHCRID, PHKTRK, PHKELID, PHBM, PHPOINT, PHKCHRG,
-PHKMC1, PHEVCL and PHWMC. The banks are shown in that order, whatever the order of the
+PHKMC1, PHEVCL, MCBEAM and PHWMC. The banks are shown in that order, whatever the order of the
 patterns.
 Quote a pattern so that the shell does not expand it. A pattern that matches no name is
 reported with a warning and skipped.

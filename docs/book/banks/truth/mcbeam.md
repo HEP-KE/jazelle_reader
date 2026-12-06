@@ -1,6 +1,6 @@
 ---
 title: MCBEAM
-summary: The generated beams and their helicity, one bank per MC record; not read by the reader.
+summary: The generated beams and their helicity, one bank per MC record.
 ---
 
 MCBEAM holds the generated beams, in one 76-byte bank per MC record: the label `XBEAM`, the
@@ -12,31 +12,31 @@ which in MC equals it. The data cannot say which beam is the electron, since rev
 beam direction and the helicity gives the same events, so the fields are named beam 1 and
 beam 2. The longitudinal momenta in MCBEAM have the opposite sign to the total momentum of
 the generated final state in the detector frame, a convention the data do not explain. The
-reader does not read this bank ([known issues](../../guide/known-issues.md#tail)).
+reader skips the label and the words that are always zero and returns the others.
 
 ![Byte map of MCBEAM, 76 bytes.](../../figures/bank-mcbeam.svg)
 
 <!-- generated:bank MCBEAM -->
-| # | Offset | Type | Field | Meaning | Basis |
-|---|---|---|---|---|---|
-| 1 | +0 | 8 characters | `name` | entry label, always 'XBEAM ' | plausible |
-| 2 | +8 | VAX F float | `ip_x` | generated interaction point x (cm, detector frame) | confirmed |
-| 3 | +12 | VAX F float | `ip_y` | generated interaction point y (cm, detector frame) | confirmed |
-| 4 | +16 | VAX F float | `ip_z` | generated interaction point z (cm, detector frame) | confirmed |
-| 5 | +20 | VAX F float | `px_total` | x momentum of the e+e- system (GeV), always 0 | plausible |
-| 6 | +24 | VAX F float | `py_total` | y momentum of the e+e- system (GeV), always 0 | plausible |
-| 7 | +28 | VAX F float | `pz_total` | z momentum of the e+e- system (GeV), beam1_pz + beam2_pz, in MCBEAM's z convention | confirmed |
-| 8 | +32 | VAX F float | `e_total` | energy of the e+e- system (GeV), E1 + E2 | confirmed |
-| 9 | +36 | VAX F float | `ecm` | generated centre-of-mass energy sqrt(s) (GeV) | confirmed |
-| 10 | +40 | VAX F float | `beam1_px` | beam 1 x momentum (GeV), always 0 | plausible |
-| 11 | +44 | VAX F float | `beam1_py` | beam 1 y momentum (GeV), always 0 | plausible |
-| 12 | +48 | VAX F float | `beam1_pz` | beam 1 z momentum in MCBEAM components (GeV), = -beam1_e (along -z in MCBEAM's own convention) | plausible |
-| 13 | +52 | VAX F float | `beam1_e` | beam 1 energy (GeV); by momentum conservation in the generated final state, the energy of the beam moving along +z in the detector frame | confirmed |
-| 14 | +56 | VAX F float | `beam2_px` | beam 2 x momentum (GeV), always 0 | plausible |
-| 15 | +60 | VAX F float | `beam2_py` | beam 2 y momentum (GeV), always 0 | plausible |
-| 16 | +64 | VAX F float | `beam2_pz` | beam 2 z momentum in MCBEAM components (GeV), = +beam2_e (along +z in MCBEAM's own convention) | plausible |
-| 17 | +68 | VAX F float | `beam2_e` | beam 2 energy (GeV); by momentum conservation in the generated final state, the energy of the beam moving along -z in the detector frame | confirmed |
-| 18 | +72 | VAX F float | `helicity` | generated electron-beam helicity, -1 = left-handed, +1 = right-handed (fully polarized) | confirmed |
+| # | Offset | Type | Field | Python | Meaning | Basis |
+|---|---|---|---|---|---|---|
+| 1 | +0 | 8 characters | `name` | not read | entry label, always 'XBEAM ' | plausible |
+| 2 | +8 | VAX F float | `ip_x` | `ip_x` | generated interaction point x (cm, detector frame) | confirmed |
+| 3 | +12 | VAX F float | `ip_y` | `ip_y` | generated interaction point y (cm, detector frame) | confirmed |
+| 4 | +16 | VAX F float | `ip_z` | `ip_z` | generated interaction point z (cm, detector frame) | confirmed |
+| 5 | +20 | VAX F float | `px_total` | not read | x momentum of the e+e- system (GeV), always 0 | plausible |
+| 6 | +24 | VAX F float | `py_total` | not read | y momentum of the e+e- system (GeV), always 0 | plausible |
+| 7 | +28 | VAX F float | `pz_total` | `pz_total` | z momentum of the e+e- system (GeV), beam1_pz + beam2_pz, in MCBEAM's z convention | confirmed |
+| 8 | +32 | VAX F float | `e_total` | `e_total` | energy of the e+e- system (GeV), E1 + E2 | confirmed |
+| 9 | +36 | VAX F float | `ecm` | `ecm` | generated centre-of-mass energy sqrt(s) (GeV) | confirmed |
+| 10 | +40 | VAX F float | `beam1_px` | not read | beam 1 x momentum (GeV), always 0 | plausible |
+| 11 | +44 | VAX F float | `beam1_py` | not read | beam 1 y momentum (GeV), always 0 | plausible |
+| 12 | +48 | VAX F float | `beam1_pz` | `beam1_pz` | beam 1 z momentum in MCBEAM components (GeV), = -beam1_e (along -z in MCBEAM's own convention) | plausible |
+| 13 | +52 | VAX F float | `beam1_e` | `beam1_e` | beam 1 energy (GeV); by momentum conservation in the generated final state, the energy of the beam moving along +z in the detector frame | confirmed |
+| 14 | +56 | VAX F float | `beam2_px` | not read | beam 2 x momentum (GeV), always 0 | plausible |
+| 15 | +60 | VAX F float | `beam2_py` | not read | beam 2 y momentum (GeV), always 0 | plausible |
+| 16 | +64 | VAX F float | `beam2_pz` | `beam2_pz` | beam 2 z momentum in MCBEAM components (GeV), = +beam2_e (along +z in MCBEAM's own convention) | plausible |
+| 17 | +68 | VAX F float | `beam2_e` | `beam2_e` | beam 2 energy (GeV); by momentum conservation in the generated final state, the energy of the beam moving along -z in the detector frame | confirmed |
+| 18 | +72 | VAX F float | `helicity` | `helicity` | generated electron-beam helicity, -1 = left-handed, +1 = right-handed (fully polarized) | confirmed |
 
 Table: Fields of MCBEAM.
 
