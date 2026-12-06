@@ -19,6 +19,22 @@
 
 namespace jazelle
 {
+    namespace {
+        /// The error of strict reading for a record that is not read completely.
+        std::string incompleteRecordMessage(const JazelleEvent& event)
+        {
+            const RecordStatus& status = event.status;
+            std::string message = "record of run " + std::to_string(event.ieventh.run) +
+                ", event " + std::to_string(event.ieventh.event) + " is not read completely: " +
+                std::to_string(status.unread_bytes) + " bytes unread, " +
+                std::to_string(status.nonzero_skipped_bytes) + " skipped bytes not 0";
+            if (status.first_nonzero_offset >= 0) {
+                message += " (first at byte " + std::to_string(status.first_nonzero_offset) + ")";
+            }
+            return message;
+        }
+    }
+
     /**
      * @struct JazelleFile::Impl
      * @brief Private implementation (PIMPL) struct for JazelleFile.
@@ -31,6 +47,7 @@ namespace jazelle
 
         std::vector<int64_t> m_event_offsets;
         bool m_index_built = false;
+        bool strict = false; ///< See JazelleFile::setStrict().
 
         /**
          * @brief What reading a record yields besides the event.
@@ -57,7 +74,7 @@ namespace jazelle
          * @brief Create a parse context from this implementation
          */
         ParseContext getParseContext() {
-            return ParseContext(stream.get(), &dataBufferView, &rawDataBuffer);
+            return ParseContext(stream.get(), &dataBufferView, &rawDataBuffer, strict);
         }
 
         /**
@@ -213,6 +230,9 @@ namespace jazelle
                 // Optionally skip MINIDST decoding
                 if (parse_minidst) {
                     JazelleFile::parseMiniDst(toc, event, *ctx.dataBufferView);
+                    if (ctx.strict && !event.status.complete()) {
+                        throw std::runtime_error(incompleteRecordMessage(event));
+                    }
                 }
             }
 
@@ -503,6 +523,7 @@ namespace jazelle
 
         // The gap word, always 0, closes the fixed-size families.
         RECORD_FAMILY_OFFSET("GAP_WORD", 1);
+        buffer.skipZeros(offset, 4, event.status);
         offset += 4;
 
         // Read PHVXOV: each bank is a 16-byte header followed by n_hits hits of
@@ -522,6 +543,7 @@ namespace jazelle
         }
 
         if (extents && !extents->empty()) extents->back().end = offset;
+        event.status.unread_bytes = static_cast<int32_t>(buffer.size()) - offset;
 
         #undef RECORD_FAMILY_OFFSET
     }
@@ -747,6 +769,16 @@ namespace jazelle
         return m_impl->lastTocValid;
     }
 
+    void JazelleFile::setStrict(bool strict)
+    {
+        m_impl->strict = strict;
+    }
+
+    bool JazelleFile::isStrict() const
+    {
+        return m_impl->strict;
+    }
+
     PHMTOC JazelleFile::getToc() const
     {
         if (!m_impl->lastTocValid) {
@@ -834,8 +866,9 @@ namespace jazelle
         std::unique_ptr<JazelleStream> stream;
         DataBuffer dataBufferView;
         std::vector<uint8_t> rawDataBuffer;
+        bool strict;
         
-        explicit ThreadContext(const std::string& filepath)
+        ThreadContext(const std::string& filepath, bool strict_mode) : strict(strict_mode)
         {
             stream = std::make_unique<JazelleStream>(filepath);
             rawDataBuffer.reserve(512 * 1024);
@@ -845,7 +878,8 @@ namespace jazelle
             return JazelleFile::ParseContext(
                 stream.get(), 
                 &dataBufferView, 
-                &rawDataBuffer
+                &rawDataBuffer,
+                strict
             );
         }
         
@@ -973,7 +1007,7 @@ namespace jazelle
             producers.emplace_back([&, thread_id, filepath]() {
                 try {
                     // Thread-local context
-                    ThreadContext ctx(filepath);
+                    ThreadContext ctx(filepath, m_impl->strict);
                     
                     int64_t position = 0;
                     int64_t claim_end = 0;

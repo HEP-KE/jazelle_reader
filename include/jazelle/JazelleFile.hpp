@@ -259,9 +259,11 @@ namespace jazelle
             JazelleStream* stream;
             DataBuffer* dataBufferView;
             std::vector<uint8_t>* rawDataBuffer;
+            bool strict;  ///< throw if a record is not read completely
 
-            ParseContext(JazelleStream* s, DataBuffer* db, std::vector<uint8_t>* rb)
-                : stream(s), dataBufferView(db), rawDataBuffer(rb) {}
+            ParseContext(JazelleStream* s, DataBuffer* db, std::vector<uint8_t>* rb,
+                         bool strict_mode = false)
+                : stream(s), dataBufferView(db), rawDataBuffer(rb), strict(strict_mode) {}
         };
 
         /**
@@ -370,6 +372,19 @@ namespace jazelle
          * @throws std::runtime_error if no record has been loaded yet.
          */
         RecordHeader getRecordHeader() const;
+
+        /**
+         * @brief Sets strict reading.
+         *
+         * In strict mode reading a record throws std::runtime_error when the
+         * record is not read completely (see RecordStatus), in sequential and
+         * parallel reads alike. By default the reader only records the status
+         * in JazelleEvent::status.
+         */
+        void setStrict(bool strict);
+
+        /// @brief Whether reading is strict (see setStrict()).
+        bool isStrict() const;
 
         // --- MINIDST TOC accessors ---
 

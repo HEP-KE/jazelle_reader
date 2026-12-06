@@ -249,6 +249,13 @@ cdef extern from "jazelle/banks/PHWMC.hpp" namespace "jazelle":
 
 # --- Main Event Container ---
 
+cdef extern from "jazelle/RecordStatus.hpp" namespace "jazelle":
+    cdef cppclass CppRecordStatus "jazelle::RecordStatus":
+        int32_t unread_bytes
+        int32_t nonzero_skipped_bytes
+        int32_t first_nonzero_offset
+        bint complete()
+
 cdef extern from "jazelle/JazelleEvent.hpp" namespace "jazelle":
     cdef cppclass CppJazelleEvent "jazelle::JazelleEvent":
         
@@ -256,6 +263,7 @@ cdef extern from "jazelle/JazelleEvent.hpp" namespace "jazelle":
         CppJazelleEvent(CppJazelleEvent&) except + # Copy constructor
         void clear()
         CppIEVENTH ieventh
+        CppRecordStatus status
 
         CppFamily[T]& get[T]()      
 
@@ -307,6 +315,9 @@ cdef extern from "jazelle/JazelleFile.hpp" namespace "jazelle":
         string getLastRecordType()
         string getLastFormat()
         void rewind() except +
+
+        void setStrict(bint strict)
+        bint isStrict()
 
         bint hasToc() except +
         CppPHMTOC getToc() except +
