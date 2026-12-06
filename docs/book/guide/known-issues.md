@@ -139,10 +139,10 @@ cluster widths, not energy-weighted directions as their descriptions in the read
 ## Banks not read {: #tail }
 
 jazelle 0.4.0 and earlier stop after PHBM. They skip PHKMC1 and do not read PHEVCL, MCBEAM
-or the VXD3 hit banks PHVXOV, although they count them in the table of contents. Newer
-versions read every block of the record; [the data block](../format/event-record.md#tail)
-gives their order. `JazelleFile.getWalkReport()`, newer than jazelle 0.4.0, shows where the
-reader stops in each record.
+or the VXD3 hit banks PHVXOV, although they count them in the table of contents.
+jazelle 0.5.0 reads every block of the record; [the data block](../format/event-record.md#tail)
+gives their order. Its `JazelleFile.getWalkReport()` shows where the reader stops in each
+record.
 
 ## Version 3.0 table of contents {: #toc-v3 }
 

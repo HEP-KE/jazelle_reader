@@ -106,8 +106,7 @@ the kept entries are found.
 the last record read, in stream order with its count, together with the offset where the
 walk stopped and the size of the data block. `getBankFamilyOffsets()` takes its offsets
 from the same walk, and `getRecordHeader()` returns the [record header](records.md#record-header).
-Both calls are newer than jazelle 0.4.0, so they need a
-[build from source](../development/building.md).
+`getWalkReport()` and `getRecordHeader()` need jazelle 0.5.0 or later.
 
 ```python
 import jazelle

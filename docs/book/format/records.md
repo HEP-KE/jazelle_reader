@@ -57,8 +57,8 @@ the record type `EVENT`, the format `MINIDST` and two sizes:
 The offsets `usroff`, `tocoff1` and `datoff` locate the event header, the table of contents
 and the data block. When the data block does not fit after the table of contents, `datrec`
 is nonzero and the block starts in a later physical record.
-`JazelleFile.getRecordHeader()` returns these fields for the last record read. It is
-newer than jazelle 0.4.0, so it needs a build from source.
+`JazelleFile.getRecordHeader()` returns these fields for the last record read. It needs
+jazelle 0.5.0 or later.
 
 ![Byte map of the logical record header, with offsets from the start of the physical record.](../figures/bank-record-header.svg)
 
