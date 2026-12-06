@@ -17,10 +17,10 @@ namespace jazelle
         phchrg_id = header & 0xffff;
         o += 4;
 
-        // 2. Read the angular matching kinematics
-        match_distance = buffer.readFloat(o); o += 4;
-        delta_phi      = buffer.readFloat(o); o += 4;
-        delta_theta    = buffer.readFloat(o); o += 4;
+        // 2. Read the match probability and the pulls
+        match_probability = buffer.readFloat(o); o += 4;
+        polar_pull        = buffer.readFloat(o); o += 4;
+        azimuthal_pull    = buffer.readFloat(o); o += 4;
 
         return 16;
     }

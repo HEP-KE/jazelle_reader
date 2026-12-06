@@ -9,8 +9,8 @@ namespace jazelle
 
         m_id        = buffer.readInt(o);  o += 4;
         word1       = buffer.readInt(o);  o += 4;
-        word2       = buffer.readInt(o);  o += 4;
-        total_count = buffer.readInt(o);  o += 4;
+        phwic_id    = buffer.readInt(o);  o += 4;
+        total_hits  = buffer.readInt(o);  o += 4;
         n_pairs     = buffer.readInt(o);  o += 4;
 
         pairs.clear();
@@ -20,13 +20,13 @@ namespace jazelle
                 const uint32_t packed =
                     static_cast<uint32_t>(buffer.readInt(o));
                 o += 4;
-                const int32_t value = buffer.readInt(o);
+                const int32_t mcpart_id = buffer.readInt(o);
                 o += 4;
 
                 PHWMCPair pr;
-                pr.count = static_cast<uint16_t>((packed >> 16) & 0xffffu);
-                pr.id    = static_cast<uint16_t>( packed        & 0xffffu);
-                pr.value = value;
+                pr.contribution_code = static_cast<uint16_t>( packed        & 0xffffu);
+                pr.n_hits            = static_cast<uint16_t>((packed >> 16) & 0xffffu);
+                pr.mcpart_id         = mcpart_id;
                 pairs.push_back(pr);
             }
         }

@@ -2776,7 +2776,15 @@ cdef class PHPOINT(Bank):
 
 
 cdef class PHKCHRG(Bank):
-    """Wrapper for PHKCHRG (Track-Cluster Matching) Bank."""
+    """Wrapper for PHKCHRG, the matches of PHCHRG tracks to PHKLUS clusters.
+
+    ``to_dict`` and ``bulk_extract`` return ``id``, ``phchrg_id``, ``phklus_id``,
+    ``match_probability`` (probability of the match, 0.01 to 1), ``polar_pull``
+    and ``azimuthal_pull``. The pulls compare the cluster's first-layer
+    sub-cluster (PHKLUS ``cth2`` and ``phi2``) with the track extrapolated to
+    the calorimeter, in units of that sub-cluster's widths (``wcth2`` and
+    ``whphi2``).
+    """
     def __init__(self): raise TypeError("No direct instantiation")
 
     def __repr__(self):
@@ -2787,7 +2795,8 @@ cdef class PHKCHRG(Bank):
         cdef pxd.CppPHKCHRG* ptr = <pxd.CppPHKCHRG*>self._ptr
         return {
             'id': ptr.getId(), 'phchrg_id': ptr.phchrg_id, 'phklus_id': ptr.phklus_id,
-            'match_distance': ptr.match_distance, 'delta_phi': ptr.delta_phi, 'delta_theta': ptr.delta_theta
+            'match_probability': ptr.match_probability, 'polar_pull': ptr.polar_pull,
+            'azimuthal_pull': ptr.azimuthal_pull
         }
 
     @staticmethod
@@ -2798,31 +2807,32 @@ cdef class PHKCHRG(Bank):
         cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
         cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_phchrg = np.empty(count, dtype=np.int32)
         cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_phklus = np.empty(count, dtype=np.int32)
-        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_mdist = np.empty(count, dtype=np.float32)
-        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_dphi = np.empty(count, dtype=np.float32)
-        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_dtheta = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_probability = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_polar = np.empty(count, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] arr_azimuthal = np.empty(count, dtype=np.float32)
 
         cdef size_t i
         cdef pxd.CppPHKCHRG* ptr
         cdef int32_t* r_id = <int32_t*>arr_id.data
         cdef int32_t* r_phchrg = <int32_t*>arr_phchrg.data
         cdef int32_t* r_phklus = <int32_t*>arr_phklus.data
-        cdef float* r_mdist = <float*>arr_mdist.data
-        cdef float* r_dphi = <float*>arr_dphi.data
-        cdef float* r_dtheta = <float*>arr_dtheta.data
+        cdef float* r_probability = <float*>arr_probability.data
+        cdef float* r_polar = <float*>arr_polar.data
+        cdef float* r_azimuthal = <float*>arr_azimuthal.data
 
         for i in range(count):
             ptr = <pxd.CppPHKCHRG*>fam_ptr.at(i)
             r_id[i] = ptr.getId()
             r_phchrg[i] = ptr.phchrg_id
             r_phklus[i] = ptr.phklus_id
-            r_mdist[i] = ptr.match_distance
-            r_dphi[i] = ptr.delta_phi
-            r_dtheta[i] = ptr.delta_theta
+            r_probability[i] = ptr.match_probability
+            r_polar[i] = ptr.polar_pull
+            r_azimuthal[i] = ptr.azimuthal_pull
 
         return {
             'id': arr_id, 'phchrg_id': arr_phchrg, 'phklus_id': arr_phklus,
-            'match_distance': arr_mdist, 'delta_phi': arr_dphi, 'delta_theta': arr_dtheta
+            'match_probability': arr_probability, 'polar_pull': arr_polar,
+            'azimuthal_pull': arr_azimuthal
         }
 
     @staticmethod
@@ -2842,16 +2852,16 @@ cdef class PHKCHRG(Bank):
         cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
         cdef cnp.ndarray[cnp.int32_t, ndim=1] r_phchrg = np.empty(total, dtype=np.int32)
         cdef cnp.ndarray[cnp.int32_t, ndim=1] r_phklus = np.empty(total, dtype=np.int32)
-        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_mdist = np.empty(total, dtype=np.float32)
-        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_dphi = np.empty(total, dtype=np.float32)
-        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_dtheta = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_probability = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_polar = np.empty(total, dtype=np.float32)
+        cdef cnp.ndarray[cnp.float32_t, ndim=1] r_azimuthal = np.empty(total, dtype=np.float32)
 
         cdef int32_t* p_id = <int32_t*>r_id.data
         cdef int32_t* p_phchrg = <int32_t*>r_phchrg.data
         cdef int32_t* p_phklus = <int32_t*>r_phklus.data
-        cdef float* p_mdist = <float*>r_mdist.data
-        cdef float* p_dphi = <float*>r_dphi.data
-        cdef float* p_dtheta = <float*>r_dtheta.data
+        cdef float* p_probability = <float*>r_probability.data
+        cdef float* p_polar = <float*>r_polar.data
+        cdef float* p_azimuthal = <float*>r_azimuthal.data
 
         cdef size_t g_idx = 0, j
         cdef pxd.CppFamily[pxd.CppPHKCHRG]* fam
@@ -2864,15 +2874,16 @@ cdef class PHKCHRG(Bank):
                 p_id[g_idx] = b.getId()
                 p_phchrg[g_idx] = b.phchrg_id
                 p_phklus[g_idx] = b.phklus_id
-                p_mdist[g_idx] = b.match_distance
-                p_dphi[g_idx] = b.delta_phi
-                p_dtheta[g_idx] = b.delta_theta
+                p_probability[g_idx] = b.match_probability
+                p_polar[g_idx] = b.polar_pull
+                p_azimuthal[g_idx] = b.azimuthal_pull
                 g_idx += 1
 
         return {
-            '_offsets': arr_offsets, 'id': r_id, 
+            '_offsets': arr_offsets, 'id': r_id,
             'phchrg_id': r_phchrg, 'phklus_id': r_phklus,
-            'match_distance': r_mdist, 'delta_phi': r_dphi, 'delta_theta': r_dtheta
+            'match_probability': r_probability, 'polar_pull': r_polar,
+            'azimuthal_pull': r_azimuthal
         }
 
 
@@ -3859,32 +3870,29 @@ cdef class PHVXOVHIT(Bank):
 
 
 cdef class PHWMC(Bank):
-    """Wrapper for PHWMC bank.
+    """Wrapper for PHWMC, the MC truth of a muon-system (WIC) cluster, MC only.
 
-    The PHWMC template has not been sourced yet, so semantic field
-    names are partial. The byte layout is solid: 20-byte fixed prefix
-    plus n_pairs * 8-byte pair entries. Downstream banks (MCPNT, etc.)
-    parse cleanly once the offset is advanced past PHWMC.
-
-    Fields:
-      word1, word2     : prefix fields whose purpose is not yet known
-      total_count      : sum of pair.count across all pair entries
-      n_pairs          : number of pair entries (drives variable size)
-      pairs            : list of {'count', 'id', 'value'} dicts
+    There is one bank per PHWIC bank. ``word1`` equals ``n_pairs``,
+    ``phwic_id`` is the id of the PHWIC bank whose hits the pairs attribute
+    (it equals the bank id), and ``total_hits`` is the cluster's number of
+    hits, the sum of the pairs' ``n_hits``. ``pairs`` holds one dict per
+    contribution: ``contribution_code`` (0 for hits the particle made
+    itself, 1 for hits of the products of its interactions, 11 for hits
+    with no MC particle), ``n_hits`` and ``mcpart_id`` (0 for code 11).
     """
     def __init__(self): raise TypeError("No direct instantiation")
 
     def __repr__(self):
         p = <pxd.CppPHWMC*>self._ptr
         return (f"<PHWMC id={p.getId()} n_pairs={p.n_pairs} "
-                f"total_count={p.total_count}>")
+                f"total_hits={p.total_hits}>")
 
     @property
     def word1(self): return (<pxd.CppPHWMC*>self._ptr).word1
     @property
-    def word2(self): return (<pxd.CppPHWMC*>self._ptr).word2
+    def phwic_id(self): return (<pxd.CppPHWMC*>self._ptr).phwic_id
     @property
-    def total_count(self): return (<pxd.CppPHWMC*>self._ptr).total_count
+    def total_hits(self): return (<pxd.CppPHWMC*>self._ptr).total_hits
     @property
     def n_pairs(self): return (<pxd.CppPHWMC*>self._ptr).n_pairs
 
@@ -3893,9 +3901,9 @@ cdef class PHWMC(Bank):
         cdef pxd.CppPHWMC* p = <pxd.CppPHWMC*>self._ptr
         cdef size_t i, n = p.pairs.size()
         return [
-            {'count': p.pairs[i].count,
-             'id':    p.pairs[i].id,
-             'value': p.pairs[i].value}
+            {'contribution_code': p.pairs[i].contribution_code,
+             'n_hits': p.pairs[i].n_hits,
+             'mcpart_id': p.pairs[i].mcpart_id}
             for i in range(n)
         ]
 
@@ -3904,8 +3912,8 @@ cdef class PHWMC(Bank):
         return {
             'id': p.getId(),
             'word1': p.word1,
-            'word2': p.word2,
-            'total_count': p.total_count,
+            'phwic_id': p.phwic_id,
+            'total_hits': p.total_hits,
             'n_pairs': p.n_pairs,
             'pairs': self.pairs,
         }

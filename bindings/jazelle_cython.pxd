@@ -189,7 +189,7 @@ cdef extern from "jazelle/banks/PHKCHRG.hpp" namespace "jazelle":
     cdef cppclass CppPHKCHRG "jazelle::PHKCHRG"(CppBank):
         CppPHKCHRG(int32_t)
         int32_t phchrg_id, phklus_id
-        float match_distance, delta_phi, delta_theta
+        float match_probability, polar_pull, azimuthal_pull
 
 cdef extern from "jazelle/banks/PHKMC1.hpp" namespace "jazelle":
     cdef cppclass CppPHKMC1 "jazelle::PHKMC1"(CppBank):
@@ -238,13 +238,13 @@ cdef extern from "jazelle/banks/PHVXOV.hpp" namespace "jazelle":
 
 cdef extern from "jazelle/banks/PHWMC.hpp" namespace "jazelle":
     cdef struct CppPHWMCPair "jazelle::PHWMCPair":
-        uint16_t count
-        uint16_t id
-        int32_t  value
+        uint16_t contribution_code
+        uint16_t n_hits
+        int32_t  mcpart_id
 
     cdef cppclass CppPHWMC "jazelle::PHWMC"(CppBank):
         CppPHWMC(int32_t)
-        int32_t word1, word2, total_count, n_pairs
+        int32_t word1, phwic_id, total_hits, n_pairs
         vector[CppPHWMCPair] pairs
 
 # --- Main Event Container ---
