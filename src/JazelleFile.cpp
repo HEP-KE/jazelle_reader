@@ -56,7 +56,7 @@ namespace jazelle
         {
             RecordHeader header;
             PHMTOC toc;                    ///< Set if `header.format` is "MINIDST".
-            int64_t tocFileOffset = 0;     ///< Absolute file offset of the TOC's first byte.
+            std::vector<uint8_t> tocBytes; ///< The PHMTOC::kBytes `toc` was decoded from.
         };
 
         RecordMetadata last;          ///< Metadata of the last record read.
@@ -96,7 +96,7 @@ namespace jazelle
 
         /**
          * @brief Reads the record at the current stream position and caches
-         *        its header and TOC on success.
+         *        its header, TOC and TOC bytes on success.
          */
         bool readCurrent(JazelleEvent& event, bool parse_minidst)
         {
@@ -196,13 +196,11 @@ namespace jazelle
                     );
                 }
 
-                // Snapshot the absolute file offset at which PHMTOC begins.
-                // We do this BEFORE the PHMTOC constructor so the offset
-                // points at the first TOC byte. dumpTocBytes() seeks back
-                // here on demand; no byte capture happens during parse.
-                const int64_t tocFileOffset = ctx.stream->tellg();
-
-                PHMTOC toc(*ctx.stream);
+                // Read the TOC as raw bytes so dumpTocBytes() can return
+                // exactly what was decoded without seeking the stream.
+                std::vector<uint8_t> tocBytes;
+                ctx.stream->readToVector(tocBytes, PHMTOC::kBytes);
+                const PHMTOC toc = PHMTOC::fromBytes(tocBytes.data());
 
                 if (h.datrec > 0) {
                     ctx.stream->nextPhysicalRecord();
@@ -223,8 +221,8 @@ namespace jazelle
                 );
 
                 if (out_meta) {
-                    out_meta->toc           = toc;
-                    out_meta->tocFileOffset = tocFileOffset;
+                    out_meta->toc      = toc;
+                    out_meta->tocBytes = std::move(tocBytes);
                 }
 
                 // Optionally skip MINIDST decoding
@@ -621,6 +619,10 @@ namespace jazelle
     {
         if (m_impl->m_index_built) return;
 
+        // rewind() positions the stream on the first record after the file
+        // header, and nextLogicalRecord() advances before the offset is taken,
+        // so that record is never indexed (nextRecord() skips it the same way).
+        // It is the file's IDAIO control record, which holds no event.
         m_impl->stream->rewind();
         m_impl->m_event_offsets.clear();
 
@@ -801,26 +803,10 @@ namespace jazelle
 
     std::vector<uint8_t> JazelleFile::dumpTocBytes() const
     {
-        if (!m_impl->lastTocValid || m_impl->last.header.tocsiz <= 0) {
+        if (!m_impl->lastTocValid) {
             return {};
         }
-
-        JazelleStream& s = *m_impl->stream;
-
-        // Temporarily reposition to the captured TOC offset, read the
-        // declared number of TOC bytes, then restore the stream position.
-        const int64_t saved = s.tellg();
-        std::vector<uint8_t> buf;
-        try {
-            s.seekTo(m_impl->last.tocFileOffset);
-            s.readToVector(buf, m_impl->last.header.tocsiz);
-        }
-        catch (...) {
-            s.seekTo(saved);
-            throw;
-        }
-        s.seekTo(saved);
-        return buf;
+        return m_impl->last.tocBytes;
     }
 
     std::string JazelleFile::formatTocBytes() const

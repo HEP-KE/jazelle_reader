@@ -1,9 +1,17 @@
-"""Tests for the buffer-inspection API: walk report and record header."""
+"""Tests for the buffer-inspection API: walk report, record header and TOC bytes."""
+
+import struct
 
 import jazelle
 
 N_EVENTS = 20
 TOC_BYTES = 72
+EVENT_HEADER_BYTES = 32
+TOC_COUNT_FIELDS = (
+    "n_mcpart", "n_phpsum", "n_phchrg", "n_phklus", "n_phktrk", "n_phwic",
+    "n_phwmc", "n_phcrid", "n_phpoint", "n_mcpnt", "n_phkmc1", "n_phkchrg",
+    "n_phbm", "n_phevcl", "n_mcbeam", "n_phkelid", "n_phvxov",
+)
 
 
 def test_walk_report_is_ordered_and_contiguous(jazelle_data_path):
@@ -53,3 +61,23 @@ def test_record_header_describes_loaded_buffer(jazelle_data_path):
         if header["datrec"] == 0:
             assert header["datoff"] - header["tocoff1"] == TOC_BYTES
 
+
+def test_toc_bytes_decode_to_toc_counts(jazelle_data_path):
+    with jazelle.open(jazelle_data_path) as f:
+        assert f.loadEventBuffer(0)
+        raw = f.dumpTocBytes()
+        assert len(raw) == TOC_BYTES
+        assert f.getDeclaredTocSize() == EVENT_HEADER_BYTES + TOC_BYTES
+        counts = struct.unpack("<17i", raw[4:])
+        assert counts == tuple(getattr(f.toc, name) for name in TOC_COUNT_FIELDS)
+
+
+def test_toc_dump_leaves_stream_position_unchanged(jazelle_data_path):
+    with jazelle.open(jazelle_data_path) as f:
+        assert f.loadEventBuffer(1)
+        expected_next = f.dumpBinary()
+
+        assert f.loadEventBuffer(0)
+        f.dumpTocBytes()
+        assert f.loadEventBuffer()  # sequential read continues with event 1
+        assert f.dumpBinary() == expected_next

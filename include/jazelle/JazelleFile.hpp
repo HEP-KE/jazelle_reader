@@ -411,20 +411,13 @@ namespace jazelle
          * @brief Return the raw bytes of the PHMTOC region for the most
          *        recently loaded event.
          *
-         * Performs a temporary seek to the TOC's absolute file offset
-         * (captured during parse) and reads `tocsiz` bytes — i.e. the
-         * size the record header itself declares for the TOC. The
-         * stream position is restored before returning, so subsequent
-         * sequential reads are not affected.
+         * These are the PHMTOC::kBytes (72) bytes copied while the record
+         * was parsed, so the call does not touch the stream. The TOC occupies
+         * exactly these bytes on disk, and the data block starts right after
+         * them. The header's `tocsiz` (getDeclaredTocSize()) also counts the
+         * 32-byte event header.
          *
-         * Intended for cross-checking that PHMTOC's field-by-field
-         * parsing accounts for every byte the file claims the TOC
-         * contains. If the returned vector is longer than the bytes
-         * PHMTOC's struct consumes, the trailing bytes are unparsed
-         * TOC content — i.e. missing fields.
-         *
-         * @return Vector of `tocsiz` raw bytes; empty if no MINIDST
-         *         event has been loaded or if the declared size is zero.
+         * @return The TOC bytes; empty if no MINIDST event has been loaded.
          */
         std::vector<uint8_t> dumpTocBytes() const;
 
@@ -443,9 +436,8 @@ namespace jazelle
         /**
          * @brief The TOC size declared in the record header (`tocsiz`).
          *
-         * This is the on-disk byte count for the TOC region as the file
-         * itself declares it. Compare it against the byte count implied
-         * by PHMTOC's parsed field layout to detect missing fields.
+         * It counts the 32-byte event header as well as the TOC, so it is
+         * 104 for the PHMTOC::kBytes (72) bytes of a version 4.0 TOC.
          *
          * @return TOC size in bytes; 0 if no MINIDST event is loaded.
          */

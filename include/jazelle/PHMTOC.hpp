@@ -14,29 +14,29 @@
 
 namespace jazelle
 {
-    // Forward-declaration of the stream reader
-    class JazelleStream;
-
     /**
      * @struct PHMTOC
      * @brief Holds the bank counts for a MINIDST data record.
      *
-     * This struct is populated directly from the JazelleInputStream
-     * just before the main data blob is read.
+     * fromBytes() decodes it from the kBytes that precede the record's
+     * data block.
      */
     struct PHMTOC
     {
         /**
-         * @brief Deserialization constructor.
-         * Reads all TOC fields from the stream.
-         * @param stream The Jazelle input stream.
-         */
-        explicit PHMTOC(JazelleStream& stream);
-
-        /**
          * @brief Default constructor.
          */
         PHMTOC() = default;
+
+        /// On-disk size of the TOC: a VAX float version followed by 17 int32 counts.
+        static constexpr int32_t kBytes = 72;
+
+        /**
+         * @brief Decode a TOC from its kBytes on-disk bytes.
+         * @param data Pointer to at least kBytes bytes, in file byte order.
+         * @return The decoded TOC.
+         */
+        static PHMTOC fromBytes(const uint8_t* data);
 
         // Member variables are public for easy access, matching the
         // package-private access in the Java original.

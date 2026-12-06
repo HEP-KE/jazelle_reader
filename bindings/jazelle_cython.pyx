@@ -5589,22 +5589,15 @@ cdef class JazelleFile:
         Return the raw bytes of the PHMTOC region for the most recently
         loaded event.
 
-        Performs a temporary seek to the TOC's absolute file offset
-        (captured during parse) and reads ``tocsiz`` bytes — the size
-        the record header itself declares for the TOC. The stream
-        position is restored before returning.
-
-        Intended for cross-checking that PHMTOC's field-by-field parsing
-        accounts for every byte the file claims the TOC contains. If the
-        returned bytes are longer than the bytes PHMTOC's struct
-        consumes, the trailing bytes are unparsed TOC content — i.e.
-        missing fields.
+        These are the 72 bytes copied while the record was parsed, so the
+        call does not move the file position. The TOC occupies exactly
+        these bytes on disk. The record header's ``tocsiz``
+        (:py:meth:`getDeclaredTocSize`) also counts the 32-byte event header.
 
         Returns
         -------
         bytes
-            ``tocsiz`` raw bytes; empty if no MINIDST event has been
-            loaded or the declared size is zero.
+            The 72 TOC bytes; empty if no MINIDST event has been loaded.
         """
         cdef vector[uint8_t] data = self.cpp_obj.get().dumpTocBytes()
         cdef Py_ssize_t n = <Py_ssize_t>data.size()
@@ -5633,10 +5626,8 @@ cdef class JazelleFile:
         """
         Return the TOC size declared in the record header (``tocsiz``).
 
-        This is the on-disk byte count for the TOC region as the file
-        itself declares it. Compare it against
-        :py:attr:`PHMTOC.EXPECTED_BYTES` (or the size implied by
-        PHMTOC's parsed fields) to detect missing fields.
+        It counts the 32-byte event header as well as the TOC, so it is 104
+        for the 72 bytes of a version 4.0 TOC.
 
         Returns
         -------
