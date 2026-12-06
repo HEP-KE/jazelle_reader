@@ -23,7 +23,7 @@ namespace jazelle
         phkelid_id = 0; phchrg_id = 0; phwic_id = 0;
 
         // 2. Implicit PHPSUM logic
-        // As per the memo, if bit 0 is 0, the PHPSUM ID exactly matches this bank's ID.
+        // If bit 0 is clear, the PHPSUM id equals this bank's id.
         if ((mask & (1 << 0)) == 0) {
             phpsum_id = id;
         }
@@ -37,15 +37,14 @@ namespace jazelle
                 int16_t ptr = buffer.readShort(o);
                 o += 2;
 
-                // Map the known bits based on the DUCS template
+                // Bits 0 to 5 point to PHPSUM, PHCRID, PHCHRG, PHKLUS, PHKELID and PHWIC
                 if      (bit == 0) phpsum_id = ptr; // Explicitly stored
                 else if (bit == 1) phcrid_id = ptr;
                 else if (bit == 2) phchrg_id = ptr;
                 else if (bit == 3) phklus_id = ptr;
                 else if (bit == 4) phkelid_id = ptr;
                 else if (bit == 5) phwic_id = ptr;
-                // If SLD used bits 6-15 for tracking other subsystems (like PHKTRK),
-                // they are safely consumed here and the offset pointer advances properly.
+                // Pointers of bits 6 to 15 are read and skipped.
             }
         }
 

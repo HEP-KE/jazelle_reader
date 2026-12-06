@@ -21,7 +21,7 @@ namespace jazelle
      */
     struct MCPNT : public Bank
     {
-        // Bits in REASON (per the MCPNT template)
+        // Bits in REASON
         struct Reason {
             static constexpr int32_t CDC     = (1 << 0);
             static constexpr int32_t VTX     = (1 << 1);
