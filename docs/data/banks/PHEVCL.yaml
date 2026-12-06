@@ -1,9 +1,23 @@
-# Layout, labels and meanings: tools/bank_lab/specs/PHEVCL.yaml. The reader does not read
-# the bank.
+# Layout, labels and meanings: tools/bank_lab/specs/PHEVCL.yaml. The reader skips the words
+# that are always 0.
+reader: PHEVCL
 blocks:
   - name: entry
     spec: PHEVCL
     fields:
+      zero_00: {python: null}
+      zero_04: {python: null}
+      zero_08: {python: null}
+      zero_12: {python: null}
+      zero_16: {python: null}
+      zero_20: {python: null}
+      zero_24: {python: null}
+      zero_28: {python: null}
+      zero_44: {python: null}
+      zero_48: {python: null}
+      zero_52: {python: null}
+      zero_60: {python: null}
+      zero_64: {python: null}
       word_32:
         doubt: >-
           Only zeros are written, so the type is untested, and the relation repeats the

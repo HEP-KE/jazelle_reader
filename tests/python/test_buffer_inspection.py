@@ -38,6 +38,7 @@ def test_walk_report_counts_follow_toc(jazelle_data_path):
         assert counts["PHCHRG"] == f.toc.n_phchrg
         assert counts["PHKMC1"] == f.toc.n_phkmc1
         assert counts["PHBM"] == f.toc.n_phbm
+        assert counts["PHEVCL"] == f.toc.n_phevcl
 
 
 def test_record_header_describes_loaded_buffer(jazelle_data_path):

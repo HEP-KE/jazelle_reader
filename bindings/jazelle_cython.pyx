@@ -12,7 +12,7 @@ import inspect
 import operator
 import cython
 from cython.operator cimport dereference as deref, preincrement as inc
-from libc.stdint cimport uint8_t, int16_t, int32_t, uint16_t
+from libc.stdint cimport uint8_t, int16_t, int32_t, uint16_t, uint32_t
 from libc.string cimport memcpy
 from libc.stdint cimport uintptr_t
 from libcpp.string cimport string
@@ -3118,6 +3118,181 @@ cdef class PHBM(Bank):
             'pos': r_pos, 'dpos': r_dpos
         }
 
+
+cdef class PHEVCL(Bank):
+    """Wrapper for PHEVCL, the event class and detector status (one per record).
+
+    ``to_dict`` and ``bulk_extract`` return these fields:
+
+    ``evtclass``
+        Event-class bits: the results of the PASS1 and PASS2 event filters.
+        The QQ (16), MUMU (9) and TAUTAU (10) bits are never set.
+    ``vxdstat``
+        Vertex-detector status code, not a bit mask. 0 in data.
+    ``cdcstat``
+        Drift-chamber status bits: bits 0 to 9 mark superlayers that were
+        off, bit 15 is VETO. 0 in data.
+    ``crdstat``
+        CRID status bits. Bit 0 (BRLOFF) marks a barrel whose high voltage was
+        low, in which case barrel tracks have no PHCRID entry.
+    ``word_32``, ``word_36``, ``word_66``, ``word_68``, ``word_70``
+        Raw words, returned as stored. ``word_66`` and ``word_68`` are 0 in
+        MC.
+
+    Notes
+    -----
+    Each MC record carries the raw data of a 1996 random-trigger event. In MC,
+    ``evtclass`` bit 18 (random trigger) and the status words describe that
+    event, not the simulated decay, except ``cdcstat`` bit 15, which is set
+    per simulated record.
+    """
+    def __init__(self): raise TypeError("No direct instantiation")
+
+    def __repr__(self):
+        p = <pxd.CppPHEVCL*>self._ptr
+        return f"<PHEVCL id={p.getId()} evtclass=0x{p.evtclass:08x}>"
+
+    @property
+    def word_32(self): return (<pxd.CppPHEVCL*>self._ptr).word_32
+    @property
+    def word_36(self): return (<pxd.CppPHEVCL*>self._ptr).word_36
+    @property
+    def evtclass(self): return (<pxd.CppPHEVCL*>self._ptr).evtclass
+    @property
+    def vxdstat(self): return (<pxd.CppPHEVCL*>self._ptr).vxdstat
+    @property
+    def cdcstat(self): return (<pxd.CppPHEVCL*>self._ptr).cdcstat
+    @property
+    def crdstat(self): return (<pxd.CppPHEVCL*>self._ptr).crdstat
+    @property
+    def word_66(self): return (<pxd.CppPHEVCL*>self._ptr).word_66
+    @property
+    def word_68(self): return (<pxd.CppPHEVCL*>self._ptr).word_68
+    @property
+    def word_70(self): return (<pxd.CppPHEVCL*>self._ptr).word_70
+
+    cpdef dict to_dict(self):
+        cdef pxd.CppPHEVCL* ptr = <pxd.CppPHEVCL*>self._ptr
+        return {
+            'id': ptr.getId(), 'word_32': ptr.word_32, 'word_36': ptr.word_36,
+            'evtclass': ptr.evtclass, 'vxdstat': ptr.vxdstat, 'cdcstat': ptr.cdcstat,
+            'crdstat': ptr.crdstat, 'word_66': ptr.word_66, 'word_68': ptr.word_68,
+            'word_70': ptr.word_70
+        }
+
+    @staticmethod
+    def bulk_extract(Family family):
+        cdef size_t count = len(family)
+        cdef pxd.CppIFamily* fam_ptr = family._ptr
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_id = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_word_32 = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] arr_word_36 = np.empty(count, dtype=np.int32)
+        cdef cnp.ndarray[cnp.uint32_t, ndim=1] arr_evtclass = np.empty(count, dtype=np.uint32)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_vxdstat = np.empty(count, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_cdcstat = np.empty(count, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_crdstat = np.empty(count, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_word_66 = np.empty(count, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_word_68 = np.empty(count, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] arr_word_70 = np.empty(count, dtype=np.uint16)
+
+        cdef size_t i
+        cdef pxd.CppPHEVCL* ptr
+        cdef int32_t* r_id = <int32_t*>arr_id.data
+        cdef int32_t* r_word_32 = <int32_t*>arr_word_32.data
+        cdef int32_t* r_word_36 = <int32_t*>arr_word_36.data
+        cdef uint32_t* r_evtclass = <uint32_t*>arr_evtclass.data
+        cdef uint16_t* r_vxdstat = <uint16_t*>arr_vxdstat.data
+        cdef uint16_t* r_cdcstat = <uint16_t*>arr_cdcstat.data
+        cdef uint16_t* r_crdstat = <uint16_t*>arr_crdstat.data
+        cdef uint16_t* r_word_66 = <uint16_t*>arr_word_66.data
+        cdef uint16_t* r_word_68 = <uint16_t*>arr_word_68.data
+        cdef uint16_t* r_word_70 = <uint16_t*>arr_word_70.data
+
+        for i in range(count):
+            ptr = <pxd.CppPHEVCL*>fam_ptr.at(i)
+            r_id[i] = ptr.getId()
+            r_word_32[i] = ptr.word_32
+            r_word_36[i] = ptr.word_36
+            r_evtclass[i] = ptr.evtclass
+            r_vxdstat[i] = ptr.vxdstat
+            r_cdcstat[i] = ptr.cdcstat
+            r_crdstat[i] = ptr.crdstat
+            r_word_66[i] = ptr.word_66
+            r_word_68[i] = ptr.word_68
+            r_word_70[i] = ptr.word_70
+
+        return {
+            'id': arr_id, 'word_32': arr_word_32, 'word_36': arr_word_36,
+            'evtclass': arr_evtclass, 'vxdstat': arr_vxdstat, 'cdcstat': arr_cdcstat,
+            'crdstat': arr_crdstat, 'word_66': arr_word_66, 'word_68': arr_word_68,
+            'word_70': arr_word_70
+        }
+
+    @staticmethod
+    cdef dict extract_from_vector(vector[pxd.CppJazelleEvent]* batch):
+        cdef size_t count = batch.size()
+        if count == 0: return {}
+
+        cdef cnp.ndarray[cnp.int64_t, ndim=1] arr_offsets = np.empty(count + 1, dtype=np.int64)
+        cdef int64_t* r_offsets = <int64_t*>arr_offsets.data
+        r_offsets[0] = 0
+        cdef size_t total = 0, i
+        for i in range(count):
+            total += batch.at(i).get[pxd.CppPHEVCL]().size()
+            r_offsets[i+1] = total
+        if total == 0: return {'_offsets': arr_offsets}
+
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_id = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_word_32 = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.int32_t, ndim=1] r_word_36 = np.empty(total, dtype=np.int32)
+        cdef cnp.ndarray[cnp.uint32_t, ndim=1] r_evtclass = np.empty(total, dtype=np.uint32)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_vxdstat = np.empty(total, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_cdcstat = np.empty(total, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_crdstat = np.empty(total, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_word_66 = np.empty(total, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_word_68 = np.empty(total, dtype=np.uint16)
+        cdef cnp.ndarray[cnp.uint16_t, ndim=1] r_word_70 = np.empty(total, dtype=np.uint16)
+
+        cdef int32_t* p_id = <int32_t*>r_id.data
+        cdef int32_t* p_word_32 = <int32_t*>r_word_32.data
+        cdef int32_t* p_word_36 = <int32_t*>r_word_36.data
+        cdef uint32_t* p_evtclass = <uint32_t*>r_evtclass.data
+        cdef uint16_t* p_vxdstat = <uint16_t*>r_vxdstat.data
+        cdef uint16_t* p_cdcstat = <uint16_t*>r_cdcstat.data
+        cdef uint16_t* p_crdstat = <uint16_t*>r_crdstat.data
+        cdef uint16_t* p_word_66 = <uint16_t*>r_word_66.data
+        cdef uint16_t* p_word_68 = <uint16_t*>r_word_68.data
+        cdef uint16_t* p_word_70 = <uint16_t*>r_word_70.data
+
+        cdef size_t g_idx = 0, j
+        cdef pxd.CppFamily[pxd.CppPHEVCL]* fam
+        cdef pxd.CppPHEVCL* b
+
+        for i in range(count):
+            fam = &batch.at(i).get[pxd.CppPHEVCL]()
+            for j in range(fam.size()):
+                b = <pxd.CppPHEVCL*>fam.at(j)
+                p_id[g_idx] = b.getId()
+                p_word_32[g_idx] = b.word_32
+                p_word_36[g_idx] = b.word_36
+                p_evtclass[g_idx] = b.evtclass
+                p_vxdstat[g_idx] = b.vxdstat
+                p_cdcstat[g_idx] = b.cdcstat
+                p_crdstat[g_idx] = b.crdstat
+                p_word_66[g_idx] = b.word_66
+                p_word_68[g_idx] = b.word_68
+                p_word_70[g_idx] = b.word_70
+                g_idx += 1
+
+        return {
+            '_offsets': arr_offsets, 'id': r_id,
+            'word_32': r_word_32, 'word_36': r_word_36, 'evtclass': r_evtclass,
+            'vxdstat': r_vxdstat, 'cdcstat': r_cdcstat, 'crdstat': r_crdstat,
+            'word_66': r_word_66, 'word_68': r_word_68, 'word_70': r_word_70
+        }
+
+
 cdef class PHWMC(Bank):
     """Wrapper for PHWMC bank.
 
@@ -3233,6 +3408,8 @@ cdef class JazelleEvent:
     def phkmc1(self): return wrap_family(&self.cpp_event.get[pxd.CppPHKMC1](), self, PHKMC1)
     @property
     def phbm(self): return wrap_family(&self.cpp_event.get[pxd.CppPHBM](), self, PHBM)
+    @property
+    def phevcl(self): return wrap_family(&self.cpp_event.get[pxd.CppPHEVCL](), self, PHEVCL)
 
     def getFamily(self, identifier):
         """
@@ -4446,7 +4623,7 @@ cdef class JazelleFile:
         family_name : str
             One of: 'MCHEAD', 'MCPART', 'PHPSUM', 'PHCHRG', 'PHKLUS',
             'PHWIC', 'PHCRID', 'PHKTRK', 'PHKELID', 'PHPOINT', 'PHKCHRG',
-            'PHKMC1', 'PHBM'.
+            'PHKMC1', 'PHBM', 'PHEVCL'.
 
         Returns
         -------
@@ -4686,6 +4863,7 @@ cdef void _init_extractors():
     register_extractor(b"PHKCHRG",  PHKCHRG.extract_from_vector)
     register_extractor(b"PHKMC1",  PHKMC1.extract_from_vector)
     register_extractor(b"PHBM",  PHBM.extract_from_vector)
+    register_extractor(b"PHEVCL",  PHEVCL.extract_from_vector)
 
 # Run initialization immediately
 _register_wrappers()

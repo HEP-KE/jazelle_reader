@@ -16,7 +16,7 @@ KAL_REASON = 1 << 8
 MC_DECM = 0.05
 MC_DPOS_XY = 3.5e-4
 MC_DPOS_ZZ = 0.07
-"""GeV and cm: the fixed values the MC PHBM carries (tools/bank_lab/specs/PHBM.yaml)."""
+"""GeV and cm: the fixed values the MC PHBM carries."""
 ECM_RANGE = (89.5, 93.0)
 MIN_IP_Z_CORRELATION = 0.5
 

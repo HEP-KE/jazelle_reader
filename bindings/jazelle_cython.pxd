@@ -7,7 +7,7 @@ from libcpp.string cimport string
 from libcpp.string_view cimport string_view
 from libcpp.memory cimport unique_ptr
 from libcpp.optional cimport optional
-from libc.stdint cimport int16_t, int32_t, int64_t, uint8_t, uint16_t
+from libc.stdint cimport int16_t, int32_t, int64_t, uint8_t, uint16_t, uint32_t
 from libcpp.chrono cimport system_clock, time_point
 from libcpp.vector cimport vector
 from libcpp.utility cimport pair
@@ -204,6 +204,14 @@ cdef extern from "jazelle/banks/PHBM.hpp" namespace "jazelle":
         float pos[3]
         float dpos[6]
         float pol, dpol, pol_dt
+
+cdef extern from "jazelle/banks/PHEVCL.hpp" namespace "jazelle":
+    cdef cppclass CppPHEVCL "jazelle::PHEVCL"(CppBank):
+        CppPHEVCL(int32_t)
+        int32_t word_32, word_36
+        uint32_t evtclass
+        uint16_t vxdstat, cdcstat, crdstat
+        uint16_t word_66, word_68, word_70
 
 cdef extern from "jazelle/banks/PHWMC.hpp" namespace "jazelle":
     cdef struct CppPHWMCPair "jazelle::PHWMCPair":

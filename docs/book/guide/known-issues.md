@@ -21,7 +21,7 @@ of 0.4.0 differs from the one this guide describes.
 | [MCPART energy of long-lived particles](#mcpart-energy) | MC | version 3 MC Parquet |
 | [PHKCHRG and PHWMC field names](#relation-names) | data and MC | column names in all Parquet files |
 | [PHKLUS width fields](#phklus-widths) | data and MC | none (descriptions only) |
-| [Banks after PHBM not read](#tail) | data and MC | not in any Parquet file |
+| [Banks not read](#tail) | data and MC | not in any Parquet file |
 | [Version 3.0 table of contents](#toc-v3) | one unreleased file | none |
 
 ## Events lost in parallel reads {: #lost-events }
@@ -130,11 +130,11 @@ The values are read correctly; only the names mislead.
 The PHKLUS fields `wcth` and `wphi`, and their sub-cluster variants ending in 2 and 3, are
 cluster widths, not energy-weighted directions as their descriptions in the reader say. The values are read correctly.
 
-## Banks after PHBM are not read {: #tail }
+## Banks not read {: #tail }
 
-The reader stops after PHBM. It does not decode PHEVCL, MCBEAM or the VXD3 hit banks
-PHVXOV, although it counts them in the table of contents, and jazelle 0.4.0 and earlier did
-not decode PHKMC1 either. The layouts of these banks were decoded from the data;
+The reader stops after PHEVCL. It does not decode MCBEAM or the VXD3 hit banks PHVXOV,
+although it counts them in the table of contents. jazelle 0.4.0 and earlier also skip
+PHKMC1 and stop after PHBM. The layouts of these banks were decoded from the data;
 [the data block](../format/event-record.md#tail) gives their place in the record. `JazelleFile.getWalkReport()`, newer than jazelle 0.4.0, shows where the reader
 stops in each record.
 
