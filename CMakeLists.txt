@@ -135,7 +135,7 @@ if(BUILD_TESTS)
     enable_testing()
     find_package(GTest REQUIRED)
     
-    add_executable(jazelle_cpp_tests tests/cpp/test_binary_io.cpp)
+    add_executable(jazelle_cpp_tests tests/cpp/test_binary_io.cpp tests/cpp/test_record_status.cpp)
     target_link_libraries(jazelle_cpp_tests PRIVATE GTest::GTest GTest::Main)
     # Include headers from the main library
     target_include_directories(jazelle_cpp_tests PRIVATE include src)

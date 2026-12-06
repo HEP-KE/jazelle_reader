@@ -7,6 +7,7 @@
 
 #include "Family.hpp"
 #include "banks/AllBanks.hpp"
+#include "RecordStatus.hpp"
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -34,6 +35,9 @@ namespace jazelle
 
         // Public Header
         IEVENTH ieventh;
+
+        /// How completely the reader read the record's data block.
+        RecordStatus status;
 
         JazelleEvent() = default;
         
@@ -67,6 +71,7 @@ namespace jazelle
             std::apply([](auto&... families) {
                 (families.clear(), ...); 
             }, m_families);
+            status = RecordStatus{};
             // Note: ieventh is intentionally not cleared here,
             // as it will be overwritten during the next read operation.
         }
@@ -154,6 +159,7 @@ namespace jazelle
         void copyFrom(const JazelleEvent& other) {
             // Copy the header
             ieventh = other.ieventh;
+            status = other.status;
             
             // Copy all families using tuple magic
             copyFamilies(other, std::make_index_sequence<std::tuple_size_v<FamiliesTuple>>{});

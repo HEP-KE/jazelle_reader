@@ -3942,6 +3942,31 @@ cdef class JazelleEvent:
         """Clears all data from the event."""
         self.cpp_event.clear()
         self._cached_families = None
+
+    def getRecordStatus(self) -> dict:
+        """
+        How completely the reader read the data block of the event's record.
+
+        Some words are 0 in every record of the released files, so the
+        reader skips them. A record is complete when the reader read every
+        byte of its data block and every skipped byte is 0.
+
+        Returns
+        -------
+        dict
+            ``unread_bytes``: bytes between the end of the last block read and
+            the size the record header declares. ``nonzero_skipped_bytes``:
+            skipped bytes that are not 0. ``first_nonzero_offset``: offset of
+            the first such byte in the data block, or -1. ``complete``: whether
+            both counts are 0.
+        """
+        cdef pxd.CppRecordStatus status = self.cpp_event.status
+        return {
+            'unread_bytes': status.unread_bytes,
+            'nonzero_skipped_bytes': status.nonzero_skipped_bytes,
+            'first_nonzero_offset': status.first_nonzero_offset,
+            'complete': status.complete(),
+        }
         
     @property
     def ieventh(self): return wrap_bank(cython.address(self.cpp_event.ieventh), self, IEVENTH)
@@ -4406,6 +4431,10 @@ cdef class JazelleFile:
         - If None: Use global default (see set_default_num_threads)
         - If 0: Auto-detect based on available cores
         - If > 0: Use specified number of threads
+    strict : bool, default False
+        Raise ``RuntimeError`` when a record is not read completely (see
+        ``JazelleEvent.getRecordStatus``), in sequential and parallel reads
+        alike. By default the status is only recorded in each event.
 
     Raises
     ------
@@ -4427,7 +4456,7 @@ cdef class JazelleFile:
     cdef unique_ptr[pxd.CppJazelleFile] cpp_obj
     cdef object _num_threads
 
-    def __cinit__(self, filepath: str, num_threads: Optional[int] = None):
+    def __cinit__(self, filepath: str, num_threads: Optional[int] = None, strict: bool = False):
         """Initialize Jazelle file reader."""
         cdef string s_filepath = filepath.encode('UTF-8')
         _check_num_threads(num_threads)
@@ -4435,6 +4464,7 @@ cdef class JazelleFile:
             self.cpp_obj.reset(new pxd.CppJazelleFile(s_filepath))
         except Exception as e:
             raise RuntimeError(f"Error opening Jazelle file: {e}")
+        self.cpp_obj.get().setStrict(strict)
 
         # Store the user-provided value (may be None)
         self._num_threads = num_threads
@@ -5320,6 +5350,11 @@ cdef class JazelleFile:
             'segname': _header_text(h.segname), 'usrnam': _header_text(h.usrnam),
             'usroff': h.usroff, 'lrecflgs': h.lrecflgs,
         }
+
+    @property
+    def strict(self) -> bool:
+        """Whether reading raises on a record that is not read completely."""
+        return self.cpp_obj.get().isStrict()
 
     @property
     def toc(self):

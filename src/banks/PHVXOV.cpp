@@ -4,6 +4,7 @@
  */
 
 #include "jazelle/banks/PHVXOV.hpp"
+#include "jazelle/JazelleEvent.hpp"
 #include "DataBuffer.hpp"
 
 namespace jazelle
@@ -17,7 +18,7 @@ namespace jazelle
         return 16;
     }
 
-    int32_t PHVXOVHIT::read(const DataBuffer& buffer, int32_t offset, JazelleEvent&)
+    int32_t PHVXOVHIT::read(const DataBuffer& buffer, int32_t offset, JazelleEvent& event)
     {
         ccd          = buffer.readShort(offset + 0);
         mcpart_id    = buffer.readShort(offset + 2);
@@ -31,12 +32,15 @@ namespace jazelle
         w            = buffer.readFloat(offset + 28);
         var_xx       = buffer.readFloat(offset + 32);
         // +36 and +40, the xy and xz covariance, are always 0.
+        buffer.skipZeros(offset + 36, 8, event.status);
         var_yy       = buffer.readFloat(offset + 44);
         // +48, the yz covariance, is always 0.
+        buffer.skipZeros(offset + 48, 4, event.status);
         var_zz       = buffer.readFloat(offset + 52);
         sigma_u      = buffer.readFloat(offset + 56);
         sigma_v      = buffer.readFloat(offset + 60);
         // +64 is always 0.
+        buffer.skipZeros(offset + 64, 4, event.status);
         u_true       = buffer.readFloat(offset + 68);
         v_true       = buffer.readFloat(offset + 72);
         w_true       = buffer.readFloat(offset + 76);

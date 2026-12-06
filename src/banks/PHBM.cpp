@@ -6,6 +6,7 @@
  */
 
 #include "jazelle/banks/PHBM.hpp"
+#include "jazelle/JazelleEvent.hpp"
 #include "DataBuffer.hpp" // Internal buffer header
 
 namespace jazelle
@@ -29,7 +30,10 @@ namespace jazelle
         dpol   = buffer.readFloat(o); o += 4;
         pol_dt = buffer.readFloat(o); o += 4;
 
-        return 60; // Fixed size; the last word is always 0
+        // +56 is always 0.
+        buffer.skipZeros(offset + 56, 4, event.status);
+
+        return 60;
     }
 
 } // namespace jazelle

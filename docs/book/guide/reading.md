@@ -17,8 +17,8 @@ with jazelle.open("events.jazelle") as f:
     f.info()
 ```
 
-`jazelle.open(path, num_threads=None)` returns a `JazelleFile`, the same object that
-`jazelle.JazelleFile(path)` creates. The `with` block closes the file at its end; outside
+`jazelle.open(path, num_threads=None, strict=False)` returns a `JazelleFile`, the same object
+that `jazelle.JazelleFile(path)` creates. The `with` block closes the file at its end; outside
 one, call `f.close()`. A file that cannot be opened raises `RuntimeError`.
 
 `len(f)` is the number of events. Counting the events, or reaching one by index, first
@@ -87,6 +87,23 @@ position too: after `f[5]`, `f.read()` returns the event `f[6]`. A slice, like
 `read_batch()`, leaves the position where it was. `f.nextRecord(event)` and `f.readEvent(index, event)` fill an existing
 `jazelle.JazelleEvent` instead of creating one, and return `False` at the end of the file
 or for an index out of range.
+
+### Record status {: #record-status }
+
+`event.getRecordStatus()` tells how completely the reader read the event's record:
+
+```python
+event.getRecordStatus()
+# {'unread_bytes': 0, 'nonzero_skipped_bytes': 0, 'first_nonzero_offset': -1, 'complete': True}
+```
+
+`unread_bytes` counts the bytes of the record's data block after the last block the reader
+read. Some words are 0 in every record of the released files, so the reader skips them.
+`nonzero_skipped_bytes` counts the bytes of those words that are not 0 in this record, and
+`first_nonzero_offset` gives the offset of the first one in the data block, or -1. Every
+record of the released files is complete. With `strict=True` in `jazelle.open()`, reading
+a record that is not complete raises `RuntimeError`, in parallel reads too.
+[Inspecting a record](../format/event-record.md#walk-report) shows where the reader stopped.
 
 ## Bank families
 

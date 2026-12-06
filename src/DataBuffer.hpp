@@ -14,6 +14,7 @@
 #include <string>
 #include <span> // Use C++20's span for a non-owning view
 #include "utils/BinaryIO.hpp" // Use the central utility
+#include "jazelle/RecordStatus.hpp"
 
 namespace jazelle
 {
@@ -75,6 +76,25 @@ namespace jazelle
         {
             checkBounds(offset, count * 4);
             utils::vaxToIeeeFloat(m_span.data() + offset, dest, count);
+        }
+
+        /**
+         * @brief Steps over bytes that are always 0 and counts any that is not.
+         * @param offset Byte offset of the first skipped byte.
+         * @param size Number of skipped bytes.
+         * @param status Receives the count and the offset of the first nonzero byte.
+         */
+        void skipZeros(int32_t offset, int32_t size, RecordStatus& status) const
+        {
+            checkBounds(offset, static_cast<size_t>(size));
+            for (int32_t i = 0; i < size; ++i)
+            {
+                if (m_span[offset + i] != 0)
+                {
+                    if (status.nonzero_skipped_bytes == 0) status.first_nonzero_offset = offset + i;
+                    ++status.nonzero_skipped_bytes;
+                }
+            }
         }
 
         /**
