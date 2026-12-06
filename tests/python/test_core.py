@@ -5,6 +5,11 @@ import pytest
 import numpy as np
 import jazelle
 
+
+def test_all_names_exist():
+    assert [name for name in jazelle.__all__ if not hasattr(jazelle, name)] == []
+
+
 def test_file_metadata(jazelle_data_path):
     with jazelle.open(jazelle_data_path) as f:
         assert f.fileName is not None
