@@ -85,7 +85,7 @@ particle matched to a reconstructed track has the track's charge in about 98.6% 
 The compressor omits the energy of the long-lived particles
 ([entries of variable size](../format/numbers.md#variable-size)), and the reader rebuilds it
 from the momentum and a mass. The particle codes follow the numbering of JETSET 6
-([MC records](../format/mc-records.md#truth)), but the reader's mass table uses another
+([MC records](../format/mc-records.md#truth)), but the reader's mass table used another
 numbering:
 
 | Particle | Code | Mass used by the reader |
@@ -95,17 +95,17 @@ numbering:
 | electron neutrino | 8 | neutral kaon mass |
 | muon | 9 | proton mass |
 | muon neutrino | 10 | neutron mass |
-| pions, kaons, proton, neutron | 17, 18, 23, 37, 38, 41, 42 | 0 |
+| pions, kaons, proton, neutron | 17, 18, 19, 23, 37, 38, 41, 42 | 0 |
 
-Table: Masses the reader of jazelle 0.4.0 uses to rebuild an omitted energy.
+Table: Masses jazelle 0.4.0 and earlier used to rebuild an omitted energy.
 
-A proton with a momentum of 1 GeV, for example, comes out with an energy 27% too low. The energies the
+A proton with a momentum of 1 GeV, for example, came out with an energy 27% too low. The energies the
 compressor did store, for all other particles, are read correctly.
 
 *Correction:* for the particle codes above, recompute the energy as
-$E = \sqrt{p^2 + m^2}$ from the momentum and the particle's mass. The two-body decays in
-MCPART check the result: pi0 to two photons gives 0.1350 GeV, K0S to pi+ pi- 0.4977 GeV and
-Lambda to p pi- 1.1156 GeV.
+$E = \sqrt{p^2 + m^2}$ from the momentum and the particle's mass, or convert the Jazelle file
+with a newer version. The two-body decays in MCPART check the result: pi0 to two photons
+gives 0.1350 GeV, K0S to pi+ pi- 0.4977 GeV and Lambda to p pi- 1.1156 GeV.
 
 ## PHKCHRG and PHWMC field names {: #relation-names }
 

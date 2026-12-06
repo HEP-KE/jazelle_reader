@@ -29,9 +29,9 @@ left a track or a cluster, is not known
 
 !!! warning "Charge and energy"
     jazelle 0.4.0 and earlier decode the charge with the sign inverted and the magnitudes
-    1/3 and 2/3 swapped. The reader also rebuilds an omitted energy with the masses of
-    another particle numbering. The [known issues](../../guide/known-issues.md#mcpart-charge)
-    give the corrections.
+    1/3 and 2/3 swapped, and rebuild an omitted energy with the masses of another particle
+    numbering. The [known issues](../../guide/known-issues.md#mcpart-charge) give the
+    corrections.
 
 ![Byte map of an MCPART entry: 36 bytes, or 40 when the energy is stored.](../../figures/bank-mcpart.svg)
 
@@ -56,6 +56,6 @@ Caveats:
 - `id_word`: The memo fixes the content (13-bit ids, 4-bit charge, one E flag) but not the bit positions, which come from the reader. jazelle 0.4.0 and earlier swap the charges 1/3 and 2/3 and invert the sign ([known issues](../../guide/known-issues.md#mcpart-charge)).
 - `ptype`: The template names no numbering. The JETSET 6 reading (1 gamma, 7 e-, 8 nu_e, 9 mu-, 10 nu_mu, 12 nu_tau, 17 pi+, 18 K+, 23 pi0, 37 K0S, 38 K0L, 41 p, 42 n; quarks 501-505; negative for antiparticles) is inferred from two-body decay masses and production patterns, not documented. The Parnassus study [@lo2026parnassus] independently identifies codes 7-10 and 41-42 as e, nu_e, mu, nu_mu, p, n. The C++ header and the README of jazelle 0.4.0 call it a LUND or PDG code.
 - `origin`: Bit 8 (PRIMARY) was not seen set in a check of mini-DST MC records, so it cannot select generator particles.
-- `e`: The reader rebuilds an omitted E with the masses of another particle numbering ([known issues](../../guide/known-issues.md#mcpart-energy)).
+- `e`: jazelle 0.4.0 and earlier rebuild an omitted E with the masses of another particle numbering ([known issues](../../guide/known-issues.md#mcpart-energy)).
 
 <!-- /generated:bank MCPART -->

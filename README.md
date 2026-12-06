@@ -177,7 +177,7 @@ that holds several numbers, such as `hlxpar[6]`, becomes a two-dimensional NumPy
 | **MCHEAD** | `ntot` | `int32` | Total number of final state particles generated. |
 | *(MC Header)* | `origin` | `int32` | Origin process bitmask (e.g., Z -> uubar, Z -> mumu). |
 | | `ipx`, `ipy`, `ipz` | `float32` | Simulated primary vertex momentum. |
-| **MCPART** | `ptype` | `int32` | LUND/PDG Particle Identification Code. |
+| **MCPART** | `ptype` | `int32` | Particle code in the JETSET 6.3 numbering (not a PDG code). |
 | *(MC Truth)* | `p` / `ptot` / `e` | `float32[3,1,1]`| True (X,Y,Z) momentum, scalar momentum, and total energy. |
 | | `charge` | `float32` | True electric charge. |
 | | `origin` | `int32` | Simulation history bitmask (decayed, interacted, stopped). |
