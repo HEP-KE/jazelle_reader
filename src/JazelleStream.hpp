@@ -127,6 +127,12 @@ namespace jazelle
          * @brief Gets the number of bytes read in the current physical record.
          */
         int32_t getNBytes() const { return m_nBytes; }
+
+        /**
+         * @brief Tells whether every byte of the current physical record has
+         *        been read, so the next read starts in the next record.
+         */
+        bool atPhysicalRecordEnd() const { return m_nBytes >= m_reclen; }
         
         /**
          * @brief Fills a vector with the specified number of bytes.

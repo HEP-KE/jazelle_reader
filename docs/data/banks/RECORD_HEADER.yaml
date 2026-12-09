@@ -114,8 +114,9 @@ blocks:
     basis: none
     source: JazelleFile.cpp
     doubt: >-
-      By analogy with datrec, the physical-record position of the table of contents; 0 in event
-      records.
+      The physical-record position of the table of contents, inferred from the data: 0 when the
+      event header follows the record header, and 2 when the record header fills its physical
+      record and the event header and table of contents open the next one.
   - name: datrec
     offset: 60
     type: i4
