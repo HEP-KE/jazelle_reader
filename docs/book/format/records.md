@@ -9,6 +9,7 @@ references:
   jazellehelp: "*Jazelle help library*, entries JZIORH (read Jazelle record header) and JIOWLO (write logical record to IO device), SLD online documentation."
   junk1995compress: "T. Junk, *The Compressed MiniDST*, SLD web documentation (December 1995), [web.archive.org copy](https://web.archive.org/web/20000417071834/http://www-sld.slac.stanford.edu:80/sldwww/compress.html)."
   vmsconcepts: "Compaq Computer Corporation, *OpenVMS Programming Concepts Manual*, OpenVMS V7.3, Sec. 27.1, *System Time Format*."
+  vmsfiles: "*Guide to OpenVMS File Applications*, OpenVMS documentation (revision of July 2002), Sec. 2.1.2.2, *Variable-Length Record Format*."
 ---
 
 A mini-DST file is a Jazelle dataset, the data-structure system SLD used for all its event
@@ -33,6 +34,11 @@ template defines four 16-bit words at the start of a file's first record: the ph
 record length, a reserved word, the logical record length and a continuation word
 [@johnson1989jiohead]. The same four words open every physical record. In the mini-DST
 files the logical record length is 0, and the reader ignores it.
+
+A file copied from VMS as variable-length records has one more 16-bit word before each
+physical record: the byte count of the VMS record, which equals the physical record length.
+A record of odd length is followed by a pad byte [@vmsfiles]. The reader recognizes such a
+file from its first record and skips the counts and the pad bytes.
 
 A **logical record** is the unit a program sees, one event in a mini-DST, and it may be
 split over several physical records. Bit 0 of the continuation word marks a segment that
