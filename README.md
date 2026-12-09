@@ -174,9 +174,9 @@ that holds several numbers, such as `hlxpar[6]`, becomes a two-dimensional NumPy
 | | `charge` | `float32` | Total measured charge. |
 | | `status` | `int32` | Reconstruction status flag. |
 | | `ptot` | `float64` | Total scalar momentum magnitude. |
-| **MCHEAD** | `ntot` | `int32` | Total number of final state particles generated. |
+| **MCHEAD** | `ntot` | `int32` | Particle count from the generator, usually several times the number of `MCPART` entries in the event. |
 | *(MC Header)* | `origin` | `int32` | Origin process bitmask (e.g., Z -> uubar, Z -> mumu). |
-| | `ipx`, `ipy`, `ipz` | `float32` | Simulated primary vertex momentum. |
+| | `ipx`, `ipy`, `ipz` | `float32` | Generated interaction point (X, Y, Z) in cm. |
 | **MCPART** | `ptype` | `int32` | Particle code in the JETSET 6.3 numbering (not a PDG code). |
 | *(MC Truth)* | `p` / `ptot` / `e` | `float32[3,1,1]`| True (X,Y,Z) momentum, scalar momentum, and total energy. |
 | | `charge` | `float32` | True electric charge. |
