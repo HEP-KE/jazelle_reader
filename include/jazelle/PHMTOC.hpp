@@ -18,8 +18,9 @@ namespace jazelle
      * @struct PHMTOC
      * @brief Holds the bank counts for a MINIDST data record.
      *
-     * fromBytes() decodes it from the kBytes that precede the record's
-     * data block.
+     * fromBytes() decodes it from the bytes that precede the record's data
+     * block. Version 4.0 holds 17 counts. The older version 3.0 holds the
+     * first 16 and has no count for PHVXOV, which then reads as 0.
      */
     struct PHMTOC
     {
@@ -28,13 +29,27 @@ namespace jazelle
          */
         PHMTOC() = default;
 
-        /// On-disk size of the TOC: a VAX float version followed by 17 int32 counts.
-        static constexpr int32_t kBytes = 72;
+        /// Size of the VAX float version that opens the TOC.
+        static constexpr int32_t kVersionBytes = 4;
+        /// On-disk size of a version 4.0 TOC: the version and 17 int32 counts.
+        static constexpr int32_t kBytesV4 = 72;
+        /// On-disk size of a version 3.0 TOC: the version and 16 int32 counts.
+        static constexpr int32_t kBytesV3 = 68;
 
         /**
-         * @brief Decode a TOC from its kBytes on-disk bytes.
-         * @param data Pointer to at least kBytes bytes, in file byte order.
+         * @brief On-disk size of a TOC, read from its version.
+         * @param data Pointer to at least kVersionBytes bytes, in file byte order.
+         * @return kBytesV4 for version 4.0, kBytesV3 for version 3.0.
+         * @throws std::runtime_error For any other version.
+         */
+        static int32_t sizeFromVersion(const uint8_t* data);
+
+        /**
+         * @brief Decode a TOC from its on-disk bytes.
+         * @param data Pointer to the sizeFromVersion() bytes of the TOC, in
+         *             file byte order.
          * @return The decoded TOC.
+         * @throws std::runtime_error For a version other than 3.0 and 4.0.
          */
         static PHMTOC fromBytes(const uint8_t* data);
 

@@ -56,7 +56,7 @@ namespace jazelle
         {
             RecordHeader header;
             PHMTOC toc;                    ///< Set if `header.format` is "MINIDST".
-            std::vector<uint8_t> tocBytes; ///< The PHMTOC::kBytes `toc` was decoded from.
+            std::vector<uint8_t> tocBytes; ///< The bytes `toc` was decoded from.
         };
 
         RecordMetadata last;          ///< Metadata of the last record read.
@@ -197,9 +197,14 @@ namespace jazelle
                 }
 
                 // Read the TOC as raw bytes so dumpTocBytes() can return
-                // exactly what was decoded without seeking the stream.
-                std::vector<uint8_t> tocBytes;
-                ctx.stream->readToVector(tocBytes, PHMTOC::kBytes);
+                // exactly what was decoded without seeking the stream. Its
+                // version gives its size.
+                std::vector<uint8_t> tocBytes(PHMTOC::kVersionBytes);
+                ctx.stream->readFully(tocBytes.data(), PHMTOC::kVersionBytes);
+                const int32_t tocSize = PHMTOC::sizeFromVersion(tocBytes.data());
+                tocBytes.resize(tocSize);
+                ctx.stream->readFully(tocBytes.data() + PHMTOC::kVersionBytes,
+                                      tocSize - PHMTOC::kVersionBytes);
                 const PHMTOC toc = PHMTOC::fromBytes(tocBytes.data());
 
                 if (h.datrec > 0) {

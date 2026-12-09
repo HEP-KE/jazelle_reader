@@ -4433,7 +4433,7 @@ cdef class PHMTOC:
     ...     toc = f.toc
     ...     print(toc)               # multi-line summary
     ...     print(toc.n_mcpart)      # 12
-    ...     toc.to_dict()['version'] # 2.0
+    ...     toc.to_dict()['version'] # 4.0
     """
     # Value-owned copy of the C++ struct.
     cdef pxd.CppPHMTOC _cpp
@@ -4533,7 +4533,7 @@ cdef class PHMTOC:
 
     @property
     def n_phvxov(self) -> int:
-        """Number of PHVXOV banks."""
+        """Number of PHVXOV banks; 0 in a version 3.0 TOC, which has no such count."""
         return self._cpp.m_nPhVxOv
 
     # --- Conversion ---------------------------------------------------------
@@ -5589,15 +5589,16 @@ cdef class JazelleFile:
         Return the raw bytes of the PHMTOC region for the most recently
         loaded event.
 
-        These are the 72 bytes copied while the record was parsed, so the
-        call does not move the file position. The TOC occupies exactly
-        these bytes on disk. The record header's ``tocsiz``
-        (:py:meth:`getDeclaredTocSize`) also counts the 32-byte event header.
+        These are the bytes copied while the record was parsed, 72 for a
+        version 4.0 TOC and 68 for version 3.0, so the call does not move the
+        file position. The TOC occupies exactly these bytes on disk. The
+        record header's ``tocsiz`` (:py:meth:`getDeclaredTocSize`) also counts
+        the 32-byte event header.
 
         Returns
         -------
         bytes
-            The 72 TOC bytes; empty if no MINIDST event has been loaded.
+            The TOC bytes; empty if no MINIDST event has been loaded.
         """
         cdef vector[uint8_t] data = self.cpp_obj.get().dumpTocBytes()
         cdef Py_ssize_t n = <Py_ssize_t>data.size()
@@ -5627,7 +5628,7 @@ cdef class JazelleFile:
         Return the TOC size declared in the record header (``tocsiz``).
 
         It counts the 32-byte event header as well as the TOC, so it is 104
-        for the 72 bytes of a version 4.0 TOC.
+        for the 72 bytes of a version 4.0 TOC and 100 for the 68 of version 3.0.
 
         Returns
         -------
