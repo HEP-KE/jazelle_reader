@@ -177,6 +177,12 @@ namespace jazelle
             // Read the event header
             if (h.usrnam == "IJEVHD")
             {
+                // When the record header fills its physical record, the
+                // event header starts in the next one, and usroff counts
+                // from the start of that record.
+                if (ctx.stream->atPhysicalRecordEnd()) {
+                    ctx.stream->nextPhysicalRecord();
+                }
                 if (ctx.stream->getNBytes() != h.usroff) {
                     throw std::runtime_error(
                         "Consistency Check Failed: 'usrOff' mismatch. Expected: " +
