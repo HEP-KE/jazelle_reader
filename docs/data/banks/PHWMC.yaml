@@ -9,7 +9,8 @@ blocks:
       phwmc_id: {python: id}
       n_pairs_word1:
         python: word1
-        doubt: Whether the format reads the pair count from this word or from n_pairs is open.
+        doubt: >-
+          It differs from n_pairs in one known header, in an unreleased reconstruction-14 MC file.
       phwic_id:
         doubt: >-
           It always equals phwmc_id, so a pointer and a copy of the own id cannot be told apart.
