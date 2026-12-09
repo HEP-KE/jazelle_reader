@@ -22,6 +22,19 @@ namespace
     // (about 12 KiB). Longer gaps were faster to seek over than to read.
     constexpr int64_t max_forward_skip = 16 * 1024;
 
+    // --- VMS record counts ---
+
+    // A file copied from VMS as variable-length records puts a 2-byte count
+    // in front of each record and pads a record of odd length to an even
+    // number of bytes (Guide to OpenVMS File Applications, Sec. 2.1.2.2,
+    // Variable-Length Record Format). Each such record holds one physical
+    // record, so the count equals the physical record length that follows
+    // it, and the check word of the file header starts at byte 10, not 8.
+    constexpr char check_word[] = "JAZELLE ";
+    constexpr std::streamsize check_word_bytes = sizeof(check_word) - 1;
+    constexpr std::streamsize vms_check_word_offset = 10;
+    constexpr std::streamsize vms_head_bytes = vms_check_word_offset + check_word_bytes;
+
     // --- Times ---
 
     // A VMS system time counts 100 ns intervals from 1858-11-17 00:00, which
@@ -38,6 +51,7 @@ JazelleStream::JazelleStream(const std::string& filepath)
     : m_filepath(filepath)
 {
     openFile(filepath);
+    m_vmsRecordCounts = hasVmsRecordCounts();
     try
     {
         readLogicalHeader();
@@ -91,32 +105,74 @@ void JazelleStream::closeFile()
     if (m_fileStream.is_open()) m_fileStream.close();
 }
 
+bool JazelleStream::hasVmsRecordCounts()
+{
+    uint8_t head[vms_head_bytes];
+    m_fileStream.read(reinterpret_cast<char*>(head), vms_head_bytes);
+    const bool complete = m_fileStream.gcount() == vms_head_bytes;
+    m_fileStream.clear();
+    m_fileStream.seekg(0);
+
+    return complete
+        && std::memcmp(head + vms_check_word_offset, check_word, check_word_bytes) == 0
+        && utils::readLeShort(head) == utils::readLeShort(head + 2);
+}
+
 // --- Record Navigation ---
 
-int16_t JazelleStream::readShortHeader()
+int16_t JazelleStream::readFileShort(const char* dtype)
 {
-    m_nBytes += 2;
-    
     uint8_t b[2];
     m_fileStream.read(reinterpret_cast<char*>(b), 2);
     m_position += m_fileStream.gcount();
     if (m_fileStream.gcount() != 2) {
-        throw JazelleEOF("short header");
+        throw JazelleEOF(dtype);
     }
 
     return utils::readLeShort(b);
 }
 
+int16_t JazelleStream::readShortHeader()
+{
+    m_nBytes += 2;
+    return readFileShort("short header");
+}
+
 void JazelleStream::readPhysicalHeader()
 {
+    if (m_padPending)
+    {
+        skip(1);
+        m_padPending = false;
+    }
+
     // Store the offset *before* reading the header.
     m_current_record_offset = m_position;
     
     m_nBytes = 0;
+    // The VMS count is not part of the physical record, so m_nBytes leaves
+    // it out.
+    const int16_t vmsCount = m_vmsRecordCounts ? readFileShort("VMS record count") : 0;
+    // Like a negative record length, a negative count cannot start a record.
+    if (vmsCount < 0)
+    {
+        throw JazelleEOF();
+    }
     m_reclen = readShortHeader();
     if (m_reclen < 0)
     {
         throw JazelleEOF();
+    }
+    if (m_vmsRecordCounts)
+    {
+        if (vmsCount != m_reclen)
+        {
+            throw std::runtime_error(
+                "VMS record count " + std::to_string(vmsCount) +
+                " differs from the physical record length " + std::to_string(m_reclen) +
+                " at byte " + std::to_string(m_current_record_offset) + ".");
+        }
+        m_padPending = (m_reclen & 1) != 0;
     }
     [[maybe_unused]] int16_t prres = readShortHeader(); // "reserved"
 }
@@ -212,6 +268,7 @@ try
     // at the new location.
     m_eof = false;
     m_toBeContinued = false; // We must be at the start of a record
+    m_padPending = false; // A record offset lies after any pad byte
     readLogicalHeader(); // Re-sync the stream state
 }
 catch (const JazelleEOF& e)

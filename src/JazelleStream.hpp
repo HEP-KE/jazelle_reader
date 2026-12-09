@@ -4,7 +4,9 @@
  *
  * This class handles the complex I/O logic, physical record skipping,
  * logical record assembly, and stream-based data type conversion
- * (VAX float, little-endian).
+ * (VAX float, little-endian). It also reads files copied from VMS as
+ * variable-length records, which carry a byte count before each
+ * physical record.
  */
 
 #pragma once
@@ -143,7 +145,14 @@ namespace jazelle
         void openFile(const std::string& filepath);
         void closeFile();
         
+        /**
+         * @brief Tells whether the file was copied from VMS as variable-length
+         *        records, and leaves the stream at the start of the file.
+         */
+        bool hasVmsRecordCounts();
+
         // --- Physical Record Logic ---
+        int16_t readFileShort(const char* dtype);
         int16_t readShortHeader();
         void readPhysicalHeader();
         void readLogicalHeader();
@@ -164,6 +173,16 @@ namespace jazelle
         int32_t m_nBytes = 0; // Bytes read in current physical record
         bool m_toBeContinued = false; // Logical record flag
         bool m_eof = false; // End-of-file flag
+
+        /**
+         * @brief True for a file copied from VMS as variable-length records.
+         * A 16-bit byte count precedes each physical record, and a pad byte
+         * follows a record of odd length.
+         */
+        bool m_vmsRecordCounts = false;
+
+        /// True when a pad byte follows the current physical record.
+        bool m_padPending = false;
         
         // --- New indexing member ---
         int64_t m_first_record_offset = 0; // Offset after file header
