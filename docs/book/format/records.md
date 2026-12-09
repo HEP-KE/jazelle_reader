@@ -61,8 +61,10 @@ the record type `EVENT`, the format `MINIDST` and two sizes:
 - `datsiz`, the size of the data block.
 
 The offsets `usroff`, `tocoff1` and `datoff` locate the event header, the table of contents
-and the data block. When the data block does not fit after the table of contents, `datrec`
-is nonzero and the block starts in a later physical record.
+and the data block. When the record header fills its physical record, the event header
+starts in the next one, and `usroff` counts from the start of that record. When the data
+block does not fit after the table of contents, `datrec` is nonzero and the block starts in
+a later physical record.
 `JazelleFile.getRecordHeader()` returns these fields for the last record read. It needs
 jazelle 0.5.0 or later.
 
@@ -113,7 +115,7 @@ Caveats:
 - `p2`: Second of the two PARAM words; see p1. Holds 1 in event records.
 - `format`: The 1995 memo says Jazelle detects the compressed mini-DST format by itself but does not name this field [@junk1995compress].
 - `context`: Holds JAZELLE in event records.
-- `tocrec`: By analogy with datrec, the physical-record position of the table of contents; 0 in event records.
+- `tocrec`: The physical-record position of the table of contents, inferred from the data: 0 when the event header follows the record header, and 2 when the record header fills its physical record and the event header and table of contents open the next one.
 - `datrec`: The reader only tests it for nonzero. Its value grows with the data size like the number of physical records the block fills; inferred, not documented.
 - `tocsiz`: Equals the 32-byte event header plus the 72-byte (version 4.0) or 68-byte (version 3.0) PHMTOC, so the section runs from usroff to the end of the table of contents.
 - `tocoff2`: Equals the end of the PHMTOC in event records. The Jazelle routine JIOWLO writes up to three table-of-contents blocks, the second and third zero if unused [@jazellehelp], so this may locate an empty second block; untested.
