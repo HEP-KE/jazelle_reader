@@ -163,8 +163,9 @@ Caveats:
 
 The table of contents follows at `tocoff1`. In version 4.0 it holds a format version,
 written as a VAX floating-point number, and 17 counts of 4 bytes, one per family, for 72
-bytes in all. The older version 3.0 has 68 bytes and no count for the VXD3 hit banks; the
-reader cannot read it yet (see [known issues](../guide/known-issues.md)).
+bytes in all. The older version 3.0 has 68 bytes and no count for the VXD3 hit banks. The
+reader takes the size from the version, gives a version 3.0 record no PHVXOV banks, and
+refuses any other version.
 
 The counts are all the record says about its contents. Their order is not the order of the
 families in the data block, which [the data block](event-record.md) gives, and three

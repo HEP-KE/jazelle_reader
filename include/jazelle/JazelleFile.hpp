@@ -411,8 +411,9 @@ namespace jazelle
          * @brief Return the raw bytes of the PHMTOC region for the most
          *        recently loaded event.
          *
-         * These are the PHMTOC::kBytes (72) bytes copied while the record
-         * was parsed, so the call does not touch the stream. The TOC occupies
+         * These are the bytes copied while the record was parsed, 72 for a
+         * version 4.0 TOC and 68 for version 3.0, so the call does not touch
+         * the stream. The TOC occupies
          * exactly these bytes on disk, and the data block starts right after
          * them. The header's `tocsiz` (getDeclaredTocSize()) also counts the
          * 32-byte event header.
@@ -437,7 +438,8 @@ namespace jazelle
          * @brief The TOC size declared in the record header (`tocsiz`).
          *
          * It counts the 32-byte event header as well as the TOC, so it is
-         * 104 for the PHMTOC::kBytes (72) bytes of a version 4.0 TOC.
+         * 104 for the 72 bytes of a version 4.0 TOC and 100 for the 68 of
+         * version 3.0.
          *
          * @return TOC size in bytes; 0 if no MINIDST event is loaded.
          */

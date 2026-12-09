@@ -22,7 +22,7 @@ of 0.4.0 differs from the one this guide describes.
 | [PHKCHRG and PHWMC field names](#relation-names) | data and MC | PHKCHRG column names in all Parquet files |
 | [PHKLUS width fields](#phklus-widths) | data and MC | none (descriptions only) |
 | [Banks not read](#tail) | data and MC | not in any Parquet file |
-| [Version 3.0 table of contents](#toc-v3) | one unreleased file | none |
+| [Version 3.0 table of contents](#toc-v3) | two unreleased files | none |
 
 ## Events lost in parallel reads {: #lost-events }
 
@@ -148,9 +148,11 @@ record.
 
 ## Version 3.0 table of contents {: #toc-v3 }
 
-The reader expects the 72-byte table of contents of version 4.0. A file whose records carry
-the 68-byte version 3.0, which has no count for PHVXOV, cannot be read. Of the files known,
-only one reconstruction-14 Bhabha MC file uses it, and it is not part of any release.
+jazelle 0.5.0 and earlier expect the 72-byte table of contents of version 4.0 and cannot
+read a file whose records carry the 68-byte version 3.0, which has no count for PHVXOV.
+Later versions read both. Of the files known, a reconstruction-14 Bhabha MC file and the
+1994 mini-DST sample of the offline workbook use version 3.0, and neither is part of any
+release.
 
 ## Python interface of 0.4.0 {: #interface }
 
