@@ -3877,7 +3877,7 @@ cdef class PHWMC(Bank):
     ``id``
         Bank id; equals ``phwic_id``.
     ``word1``
-        Equals ``n_pairs``.
+        Number of pair slots stored; the first ``n_pairs`` hold the pairs.
     ``phwic_id``
         Id of the PHWIC bank whose hits the pairs attribute.
     ``total_hits``

@@ -17,16 +17,17 @@ namespace jazelle
      * @struct PHWMC
      * @brief MC truth of a muon-system (WIC) cluster, MC only.
      *
-     * There is one bank per PHWIC bank: a 20-byte header followed by n_pairs
-     * pairs of 8 bytes, which the reader stores in the PHWMCPAIR family. Each
-     * pair attributes some of the cluster's hits to an MC particle.
+     * There is one bank per PHWIC bank: a 20-byte header followed by word1
+     * pair slots of 8 bytes. The first n_pairs slots hold pairs, which the
+     * reader stores in the PHWMCPAIR family, and the others are 0. Each pair
+     * attributes some of the cluster's hits to an MC particle.
      */
     struct PHWMC : public Bank
     {
-        int32_t word1      = 0; ///< +4:  equals n_pairs
+        int32_t word1      = 0; ///< +4:  number of pair slots stored
         int32_t phwic_id   = 0; ///< +8:  id of the PHWIC bank whose hits the pairs attribute; equals the bank id
         int32_t total_hits = 0; ///< +12: total number of hits of the cluster, the sum of the pairs' n_hits
-        int32_t n_pairs    = 0; ///< +16: number of pairs
+        int32_t n_pairs    = 0; ///< +16: number of pairs, in the first slots
 
         /**
          * @brief Constructor.
@@ -47,6 +48,9 @@ namespace jazelle
      */
     struct PHWMCPAIR : public Bank
     {
+        /// Size of a pair slot.
+        static constexpr int32_t kBytes = 8;
+
         int32_t  phwmc_id          = 0; ///< id of the PHWMC bank the pair belongs to
         uint16_t contribution_code = 0; ///< +0: 0 = hits the particle made itself, 1 = hits of the products of its interactions, 11 = hits with no MC particle
         uint16_t n_hits            = 0; ///< +2: number of the cluster's hits from this contribution

@@ -23,7 +23,7 @@ namespace jazelle
         contribution_code = static_cast<uint16_t>(buffer.readShort(offset + 0));
         n_hits            = static_cast<uint16_t>(buffer.readShort(offset + 2));
         mcpart_id         = buffer.readInt(offset + 4);
-        return 8;
+        return kBytes;
     }
 
 } // namespace jazelle
