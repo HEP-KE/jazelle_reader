@@ -424,20 +424,31 @@ namespace jazelle
             offset += phpoint->read(buffer, offset, event);
         }
 
-        // Read PHWMC: each bank is a 20-byte header followed by n_pairs pairs of
-        // 8 bytes. The pairs go to PHWMCPAIR, numbered 1..n over the record.
+        // Read PHWMC: each bank is a 20-byte header followed by word1 pair slots
+        // of 8 bytes, of which the first n_pairs hold pairs and the rest are 0.
+        // The pairs go to PHWMCPAIR, numbered 1..n over the record.
         RECORD_FAMILY_OFFSET("PHWMC", toc.m_nPhWMC);
         int32_t pairId = 0;
         for (int32_t i = 0; i < toc.m_nPhWMC; ++i)
         {
             PHWMC* phwmc = phWMCFam.add(buffer.readInt(offset));
             offset += phwmc->read(buffer, offset, event);
+            if (phwmc->n_pairs < 0 || phwmc->word1 < phwmc->n_pairs) {
+                throw std::runtime_error(
+                    "PHWMC(" + std::to_string(phwmc->getId()) + ") holds " +
+                    std::to_string(phwmc->n_pairs) + " pairs in " +
+                    std::to_string(phwmc->word1) + " pair slots."
+                );
+            }
             for (int32_t j = 0; j < phwmc->n_pairs; ++j)
             {
                 PHWMCPAIR* pair = phWMCPairFam.add(++pairId);
                 pair->phwmc_id = phwmc->getId();
                 offset += pair->read(buffer, offset, event);
             }
+            const int32_t emptySlotBytes = (phwmc->word1 - phwmc->n_pairs) * PHWMCPAIR::kBytes;
+            buffer.skipZeros(offset, emptySlotBytes, event.status);
+            offset += emptySlotBytes;
         }
 
         // Read MCPNT (two-pass: Pass 1 in MCPART-key order, Pass 2 in PHPOINT-key order)

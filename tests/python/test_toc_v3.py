@@ -11,9 +11,9 @@ import jazelle
 import numpy as np
 import pytest
 
+from record_files import single_record_events
+
 N_EVENTS = 40
-CONTINUES_NEXT = 1
-"""Bit of the continuation word that marks a record continued in the next physical record."""
 VERSION_3 = bytes.fromhex("40410000")
 """3.0 as a VAX F float, as stored."""
 VERSION_2 = bytes.fromhex("00410000")
@@ -23,27 +23,6 @@ TOCSIZ, DATSIZ, TOCOFF2, TOCOFF3, DATOFF = 64, 68, 76, 80, 84
 TOCOFF1 = 72
 """Offsets of record header fields from the start of the physical record."""
 PHVXOV_FAMILIES = ("PHVXOV", "PHVXOVHIT")
-
-
-def _leading_records(path, n_events):
-    """The file header and control record, and the first n_events events held in one record each.
-
-    Each event comes with its index in the file.
-    """
-    head, events = [], []
-    index = -2
-    with open(path, "rb") as handle:
-        while len(events) < n_events:
-            words = handle.read(8)
-            if len(words) < 8:
-                break
-            length, _, _, continuation = struct.unpack("<hhhh", words)
-            record = words + handle.read(length - 8)
-            if continuation == 0:
-                (head if index < 0 else events).append((index, record))
-            if not continuation & CONTINUES_NEXT:
-                index += 1
-    return [record for _, record in head], events
 
 
 def _as_version_3(record, phvxov_start):
@@ -62,7 +41,7 @@ def _as_version_3(record, phvxov_start):
 @pytest.fixture(scope="module")
 def version_3_file(jazelle_data_path, tmp_path_factory):
     """A file of version 3.0 records made from the test file, and the indices of their events."""
-    head, events = _leading_records(jazelle_data_path, N_EVENTS)
+    head, events = single_record_events(jazelle_data_path, N_EVENTS)
     records = []
     with jazelle.open(jazelle_data_path) as original:
         for index, record in events:
